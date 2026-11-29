@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "start": "bun run backend/server.bun.ts"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "openai": "^7.65.0"
+  }
+}
