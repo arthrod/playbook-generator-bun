@@ -36,6 +36,8 @@ it("rejects the reserved catalog alias as a write ID", async () => {
 });
 
 describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard", () => {
+  const token = "test-secret-token";
+  const writeHeaders = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
   let dir: string;
   let prevDbPath: string | undefined;
   let prevAdminToken: string | undefined;
@@ -46,7 +48,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     prevAdminToken = process.env.ADMIN_TOKEN;
     dir = mkdtempSync(join(tmpdir(), "playbook-api-playbooks-"));
     process.env.PLAYBOOK_DB_PATH = join(dir, "playbooks.sqlite");
-    delete process.env.ADMIN_TOKEN;
+    process.env.ADMIN_TOKEN = token;
     const mod = await import("../../backend/index.http.tsx");
     fullApp = mod.app;
   });
@@ -120,7 +122,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
 
     const createRes = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: JSON.stringify(custom),
     });
     expect(createRes.status).toBe(201);
@@ -131,7 +133,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     // Upsert bumped version
     const updatedRes = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: JSON.stringify({ ...custom, version: 2, title: "Updated Title" }),
     });
     expect(updatedRes.status).toBe(201);
@@ -142,34 +144,53 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     // Invalid bodies -> 400
     const badJson = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: "{not valid json",
     });
     expect(badJson.status).toBe(400);
 
     const missingTitle = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: JSON.stringify({ ...custom, title: "" }),
     });
     expect(missingTitle.status).toBe(400);
 
     const badVersion = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: JSON.stringify({ ...custom, version: 0 }),
     });
     expect(badVersion.status).toBe(400);
 
     const badRecord = await fullApp.request("/api/processing/playbooks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: writeHeaders,
       body: JSON.stringify({
         ...custom,
         record: { ...custom.record, rules: [] },
       }),
     });
     expect(badRecord.status).toBe(400);
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE"])("gates processing catalog %s requests", async (method) => {
+    for (const path of ["/api/processing/playbooks", "/api/processing/playbooks/pb-mutual-nda"]) {
+      delete process.env.ADMIN_TOKEN;
+      try {
+        expect((await fullApp.request(path, { method, headers: writeHeaders })).status).toBe(503);
+      } finally {
+        process.env.ADMIN_TOKEN = token;
+      }
+      expect((await fullApp.request(path, { method })).status).toBe(401);
+      expect((await fullApp.request(path + `?token=${token}`, { method })).status).toBe(401);
+      expect((await fullApp.request(path, {
+        method,
+        headers: { Authorization: "Bearer wrong-token" },
+      })).status).toBe(401);
+      const handlerStatus = method === "POST" && path.endsWith("/playbooks") ? 400 : 404;
+      expect((await fullApp.request(path, { method, headers: writeHeaders })).status).toBe(handlerStatus);
+    }
   });
 
   it("preserves ADMIN_TOKEN guard on /api/playbooks while keeping /api/processing/playbooks public", async () => {
@@ -181,7 +202,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     );
 
     // ADMIN_TOKEN set -> /api/playbooks requires matching Bearer token
-    process.env.ADMIN_TOKEN = "test-secret-token";
+    process.env.ADMIN_TOKEN = token;
     expect((await fullApp.request("/api/playbooks")).status).toBe(401);
     expect(
       (

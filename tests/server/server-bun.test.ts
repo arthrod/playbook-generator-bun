@@ -27,6 +27,36 @@ it("falls back to the default worker settings for invalid environment values", (
   expect(child.stdout.toString()).toContain("[150,60000,3]");
 });
 
+it("passes the worker's claimed attempt to the review pipeline", () => {
+  const child = runServer(`
+    const { JobWorker } = await import("./src/jobs/worker.ts");
+    const { StaleClaimError } = await import("./src/pipeline/review-pipeline.ts");
+    const { getDefaultProcessingRepos } = await import("./backend/index.http.tsx");
+    let handler;
+    JobWorker.prototype.start = function () { handler = this.handler; };
+    await import("./backend/server.bun.ts");
+
+    const repos = getDefaultProcessingRepos();
+    const { review } = repos.createReviewWithJob({
+      file_name: "small.docx",
+      kind: "docx",
+      selection_mode: "manual",
+      playbook_id: "pb-universal-other",
+    }, await Bun.file("fixtures/small.docx").bytes());
+    const stale = repos.jobs.claimNext(10, { now: 0 });
+    repos.jobs.claimNext(10, { now: 10 });
+    try {
+      await handler(review.id, stale);
+    } catch (error) {
+      if (!(error instanceof StaleClaimError)) throw error;
+      console.log(repos.reviews.getById(review.id).status);
+    }
+  `);
+
+  expect(child.exitCode).toBe(0);
+  expect(child.stdout.toString()).toContain("queued");
+});
+
 const hungWorker = `
   const { JobWorker } = await import("./src/jobs/worker.ts");
   JobWorker.prototype.runOnce = () => new Promise(() => {});

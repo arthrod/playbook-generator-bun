@@ -38,7 +38,8 @@ const processReview = createReviewPipeline({
 const worker = new JobWorker({
   jobs: repos.jobs,
   reviews: repos.reviews,
-  handler: (reviewId) => processReview(reviewId),
+  handler: (reviewId, job) =>
+    processReview(reviewId, { jobId: job.id, attempt: job.attempts }),
   pollIntervalMs: positiveEnvNumber("WORKER_POLL_MS", 150),
   leaseMs: positiveEnvNumber("WORKER_LEASE_MS", 60_000),
   maxAttempts: positiveEnvNumber("WORKER_MAX_ATTEMPTS", 3),

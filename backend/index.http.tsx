@@ -6,7 +6,7 @@ import { diffRules } from "../shared/versioning.ts";
 import { elicitBrief, explain, extractPlaybook, reviewCounter } from "./llm.ts";
 import { assertPlaybookRecord, isSafeAssetPath, truncateDoc } from "../shared/catalog.ts";
 import { readJsonBody } from "./http_util.ts";
-import { protectReads } from "./auth.ts";
+import { adminOnly, protectReads } from "./auth.ts";
 import { lineageForSubmit } from "../shared/demo_playbook.ts";
 import { persistenceEnabled } from "./mode.ts";
 import { createLimiter, limitModelCalls } from "./ratelimit.ts";
@@ -39,9 +39,14 @@ app.onError((err, _c) => {
   throw err;
 });
 
-// Stored records are readable only with ADMIN_TOKEN (fails closed when unset).
-// Must be registered before the routes it protects.
-protectReads(app, () => Deno.env.get("ADMIN_TOKEN"));
+// Register admin gates before the routes they protect.
+const getAdminToken = () => Deno.env.get("ADMIN_TOKEN");
+protectReads(app, getAdminToken);
+app.on(
+  ["POST", "PUT", "PATCH", "DELETE"],
+  ["/api/processing/playbooks", "/api/processing/playbooks/*"],
+  adminOnly(getAdminToken),
+);
 // One visitor must not spend the shared model quota (backend/ratelimit.ts).
 limitModelCalls(
   app,

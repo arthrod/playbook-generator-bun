@@ -23,6 +23,7 @@ function buildMultipartRequest(
   url: string,
   file?: { bytes: Uint8Array; name: string; type?: string },
   playbookId?: string,
+  headers?: HeadersInit,
 ): Request {
   const form = new FormData();
   if (file) {
@@ -34,7 +35,7 @@ function buildMultipartRequest(
   if (playbookId !== undefined) {
     form.append("playbookId", playbookId);
   }
-  return new Request(url, { method: "POST", body: form });
+  return new Request(url, { method: "POST", body: form, headers });
 }
 
 describe("Processing HTTP API — /api/reviews", () => {
@@ -270,12 +271,17 @@ describe("Processing HTTP API — /api/reviews", () => {
   });
 
   describe("mounted backend/index.http.tsx integration", () => {
+    const token = "review-test+token";
+    const headers = { Authorization: `Bearer ${token}` };
     let dir: string;
     let prevDbPath: string | undefined;
+    let prevAdminToken: string | undefined;
     let fullApp: Hono;
 
     beforeAll(async () => {
       prevDbPath = process.env.PLAYBOOK_DB_PATH;
+      prevAdminToken = process.env.ADMIN_TOKEN;
+      process.env.ADMIN_TOKEN = token;
       dir = mkdtempSync(join(tmpdir(), "playbook-reviews-http-"));
       process.env.PLAYBOOK_DB_PATH = join(dir, "mounted.sqlite");
       const mod = await import("../../backend/index.http.tsx");
@@ -288,7 +294,59 @@ describe("Processing HTTP API — /api/reviews", () => {
       } else {
         process.env.PLAYBOOK_DB_PATH = prevDbPath;
       }
+      if (prevAdminToken === undefined) {
+        delete process.env.ADMIN_TOKEN;
+      } else {
+        process.env.ADMIN_TOKEN = prevAdminToken;
+      }
       rmSync(dir, { recursive: true, force: true });
+    });
+
+    it.each([
+      ["GET", "/api/reviews", 200],
+      ["POST", "/api/reviews", 400],
+      ["GET", "/api/reviews/unknown-id", 404],
+      ["GET", "/api/reviews/unknown-id/docx", 404],
+      ["GET", "/api/reviews/unknown-id/preview.pdf", 404],
+      ["HEAD", "/api/reviews/unknown-id/docx", 404],
+      ["POST", "/api/reviews/unknown-id/preview.pdf", 404],
+    ] as const)("gates %s %s with ADMIN_TOKEN", async (method, path, handlerStatus) => {
+      delete process.env.ADMIN_TOKEN;
+      try {
+        expect((await fullApp.request(path, { method, headers })).status).toBe(503);
+      } finally {
+        process.env.ADMIN_TOKEN = token;
+      }
+      expect((await fullApp.request(path, { method })).status).toBe(401);
+      expect((await fullApp.request(path, {
+        method,
+        headers: { Authorization: "Bearer wrong-token" },
+      })).status).toBe(401);
+      expect((await fullApp.request(path, { method, headers })).status).toBe(handlerStatus);
+    });
+
+    it("never accepts the admin token from the query string", async () => {
+      const { getDefaultProcessingRepos } = await import("../../backend/index.http.tsx");
+      const repos = getDefaultProcessingRepos();
+      const { id } = repos.reviews.create({
+        file_name: "small.docx",
+        kind: "docx",
+        selection_mode: "auto",
+      });
+      repos.blobs.put(id, "output", SMALL_DOCX);
+      repos.reviews.markDone(id, { outcome: "redlined" });
+
+      const detail = `/api/reviews/${id}`;
+      const query = `?token=${encodeURIComponent(token)}`;
+      expect((await fullApp.request(`/api/reviews${query}`)).status).toBe(401);
+      expect((await fullApp.request(detail + query)).status).toBe(401);
+      for (const path of [`${detail}/docx`, `${detail}/preview.pdf`]) {
+        expect((await fullApp.request(path + "?token=wrong")).status).toBe(401);
+        expect((await fullApp.request(path + query, { method: "HEAD" })).status).toBe(401);
+        expect((await fullApp.request(path + query, { method: "POST" })).status).toBe(401);
+        expect((await fullApp.request(path + query)).status).toBe(401);
+        expect((await fullApp.request(path, { headers })).status).toBe(200);
+      }
     });
 
     it("allows >256KB multipart upload to POST /api/reviews without limitModelCalls blocking it", async () => {
@@ -297,13 +355,13 @@ describe("Processing HTTP API — /api/reviews", () => {
         buildMultipartRequest("http://localhost/api/reviews", {
           bytes: payload,
           name: "large-contract.docx",
-        }),
+        }, undefined, headers),
       );
       expect(res.status).toBe(202);
       const body = (await res.json()) as CreateReviewResponse;
       expect(body.status).toBe("queued");
 
-      const getRes = await fullApp.request(`/api/reviews/${body.reviewId}`);
+      const getRes = await fullApp.request(`/api/reviews/${body.reviewId}`, { headers });
       expect(getRes.status).toBe(200);
     });
 
