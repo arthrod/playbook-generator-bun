@@ -15,6 +15,7 @@ Verifies:
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -62,16 +63,19 @@ def server_log_tail(path: Path, env: dict[str, str]) -> str:
     if start:
         tail = tail.partition(b"\n")[2]
     text = tail.decode("utf-8", errors="replace")
-    for name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
+    for name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ADMIN_TOKEN"):
         if key := env.get(name, "").strip():
             text = text.replace(key, "[REDACTED]")
     return re.sub(r"sk-[A-Za-z0-9_-]+", "[REDACTED]", text).strip()
 
 
-def wait_for_review_done(base_url: str, review_id: str, timeout_s: float = 120.0) -> dict:
+def wait_for_review_done(
+    base_url: str, review_id: str, admin_headers: dict[str, str], timeout_s: float = 120.0
+) -> dict:
     deadline = time.time() + timeout_s
+    request = urllib.request.Request(f"{base_url}/api/reviews/{review_id}", headers=admin_headers)
     while time.time() < deadline:
-        with urllib.request.urlopen(f"{base_url}/api/reviews/{review_id}", timeout=10) as resp:
+        with urllib.request.urlopen(request, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("status") in ("done", "failed"):
                 return data
@@ -109,8 +113,10 @@ def main() -> int:
     env["PLAYBOOK_DB_PATH"] = str(db_path)
     env["SQLITE_DB_PATH"] = str(db_path)
     env["LLM"] = "openrouter"
+    env["ADMIN_TOKEN"] = secrets.token_urlsafe(32)
     env["OPENROUTER_BASE_URL"] = "https://openrouter.ai/api/v1"
     env.pop("OPENAI_BASE_URL", None)
+    admin_headers = {"authorization": f"Bearer {env['ADMIN_TOKEN']}"}
 
     server = None
     page_errors: list[str] = []
@@ -140,6 +146,10 @@ def main() -> int:
                 args=["--no-sandbox", "--disable-gpu"],
             )
             context = browser.new_context(viewport={"width": 1440, "height": 960})
+            context.route(
+                re.compile(rf"^{re.escape(base_url)}/api/(?:reviews|playbooks)(?:[/?]|$)"),
+                lambda route: route.continue_(headers={**route.request.headers, **admin_headers}),
+            )
             page = context.new_page()
             page.on("pageerror", lambda err: page_errors.append(str(err)))
             page.on(
@@ -170,12 +180,15 @@ def main() -> int:
                 page.click("button[type='submit']")
             nda_review_id = resp_info.value.json()["reviewId"]
             print(f"[e2e] Uploaded small.docx -> reviewId={nda_review_id}, waiting on real OpenRouter...")
-            nda_review = wait_for_review_done(base_url, nda_review_id, timeout_s=120)
+            nda_review = wait_for_review_done(base_url, nda_review_id, admin_headers, timeout_s=120)
             assert nda_review["status"] == "done", f"NDA failed: {nda_review}"
             assert nda_review["outcome"] == "redlined", f"Unexpected NDA outcome: {nda_review}"
 
             # Verify deliverable DOCX does NOT contain any internal_comment text
-            with urllib.request.urlopen(f"{base_url}/api/reviews/{nda_review_id}/docx") as r:
+            docx_request = urllib.request.Request(
+                f"{base_url}/api/reviews/{nda_review_id}/docx", headers=admin_headers
+            )
+            with urllib.request.urlopen(docx_request) as r:
                 nda_docx_bytes = r.read()
             docx_comments = extract_docx_comments(nda_docx_bytes)
             for op in nda_review.get("applied_ops", []):
@@ -217,7 +230,7 @@ def main() -> int:
             print(
                 f"[e2e] Uploaded counterparty-redlined.docx -> reviewId={cp_review_id}, waiting on real OpenRouter..."
             )
-            cp_review = wait_for_review_done(base_url, cp_review_id, timeout_s=120)
+            cp_review = wait_for_review_done(base_url, cp_review_id, admin_headers, timeout_s=120)
             assert cp_review["status"] == "done", f"Counterparty draft failed: {cp_review}"
             assert cp_review["prior_draft"]["isCounterpartyResponse"] is True
             print(
@@ -240,7 +253,7 @@ def main() -> int:
                 page.click("button[type='submit']")
             nl_review_id = resp_info.value.json()["reviewId"]
             print(f"[e2e] Uploaded not-legal.docx -> reviewId={nl_review_id}, waiting on real OpenRouter...")
-            nl_review = wait_for_review_done(base_url, nl_review_id, timeout_s=120)
+            nl_review = wait_for_review_done(base_url, nl_review_id, admin_headers, timeout_s=120)
             assert nl_review["status"] == "done", f"Not-legal failed: {nl_review}"
             assert nl_review["outcome"] == "rejected_not_legal", f"Unexpected outcome: {nl_review}"
 

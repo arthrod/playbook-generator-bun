@@ -43,12 +43,12 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
   });
 
   test("T3.1: Counterparty-redlined DOCX + auto-classification + mock OpenRouter preserves revisions and injects global assessment", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "counterparty-redlined.docx",
       bytes: generateCounterpartyRedlinedDocx(),
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.selection_mode).toBe("auto");
     expect(review.status).toBe("done");
@@ -66,7 +66,7 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
     );
     expect(cpChunkCalls.length).toBeGreaterThanOrEqual(1);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
     expect(inspected.trackedChangeAuthors).toContain("Counterparty Counsel");
@@ -87,12 +87,12 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
       "3. Brand Standards. Franchisee shall comply with all brand standards and quality audit requirements.",
     ]);
 
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "franchise.pdf",
       bytes: franchisePdf,
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.kind).toBe("pdf");
     expect(review.selection_mode).toBe("auto");
@@ -105,25 +105,25 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
         review.playbook_id === "default-best-practices",
     ).toBe(true);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
     expect(inspected.hasTrackedChanges).toBe(true);
 
-    const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/preview.pdf`);
+    const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/preview.pdf`, { headers: server.adminHeaders() });
     expect(pdfRes.status).toBe(200);
     const pdfBytes = new Uint8Array(await pdfRes.arrayBuffer());
     expect(new TextDecoder().decode(pdfBytes.subarray(0, 5))).toBe("%PDF-");
   });
 
   test("T3.3: Manual playbook override bypasses classifier even on non-legal document", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "not-legal.docx",
       bytes: generateNotLegalDocx(),
       playbookId: "pb-mutual-nda",
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.selection_mode).toBe("manual");
     expect(review.playbook_id).toBe("pb-mutual-nda");
@@ -187,18 +187,18 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
 
     const createRes = await fetch(`${server.baseUrl}/api/processing/playbooks`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { ...server.adminHeaders(), "content-type": "application/json" },
       body: JSON.stringify(customPlaybook),
     });
     expect(createRes.status).toBe(201);
 
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "small-nda.docx",
       bytes: generateCleanNdaDocx(),
       playbookId: "pb-custom-e2e",
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
@@ -212,7 +212,7 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
     expect(combinedPrompt).toContain("Cryogenic Prototype Exclusivity");
     expect(combinedPrompt).toContain("Strict 7-year confidentiality for cryogenic qubit schematics.");
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
     expect(inspected.hasTrackedChanges).toBe(true);

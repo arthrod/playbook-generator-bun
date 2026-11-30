@@ -44,6 +44,7 @@ test("startup cancels a stalled readiness request and cleans up the child", asyn
     await expect(startup).rejects.toThrow("Timed out waiting for server");
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(killed).toBe(true);
+    expect(spawn.mock.calls[0]?.[1]?.env?.ADMIN_TOKEN).toBeTruthy();
     const dbPath = spawn.mock.calls[0]?.[1]?.env?.PLAYBOOK_DB_PATH ?? "";
     expect(dbPath).toEndWith("playbook.sqlite");
     expect(existsSync(dbPath.replace(/playbook\.sqlite$/, ""))).toBe(false);
@@ -56,10 +57,15 @@ test("startup cancels a stalled readiness request and cleans up the child", asyn
 
 test("review polling cancels a stalled request and reports the review timeout", async () => {
   const fetch = stallFetch(Response.json({ status: "done" }));
+  const server = {
+    baseUrl: "http://localhost:12345",
+    adminHeaders: () => ({ authorization: "Bearer test-token" }),
+  };
   try {
-    await expect(waitForReview("http://localhost:12345", "test-review", { timeoutMs: 30 }))
+    await expect(waitForReview(server, "test-review", { timeoutMs: 30 }))
       .rejects.toThrow("Timed out after 30ms waiting for review test-review");
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual(server.adminHeaders());
   } finally {
     fetch.mockRestore();
   }

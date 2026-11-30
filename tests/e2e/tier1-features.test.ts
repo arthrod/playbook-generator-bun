@@ -67,14 +67,14 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.1 (F1): OpenRouter SDK wire protocol sends Bearer key, configured model, and strict JSON schema", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "small-nda.docx",
       bytes: getFixture("small-nda.docx"),
     });
     expect(upload.status).toBe(202);
     expect(upload.reviewId).toBeTruthy();
 
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
 
@@ -125,12 +125,12 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.3a (F4): 13-way auto-classification matches specialized playbook (pb-mutual-nda)", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "small-nda.docx",
       bytes: generateCleanNdaDocx(),
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.selection_mode).toBe("auto");
     expect(review.status).toBe("done");
@@ -141,12 +141,12 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.3b (F4): 13-way auto-classification routes other_agreement to universal rules", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "other-agreement.docx",
       bytes: generateOtherAgreementDocx(),
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.selection_mode).toBe("auto");
     expect(review.status).toBe("done");
@@ -158,7 +158,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
         review.playbook_id === "default-best-practices",
     ).toBe(true);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const docxBytes = new Uint8Array(await docxRes.arrayBuffer());
     const inspected = inspectDocxZip(docxBytes);
@@ -166,29 +166,29 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.3c (F4): 13-way auto-classification halts non-agreement legal document with explanation", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "non-agreement-legal.docx",
       bytes: generateNonAgreementLegalDocx(),
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("skipped_non_agreement");
     expect(review.classification?.category).toBe("other_legal_document");
     expect((review.general_comment ?? "").trim().length).toBeGreaterThan(0);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(409);
   });
 
   test("T1.3d (F4): 13-way auto-classification rejects non-legal document with warning/explanation", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "not-legal.docx",
       bytes: generateNotLegalDocx(),
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("rejected_not_legal");
@@ -197,7 +197,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
       review.warnings.length > 0 || (review.general_comment ?? "").trim().length > 0;
     expect(hasNotice).toBe(true);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(409);
   });
 
@@ -244,13 +244,13 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.5 (F6): Counterparty-redlined DOCX triggers counterparty-turn prompting and preserves existing revisions", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "counterparty-redlined.docx",
       bytes: generateCounterpartyRedlinedDocx(),
       playbookId: "pb-mutual-nda",
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
@@ -261,7 +261,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
     );
     expect(cpChunkCalls.length).toBeGreaterThanOrEqual(1);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
     expect(inspected.hasTrackedChanges).toBe(true);
@@ -270,7 +270,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.6 (F7, F9, F10, F11): Clean DOCX full pipeline produces redlined DOCX with general comment as first comment and PDF preview", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "small-nda.docx",
       bytes: generateCleanNdaDocx(),
       playbookId: "pb-mutual-nda",
@@ -278,13 +278,13 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
     expect(upload.status).toBe(202);
     expect(upload.body.status).toBe("queued");
 
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
     expect(review.selection_mode).toBe("manual");
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
     expect((review.general_comment ?? "").trim().length).toBeGreaterThan(0);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     expect(docxRes.headers.get("content-type") ?? "").toContain("wordprocessingml.document");
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
@@ -295,7 +295,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
       normalizeWs(review.general_comment ?? ""),
     );
 
-    const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/preview.pdf`);
+    const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/preview.pdf`, { headers: server.adminHeaders() });
     expect(pdfRes.status).toBe(200);
     expect(pdfRes.headers.get("content-type") ?? "").toContain("application/pdf");
     const pdfBytes = new Uint8Array(await pdfRes.arrayBuffer());
@@ -305,20 +305,20 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
   });
 
   test("T1.7 (F7, F11): Text PDF reconstructs to DOCX with 'reconstructed' warning and applies redlines", async () => {
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "text.pdf",
       bytes: generateTextPdf(),
       playbookId: "pb-mutual-nda",
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!);
+    const review = await waitForReview(server, upload.reviewId!);
 
     expect(review.kind).toBe("pdf");
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
     expect(review.warnings.some((w) => /reconstructed/i.test(w))).toBe(true);
 
-    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
+    const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`, { headers: server.adminHeaders() });
     expect(docxRes.status).toBe(200);
     const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
     expect(inspected.hasTrackedChanges).toBe(true);
@@ -327,13 +327,13 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
 
   test("T1.8 (F8, F11): Multi-chunk DOCX splits into >= 2 chunks and respects concurrency limit <= 4", async () => {
     mock.setDelayMs(60);
-    const upload = await uploadReview(server.baseUrl, {
+    const upload = await uploadReview(server, {
       fileName: "large-msa.docx",
       bytes: buildMultiChunkDocx(60),
       playbookId: "pb-saas-msa",
     });
     expect(upload.status).toBe(202);
-    const review = await waitForReview(server.baseUrl, upload.reviewId!, { timeoutMs: 30_000 });
+    const review = await waitForReview(server, upload.reviewId!, { timeoutMs: 30_000 });
 
     expect(review.status).toBe("done");
     expect(review.outcome).toBe("redlined");
@@ -397,7 +397,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
 
     const createRes = await fetch(`${server.baseUrl}/api/processing/playbooks`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { ...server.adminHeaders(), "content-type": "application/json" },
       body: JSON.stringify(customPlaybook),
     });
     expect(createRes.status).toBe(201);
@@ -426,7 +426,7 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
     expect(processorJs.status).toBe(200);
     expect(processorJs.headers.get("content-type") ?? "").toContain("javascript");
 
-    const reviewsRes = await fetch(`${server.baseUrl}/api/reviews`);
+    const reviewsRes = await fetch(`${server.baseUrl}/api/reviews`, { headers: server.adminHeaders() });
     expect(reviewsRes.status).toBe(200);
     const reviews = (await reviewsRes.json()) as ReviewRecord[];
     expect(Array.isArray(reviews)).toBe(true);

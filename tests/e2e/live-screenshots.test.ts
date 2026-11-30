@@ -27,7 +27,7 @@ ${testCode}
   return result.stdout.toString();
 }
 
-test.skipIf(!python)("live screenshots launch Bun with the real OpenRouter endpoint", () => {
+test.skipIf(!python)("live screenshots launch Bun with a fresh admin token and the real OpenRouter endpoint", () => {
   const output = runScreenshotScript(`
 import os
 import subprocess
@@ -40,6 +40,7 @@ def stop_after_launch(*_):
 
 with (
     patch.dict(os.environ, {
+        "ADMIN_TOKEN": "inherited-token",
         "OPENROUTER_BASE_URL": "http://localhost:9001",
         "OPENAI_BASE_URL": "http://localhost:9002",
     }),
@@ -55,10 +56,12 @@ with (
         pass
     env = spawn.call_args.kwargs["env"]
     print(env.get("OPENROUTER_BASE_URL", ""), env.get("OPENAI_BASE_URL", "<absent>"))
+    print(bool(env.get("ADMIN_TOKEN")) and env["ADMIN_TOKEN"] != os.environ["ADMIN_TOKEN"])
 `);
-  expect(output.trim().split("\n").at(-1)).toBe(
+  expect(output.trim().split("\n").slice(-2)).toEqual([
     "https://openrouter.ai/api/v1 <absent>",
-  );
+    "True",
+  ]);
 });
 
 test.skipIf(!python)("live screenshots preserve and redact server startup diagnostics", () => {
