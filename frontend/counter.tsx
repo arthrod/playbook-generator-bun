@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useMemo, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedEvent } from "preact";
+import { useMemo, useState } from "preact/hooks";
 import {
   COUNTER_STATUS_LABEL,
   counterStatusColor,
@@ -137,7 +137,7 @@ function CounterReviewScreen({
           value={text}
           // Clamp typed/pasted text to the same ceiling the file-attach path
           // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value.slice(0, MAX_UPLOAD_CHARS))}
+          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
           rows={10}
           placeholder="Paste the other side's agreement text here…"
           className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"
@@ -150,8 +150,8 @@ function CounterReviewScreen({
               type="file"
               accept=".docx,.pdf,.txt,.md,.markdown,.rtf,.csv"
               className="hidden"
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                const f = e.target.files?.[0];
+              onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
+                const f = e.currentTarget.files?.[0];
                 if (f) void readFile(f);
               }}
             />

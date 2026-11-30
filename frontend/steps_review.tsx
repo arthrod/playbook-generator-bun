@@ -1,6 +1,6 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
+import { Fragment, h, type TargetedDragEvent, type TargetedEvent } from "preact";
+import { useMemo, useState } from "preact/hooks";
 import { containsRedactionMarkers } from "../shared/extract_redaction.ts";
-import React, { useMemo, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
 import { INTENT_LABEL, positionChoices, riskForPosition } from "../shared/catalog.ts";
 import { areLinked, moveRule, toggleLink } from "../shared/organize.ts";
 import { visibleLinkedIds } from "../shared/review_session.ts";
@@ -433,9 +433,9 @@ function ElicitRuleCard({
   return (
     <div
       data-rule-card={rule.id}
-      onDragOver={canReorder ? (e: React.DragEvent<HTMLDivElement>) => e.preventDefault() : undefined}
+      onDragOver={canReorder ? (e: TargetedDragEvent<HTMLDivElement>) => e.preventDefault() : undefined}
       onDrop={canReorder
-        ? (e: React.DragEvent<HTMLDivElement>) => {
+        ? (e: TargetedDragEvent<HTMLDivElement>) => {
           e.preventDefault();
           onDropRule();
         }
@@ -630,7 +630,7 @@ function ElicitRuleCard({
                     className="w-full border-2 border-dashed border-indigo-300 focus:border-indigo-500 rounded px-3 py-2 text-sm min-h-[72px] bg-indigo-50/30"
                     placeholder="Your preferred negotiating position…"
                     value={customText}
-                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCustomText(e.target.value)}
+                    onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setCustomText(e.currentTarget.value)}
                   />
                   <div className="flex gap-2">
                     <PrimaryButton onClick={applyCustomPreferred} disabled={!customText.trim()}>
@@ -708,8 +708,8 @@ function ElicitRuleCard({
               value={ESCALATE_CHIPS.includes(rule.escalate_when) || !rule.escalate_when
                 ? ""
                 : rule.escalate_when}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                onPatch({ ...rule, escalate_when: e.target.value })
+              onInput={(e: TargetedEvent<HTMLInputElement, Event>) =>
+                onPatch({ ...rule, escalate_when: e.currentTarget.value })
               }
             />
           </div>
@@ -723,7 +723,7 @@ function ElicitRuleCard({
               className="w-full border border-rose-200 rounded px-2 py-1.5 text-sm min-h-[52px] bg-rose-50/40 text-rose-950"
               placeholder="What we refuse…"
               value={rule.avoid}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onPatch({ ...rule, avoid: e.target.value })}
+              onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => onPatch({ ...rule, avoid: e.currentTarget.value })}
             />
           </div>
 
@@ -762,8 +762,8 @@ function ElicitRuleCard({
                 <textarea
                   className="mt-1 w-full border rounded px-2 py-1.5 font-mono text-xs min-h-[48px]"
                   value={rule.sample_language}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                    onPatch({ ...rule, sample_language: e.target.value })
+                  onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) =>
+                    onPatch({ ...rule, sample_language: e.currentTarget.value })
                   }
                   placeholder="Optional clause language…"
                 />
@@ -773,7 +773,7 @@ function ElicitRuleCard({
                 <input
                   className="mt-1 w-full border rounded px-2 py-1 text-sm"
                   value={rule.topic}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => onPatch({ ...rule, topic: e.target.value })}
+                  onInput={(e: TargetedEvent<HTMLInputElement, Event>) => onPatch({ ...rule, topic: e.currentTarget.value })}
                 />
               </div>
             </div>
@@ -895,7 +895,7 @@ function ConfirmStep({
         <input
           type="checkbox"
           checked={session.vault_only}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ vault_only: e.target.checked })}
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => onChange({ vault_only: e.currentTarget.checked })}
           aria-label="Leave out of the shared library list"
           className="mt-0.5 h-4 w-4 accent-slate-900"
         />
@@ -910,7 +910,7 @@ function ConfirmStep({
           type="checkbox"
           data-testid="discard-source-toggle"
           checked={session.discard_source}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ discard_source: e.target.checked })}
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => onChange({ discard_source: e.currentTarget.checked })}
           aria-label="Save positions only, discard document text"
           className="mt-0.5 h-4 w-4 accent-slate-900"
         />

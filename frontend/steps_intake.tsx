@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useEffect, useRef, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedDragEvent, type TargetedEvent } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { GOVERNING_LAW_OPTIONS, INTENT_LABEL, INTENT_OPTIONS } from "../shared/catalog.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
 import { MAX_UPLOAD_CHARS } from "./session.ts";
@@ -98,7 +98,7 @@ function IntentStep({
                 : "e.g. Vendor sent their MSA and I don't know where to start"
             }
             value={focus}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFocus(e.target.value)}
+            onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setFocus(e.currentTarget.value)}
           />
         </div>
       )}
@@ -274,8 +274,8 @@ function ElicitStep({
                       : "Or write your own"
                   }
                   value={customVal}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                    const v = e.target.value;
+                  onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => {
+                    const v = e.currentTarget.value;
                     setCustom((prev) => ({ ...prev, [f.id]: v }));
                     if (v.trim()) {
                       setAnswers((prev) => ({ ...prev, [f.id]: v }));
@@ -298,8 +298,8 @@ function ElicitStep({
                       : "Or write your own"
                   }
                   value={customVal}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    const v = e.target.value;
+                  onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
+                    const v = e.currentTarget.value;
                     setCustom((prev) => ({ ...prev, [f.id]: v }));
                     if (v.trim()) {
                       setAnswers((prev) => ({ ...prev, [f.id]: v }));
@@ -356,8 +356,8 @@ function ElicitStep({
             className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm bg-slate-50"
             placeholder="Or type a jurisdiction (e.g. Singapore, Ontario, Germany)"
             value={govLawCustom}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              const v = e.target.value;
+            onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
+              const v = e.currentTarget.value;
               setGovLawCustom(v);
               // Mirror the elicited-field custom fix: clearing the custom text
               // clears the selection too, so the value can actually be removed.
@@ -545,7 +545,7 @@ function DocumentStep({
         className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-4"
         placeholder="e.g. Term loan positions v1 · NDA review guide"
         value={name}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+        onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setName(e.currentTarget.value)}
       />
 
       <div
@@ -553,12 +553,12 @@ function DocumentStep({
           "border-2 border-dashed rounded-lg px-4 py-6 text-center mb-4 transition " +
           (dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 bg-slate-50/50")
         }
-        onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
+        onDragOver={(e: TargetedDragEvent<HTMLDivElement>) => {
           e.preventDefault();
           setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(e: React.DragEvent<HTMLDivElement>) => {
+        onDrop={(e: TargetedDragEvent<HTMLDivElement>) => {
           e.preventDefault();
           setDragging(false);
           const f = e.dataTransfer?.files?.[0];
@@ -609,8 +609,8 @@ function DocumentStep({
           type="file"
           accept=".docx,.pdf,.txt,.md,.rtf,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
           className="hidden"
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-            const f = e.target.files?.[0];
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
+            const f = e.currentTarget.files?.[0];
             if (f) void readFile(f);
           }}
         />
@@ -627,7 +627,7 @@ function DocumentStep({
         value={text}
         // Clamp typed/pasted text to the same ceiling the file-attach path
         // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value.slice(0, MAX_UPLOAD_CHARS))}
+        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
       />
       <div className="mt-1 text-xs text-slate-400">
         {text.length.toLocaleString()} characters
@@ -639,7 +639,7 @@ function DocumentStep({
           type="checkbox"
           data-testid="redact-toggle"
           checked={redact}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRedact(e.target.checked)}
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => setRedact(e.currentTarget.checked)}
           aria-label="Redact party names and sensitive details before sending to AI"
           className="mt-0.5 h-4 w-4 accent-slate-900"
         />

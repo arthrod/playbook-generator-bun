@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useEffect, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedEvent } from "preact";
+import { useEffect, useState } from "preact/hooks";
 import { INTENT_LABEL } from "../shared/catalog.ts";
 import { relativeDate, summarizeDiff, versionLabel } from "../shared/library.ts";
 import { fetchDemoPlaybook, fetchFamilyVersions, fetchPlaybook, fetchPlaybooks, riskColor } from "./session.ts";
@@ -145,7 +145,7 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
           <input
             type="checkbox"
             checked={hideVault}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHideVault(e.target.checked)}
+            onChange={(e: TargetedEvent<HTMLInputElement, Event>) => setHideVault(e.currentTarget.checked)}
             aria-label="Hide private-vault playbooks"
             data-testid="library-hide-vault"
             className="h-4 w-4 accent-slate-900"

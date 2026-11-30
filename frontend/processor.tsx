@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useEffect, useRef, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedSubmitEvent } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
   CatalogPlaybook,
@@ -133,7 +133,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
     return () => window.clearInterval(timer);
   }, [hasActiveJobs]);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     setErrorMessage(null);
     if (!selectedFile) {
@@ -216,7 +216,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                   type="file"
                   accept=".docx,.pdf"
                   onChange={(e) => {
-                    const files = e.target.files;
+                    const files = e.currentTarget.files;
                     setSelectedFile(files && files.length > 0 ? files[0]! : null);
                   }}
                   className="block w-full text-sm text-slate-700 file:mr-3 file:rounded file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-slate-50"
@@ -233,7 +233,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                 <select
                   id="processor-playbook"
                   value={selectedPlaybookId}
-                  onChange={(e) => setSelectedPlaybookId(e.target.value)}
+                  onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
                   className="block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                 >
                   <option value="">Auto-Detect (13-Way Decision Model)</option>

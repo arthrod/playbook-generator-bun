@@ -1,5 +1,11 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import {
+  type ComponentChildren,
+  Fragment,
+  h,
+  type TargetedEvent,
+  type TargetedKeyboardEvent,
+} from "preact";
+import { useState } from "preact/hooks";
 import { callHelp } from "./session.ts";
 import type { PlaybookBrief, Stage } from "../shared/types.ts";
 
@@ -9,7 +15,7 @@ function Shell({
   onReset,
 }: {
   stage: Stage;
-  children: React.ReactNode;
+  children: ComponentChildren;
   onReset: () => void;
 }) {
   const steps: { id: Stage; label: string }[] = [
@@ -67,7 +73,7 @@ function Shell({
   );
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Card({ children, className = "" }: { children: ComponentChildren; className?: string }) {
   return (
     <div className={`demo-card bg-white border border-slate-200 shadow-sm rounded-lg p-6 sm:p-8 ${className}`}>
       {children}
@@ -81,7 +87,7 @@ function PrimaryButton({
   disabled,
   type = "button",
 }: {
-  children: React.ReactNode;
+  children: ComponentChildren;
   onClick?: () => void;
   disabled?: boolean;
   type?: "button" | "submit";
@@ -103,7 +109,7 @@ function GhostButton({
   onClick,
   disabled,
 }: {
-  children: React.ReactNode;
+  children: ComponentChildren;
   onClick?: () => void;
   disabled?: boolean;
 }) {
@@ -161,8 +167,8 @@ function HelpInline({ brief }: { brief: Partial<PlaybookBrief> }) {
             className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
             placeholder='e.g. "What is a fallback position?"'
             value={q}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+            onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setQ(e.currentTarget.value)}
+            onKeyDown={(e: TargetedKeyboardEvent<HTMLInputElement>) => {
               if (e.key === "Enter") {
                 e.preventDefault();
                 ask();
@@ -188,7 +194,7 @@ function Chip({
   active,
   onClick,
 }: {
-  children: React.ReactNode;
+  children: ComponentChildren;
   active?: boolean;
   onClick?: () => void;
 }) {

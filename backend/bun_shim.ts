@@ -99,6 +99,13 @@ const sqliteShim = {
 const transpiler = new Bun.Transpiler({
   loader: "tsx",
   target: "browser",
+  tsconfig: JSON.stringify({
+    compilerOptions: {
+      jsx: "react",
+      jsxFactory: "h",
+      jsxFragmentFactory: "Fragment",
+    },
+  }),
 });
 
 const MIME_TYPES: Record<string, string> = {
