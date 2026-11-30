@@ -21,6 +21,12 @@ import {
 } from "../review/classifier.ts";
 import { assessPriorDraft } from "../review/prior-draft.ts";
 import { reviewChunkWithRetry } from "../review/validate.ts";
+import { createOpenRouterLlmProvider } from "../llm/openai.ts";
+import {
+  clearReviewRuntimeContext,
+  getReviewRuntimeContext,
+} from "../server/runtime-context.ts";
+import { recordSessionLog } from "../server/session-logs.ts";
 
 export interface ReviewPipelineDeps {
   repos: ProcessingRepos;
@@ -85,6 +91,35 @@ export function createReviewPipeline(
   const reviewerAuthor = deps.reviewerAuthor ?? "Playbook Reviewer";
 
   return async function processReview(reviewId: string, claim?: ReviewClaim): Promise<void> {
+    const runtimeCtx = getReviewRuntimeContext(reviewId);
+    const sessionId = runtimeCtx?.sessionId;
+    const activeLlm: LlmProvider =
+      runtimeCtx?.apiKey || runtimeCtx?.model
+        ? createOpenRouterLlmProvider({
+            apiKey: runtimeCtx.apiKey,
+            model: runtimeCtx.model,
+          })
+        : deps.llm;
+
+    try {
+      await runReviewBody(reviewId, activeLlm, sessionId, claim);
+    } catch (err) {
+      recordSessionLog(sessionId, "error", "review.failed", {
+        reviewId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    } finally {
+      clearReviewRuntimeContext(reviewId);
+    }
+  };
+
+  async function runReviewBody(
+    reviewId: string,
+    llm: LlmProvider,
+    sessionId?: string,
+    claim?: ReviewClaim,
+  ): Promise<void> {
     function writeWithClaim(write: () => void): void {
       if (!claim) {
         write();
@@ -121,6 +156,12 @@ export function createReviewPipeline(
     }
 
     writeWithClaim(() => deps.repos.reviews.markRunning(reviewId));
+    recordSessionLog(sessionId, "info", "review.started", {
+      reviewId,
+      fileName: review.file_name,
+      kind: review.kind,
+      selectionMode: review.selection_mode,
+    });
 
     const warnings: string[] = [...review.warnings];
 
@@ -172,13 +213,20 @@ export function createReviewPipeline(
       const validSpecificIds = specificCatalog.map((p) => p.id);
 
       const docSample = extractClassificationSample(paragraphs);
-      const rawClassification = await deps.llm.classifyDocument(
+      const rawClassification = await llm.classifyDocument(
         docSample,
         review.file_name,
         specificCatalog,
       );
       classification = repairClassification(rawClassification, validSpecificIds);
       assertClassification(classification, validSpecificIds);
+      recordSessionLog(sessionId, "info", "review.classified", {
+        reviewId,
+        category: classification.category,
+        detectedType: classification.detected_document_type,
+        matchedPlaybookId: classification.matched_playbook_id,
+        confidence: classification.confidence,
+      });
 
       if (classification.category === "not_a_legal_document") {
         if (!warnings.includes("not_a_legal_document")) {
@@ -195,6 +243,10 @@ export function createReviewPipeline(
           general_comment: generalComment,
           warnings,
           skipped_ops: [],
+        });
+        recordSessionLog(sessionId, "info", "review.completed", {
+          reviewId,
+          outcome: "rejected_not_legal",
         });
         return;
       }
@@ -214,6 +266,10 @@ export function createReviewPipeline(
           general_comment: generalComment,
           warnings,
           skipped_ops: [],
+        });
+        recordSessionLog(sessionId, "info", "review.completed", {
+          reviewId,
+          outcome: "skipped_non_agreement",
         });
         return;
       }
@@ -268,7 +324,7 @@ export function createReviewPipeline(
       async (chunk) => {
         try {
           const res = await reviewChunkWithRetry(
-            deps.llm,
+            llm,
             chunk,
             playbook,
             priorDraft,
@@ -357,7 +413,7 @@ export function createReviewPipeline(
       rationale: `Manually selected playbook ${selectedPlaybook.title} (${selectedPlaybook.id}).`,
     };
 
-    const summary = await deps.llm.summarize(
+    const summary = await llm.summarize(
       appliedOps,
       selectedPlaybook,
       priorDraft,
@@ -394,5 +450,14 @@ export function createReviewPipeline(
       applied_ops: appliedOps,
       skipped_ops: skippedOps,
     }, outputDocx);
-  };
+    recordSessionLog(sessionId, "info", "review.completed", {
+      reviewId,
+      outcome: "redlined",
+      playbookId: selectedPlaybook.id,
+      chunks: chunks.length,
+      appliedOps: appliedOps.length,
+      skippedOps: skippedOps.length,
+      isCounterpartyResponse: priorDraft.isCounterpartyResponse,
+    });
+  }
 }

@@ -1,6 +1,7 @@
 import {
   createOpenRouterClient,
   getOpenRouterModel,
+  type OpenRouterClientOptions,
   parseJsonContent,
 } from "../src/llm/client.ts";
 import {
@@ -36,6 +37,7 @@ import type {
 export async function elicitBrief(
   brief: PlaybookBrief,
   documentText: string,
+  llmOpts?: OpenRouterClientOptions,
 ): Promise<BriefElicitation> {
   const doc = truncateDoc(documentText);
   if (doc.length < 40) {
@@ -44,8 +46,8 @@ export async function elicitBrief(
     );
   }
 
-  const openai = createOpenRouterClient();
-  const model = getOpenRouterModel();
+  const openai = createOpenRouterClient(llmOpts);
+  const model = getOpenRouterModel(llmOpts?.model);
   const system = buildElicitBriefPrompt(brief);
   const user =
     `Playbook name: ${brief.name || "(untitled)"}\n` +
@@ -84,6 +86,7 @@ export async function elicitBrief(
 export async function extractPlaybook(
   brief: PlaybookBrief,
   documentText: string,
+  llmOpts?: OpenRouterClientOptions,
 ): Promise<ExtractResponse> {
   const doc = truncateDoc(documentText);
   if (doc.length < 40) {
@@ -92,8 +95,8 @@ export async function extractPlaybook(
     );
   }
 
-  const openai = createOpenRouterClient();
-  const model = getOpenRouterModel();
+  const openai = createOpenRouterClient(llmOpts);
+  const model = getOpenRouterModel(llmOpts?.model);
   const system = buildExtractPrompt(brief);
   const user =
     `Playbook name (user-facing title): ${brief.name || "(untitled)"}\n` +
@@ -181,6 +184,7 @@ export async function reviewCounter(
   rules: PlaybookRule[],
   counterpartyText: string,
   partyVocab?: string,
+  llmOpts?: OpenRouterClientOptions,
 ): Promise<CounterReviewResponse> {
   const doc = truncateDoc(counterpartyText);
   if (doc.length < 40) {
@@ -192,8 +196,8 @@ export async function reviewCounter(
     throw new Error("No playbook rules to review against.");
   }
 
-  const openai = createOpenRouterClient();
-  const model = getOpenRouterModel();
+  const openai = createOpenRouterClient(llmOpts);
+  const model = getOpenRouterModel(llmOpts?.model);
   const system = buildCounterPrompt(rules, partyVocab);
   const user =
     `Review the following counterparty draft against the ${rules.length} ` +
@@ -264,9 +268,10 @@ export async function reviewCounter(
 export async function explain(
   brief: Partial<PlaybookBrief>,
   question: string,
+  llmOpts?: OpenRouterClientOptions,
 ): Promise<string> {
-  const openai = createOpenRouterClient();
-  const model = getOpenRouterModel();
+  const openai = createOpenRouterClient(llmOpts);
+  const model = getOpenRouterModel(llmOpts?.model);
   const { system, user } = buildHelpPrompt(brief, question);
   const completion = await openai.chat.completions.create({
     model,

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "playbook-generator-demo",
+  "compatibility_date": "2026-01-01",
+  "containers": [
+    {
+      "class_name": "PlaybookDemoContainer",
+      "image": "./Dockerfile",
+      "max_instances": 4
+    }
+  ],
+  "vars": {
+    "OPENROUTER_MODEL": "openrouter/free",
+    "LLM": "openrouter"
+  }
+}

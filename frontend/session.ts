@@ -1,6 +1,8 @@
 // Session state, API callers, and record helpers. No JSX; runs in the browser.
 import { defaultBrief, truncateDoc } from "../shared/catalog.ts";
 import { recordLinks } from "../shared/review_session.ts";
+import { buildSessionHeaders } from "./session_config.ts";
+import { logClientEvent } from "./session_logs.ts";
 import type {
   BriefElicitation,
   ClientSession,
@@ -101,13 +103,24 @@ async function callElicitBrief(
   brief: PlaybookBrief,
   document_text: string,
 ): Promise<BriefElicitation> {
+  logClientEvent("info", "client.elicit_brief.request", {
+    intent: brief.intent,
+    chars: document_text.length,
+  });
   const r = await fetch("/api/elicit-brief", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify({ brief, document_text }),
   });
-  if (!r.ok) throw new Error(`/api/elicit-brief ${r.status}: ${await r.text()}`);
+  if (!r.ok) {
+    const errText = await r.text();
+    logClientEvent("error", "client.elicit_brief.error", { status: r.status });
+    throw new Error(`/api/elicit-brief ${r.status}: ${errText}`);
+  }
   const json = (await r.json()) as ElicitBriefResponse;
+  logClientEvent("info", "client.elicit_brief.ok", {
+    detectedType: json.elicitation.detected_agreement_type,
+  });
   return json.elicitation;
 }
 
@@ -116,13 +129,23 @@ async function callExtract(
   document_text: string,
   source_filename: string | null,
 ): Promise<ExtractResponse> {
+  logClientEvent("info", "client.extract.request", {
+    intent: brief.intent,
+    chars: document_text.length,
+  });
   const r = await fetch("/api/extract", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify({ brief, document_text, source_filename }),
   });
-  if (!r.ok) throw new Error(`/api/extract ${r.status}: ${await r.text()}`);
-  return (await r.json()) as ExtractResponse;
+  if (!r.ok) {
+    const errText = await r.text();
+    logClientEvent("error", "client.extract.error", { status: r.status });
+    throw new Error(`/api/extract ${r.status}: ${errText}`);
+  }
+  const data = (await r.json()) as ExtractResponse;
+  logClientEvent("info", "client.extract.ok", { rules: data.rules.length });
+  return data;
 }
 
 async function callSubmit(
@@ -131,11 +154,13 @@ async function callSubmit(
 ): Promise<SubmitResponse> {
   const r = await fetch("/api/submit", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify(family_id ? { playbook, family_id } : { playbook }),
   });
   if (!r.ok) throw new Error(`/api/submit ${r.status}: ${await r.text()}`);
-  return (await r.json()) as SubmitResponse;
+  const data = (await r.json()) as SubmitResponse;
+  logClientEvent("info", "client.submit.ok", { playbookId: data.playbook_id });
+  return data;
 }
 
 // ---------- Library / version history (read-only GETs) ----------
@@ -176,19 +201,32 @@ async function callReviewCounter(
   counterparty_text: string,
   party_vocabulary?: string,
 ): Promise<CounterReviewResponse> {
+  logClientEvent("info", "client.review_counter.request", {
+    rules: rules.length,
+    chars: counterparty_text.length,
+  });
   const r = await fetch("/api/review-counter", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify({ rules, counterparty_text, party_vocabulary }),
   });
-  if (!r.ok) throw new Error(`/api/review-counter ${r.status}: ${await r.text()}`);
-  return (await r.json()) as CounterReviewResponse;
+  if (!r.ok) {
+    const errText = await r.text();
+    logClientEvent("error", "client.review_counter.error", { status: r.status });
+    throw new Error(`/api/review-counter ${r.status}: ${errText}`);
+  }
+  const data = (await r.json()) as CounterReviewResponse;
+  logClientEvent("info", "client.review_counter.ok", {
+    assessments: data.assessments.length,
+  });
+  return data;
 }
 
 async function callHelp(brief: Partial<PlaybookBrief>, question: string): Promise<string> {
+  logClientEvent("info", "client.help.request");
   const r = await fetch("/api/help", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify({ brief, question }),
   });
   if (!r.ok) throw new Error(`/api/help ${r.status}: ${await r.text()}`);
