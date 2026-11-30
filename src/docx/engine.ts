@@ -159,7 +159,7 @@ function mapChangeKind(
 }
 
 function mapEditOpToJubarte(op: EditOp): JubarteOperation {
-  const trimmedComment = op.comment?.trim();
+  const redlineComment = op.comment_in_redline?.trim();
   switch (op.op) {
     case "replace":
       return {
@@ -167,7 +167,7 @@ function mapEditOpToJubarte(op: EditOp): JubarteOperation {
         paragraph: op.paragraphId,
         find: op.anchor,
         replacement: op.newText ?? "",
-        ...(trimmedComment ? { comment: trimmedComment } : {}),
+        ...(redlineComment ? { comment: redlineComment } : {}),
       };
     case "insert":
       return {
@@ -175,21 +175,21 @@ function mapEditOpToJubarte(op: EditOp): JubarteOperation {
         paragraph: op.paragraphId,
         after: op.anchor,
         text: op.newText ?? "",
-        ...(trimmedComment ? { comment: trimmedComment } : {}),
+        ...(redlineComment ? { comment: redlineComment } : {}),
       };
     case "delete":
       return {
         kind: "delete",
         paragraph: op.paragraphId,
         find: op.anchor,
-        ...(trimmedComment ? { comment: trimmedComment } : {}),
+        ...(redlineComment ? { comment: redlineComment } : {}),
       };
     case "comment":
       return {
         kind: "comment",
         paragraph: op.paragraphId,
         find: op.anchor,
-        text: op.comment,
+        text: redlineComment ?? "",
       };
   }
 }

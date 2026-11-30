@@ -60,7 +60,8 @@ describe("JubarteDocxEngine", () => {
         op: "delete",
         paragraphId: "p7",
         anchor: deletePhrase,
-        comment: "Test deletion of phrase.",
+        internal_comment: "INTERNAL_ONLY_DO_NOT_LEAK_INTO_DOCX: Test deletion of phrase.",
+        comment_in_redline: null,
       },
     ];
 
@@ -87,10 +88,18 @@ describe("JubarteDocxEngine", () => {
     expect(changes.some((c) => c.type === "delete")).toBe(true);
 
     const comments = await engine.listComments(redlined);
-    expect(comments.length).toBeGreaterThanOrEqual(4);
+    // generalComment + 2 ops with non-null comment_in_redline (replace & delete have null comment_in_redline)
+    expect(comments.length).toBe(3);
     expect(comments[0]?.text).toBe(generalComment);
     expect(comments[0]?.author).toBe("Playbook Reviewer");
     expect(comments[0]?.paragraphId).toBe("p0");
+    // Internal attorney comments must NEVER leak into the deliverable DOCX
+    expect(
+      comments.some((c) => c.text.includes("INTERNAL_ONLY_DO_NOT_LEAK_INTO_DOCX")),
+    ).toBe(false);
+    expect(
+      comments.some((c) => c.text.includes("routine automated backups")),
+    ).toBe(true);
   });
 
   it("returns an untouched copy when ops is empty and no generalComment is provided", async () => {
@@ -111,7 +120,8 @@ describe("JubarteDocxEngine", () => {
         paragraphId: "p5",
         anchor: "NONEXISTENT_ANCHOR_TEXT_XYZ",
         newText: "replacement",
-        comment: "Should fail atomically.",
+        internal_comment: "Should fail atomically.",
+        comment_in_redline: null,
       },
     ];
 
@@ -143,7 +153,8 @@ describe("JubarteDocxEngine", () => {
         op: "comment",
         paragraphId: target!.id,
         anchor: "the",
-        comment: "Ambiguous anchor should be rejected.",
+        internal_comment: "Ambiguous anchor should be rejected.",
+        comment_in_redline: "Ambiguous anchor should be rejected.",
       },
     ];
 
@@ -169,7 +180,8 @@ describe("JubarteDocxEngine", () => {
         op: "comment",
         paragraphId: "p9999",
         anchor: "anything",
-        comment: "Unknown paragraph.",
+        internal_comment: "Unknown paragraph.",
+        comment_in_redline: "Unknown paragraph.",
       },
     ];
 
@@ -222,14 +234,17 @@ describe("JubarteDocxEngine", () => {
         paragraphId: "p11",
         anchor: "ten (10) business days",
         newText: ", excluding automated disaster-recovery backups",
-        comment: "Clarify archival backup retention carve-out.",
+        internal_comment: "Clarify archival backup retention carve-out.",
+        comment_in_redline: "Added standard archival backup carve-out.",
       },
       {
         op: "comment",
         paragraphId: "p5",
         anchor: "one (1) year",
-        comment:
+        internal_comment:
           "Cannot accept 1-year cap on trade secrets; propose 3-year general / indefinite trade secret survival.",
+        comment_in_redline:
+          "We need 3-year general confidentiality and indefinite trade secret survival.",
       },
     ];
 

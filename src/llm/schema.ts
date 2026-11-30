@@ -61,7 +61,8 @@ export const EDIT_OPS_SCHEMA: StrictJsonSchemaWrapper = {
             "paragraphId",
             "anchor",
             "newText",
-            "comment",
+            "internal_comment",
+            "comment_in_redline",
             "ruleId",
           ],
           properties: {
@@ -78,8 +79,11 @@ export const EDIT_OPS_SCHEMA: StrictJsonSchemaWrapper = {
             newText: {
               type: ["string", "null"],
             },
-            comment: {
+            internal_comment: {
               type: "string",
+            },
+            comment_in_redline: {
+              type: ["string", "null"],
             },
             ruleId: {
               type: ["string", "null"],

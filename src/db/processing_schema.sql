@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   prior_draft_json TEXT,
   general_comment TEXT,
   warnings_json TEXT NOT NULL DEFAULT '[]',
+  applied_ops_json TEXT NOT NULL DEFAULT '[]',
   skipped_ops_json TEXT NOT NULL DEFAULT '[]',
   error TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

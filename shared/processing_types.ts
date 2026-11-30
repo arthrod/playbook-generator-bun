@@ -17,7 +17,12 @@ export interface EditOp {
   paragraphId: string;
   anchor: string;
   newText?: string;
-  comment: string;
+  /** Internal explanation for the reviewing attorney (never embedded in the deliverable DOCX). */
+  internal_comment: string;
+  /** Counterparty-facing comment placed in the redlined DOCX (null/omitted when a clean edit speaks for itself). */
+  comment_in_redline?: string | null;
+  /** Resolved document section path so the attorney can skim changes by section. */
+  sectionPath?: string[];
   ruleId?: string;
 }
 
@@ -156,6 +161,7 @@ export interface ReviewRecord {
   prior_draft: PriorDraftAssessment | null;
   general_comment: string | null;
   warnings: string[];
+  applied_ops: EditOp[];
   skipped_ops: SkippedOp[];
   error: string | null;
   created_at: string;

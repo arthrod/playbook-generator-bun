@@ -157,7 +157,8 @@ describe("Prompt builders (src/review/prompt.ts)", () => {
         paragraphId: "p5",
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment: "Align survival term.",
+        internal_comment: "Align survival term.",
+        comment_in_redline: null,
         ruleId: "nda-term-survival",
       },
     ];

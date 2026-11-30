@@ -96,10 +96,27 @@ export function validateChunkOps(
       continue;
     }
 
-    if (typeof op.comment !== "string" || op.comment.trim().length === 0) {
+    if (
+      typeof op.internal_comment !== "string" ||
+      op.internal_comment.trim().length === 0
+    ) {
       skipped.push({
         op,
-        reason: "empty_comment: Operation requires a non-empty comment",
+        reason:
+          "empty_internal_comment: Operation requires a non-empty internal_comment",
+      });
+      continue;
+    }
+
+    if (
+      op.op === "comment" &&
+      (typeof op.comment_in_redline !== "string" ||
+        op.comment_in_redline.trim().length === 0)
+    ) {
+      skipped.push({
+        op,
+        reason:
+          "empty_comment_in_redline: Comment operation requires a non-empty comment_in_redline",
       });
       continue;
     }

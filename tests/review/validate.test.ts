@@ -62,13 +62,14 @@ const CLEAN_DRAFT: PriorDraftAssessment = {
 describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", () => {
   it("validateChunkOps accepts valid ops and skips all invalid cases with descriptive reasons", () => {
     const ops: EditOp[] = [
-      // Valid replace
+      // Valid replace (clean edit, no external comment_in_redline)
       {
         op: "replace",
         paragraphId: "p1",
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment: "Reduce survival term.",
+        internal_comment: "Reduce survival term.",
+        comment_in_redline: null,
       },
       // Invalid op enum
       {
@@ -76,49 +77,56 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
         paragraphId: "p1",
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment: "Bad op kind.",
+        internal_comment: "Bad op kind.",
+        comment_in_redline: null,
       },
       // Unknown paragraph
       {
         op: "comment",
         paragraphId: "p999",
         anchor: "anything",
-        comment: "Unknown target.",
+        internal_comment: "Unknown target.",
+        comment_in_redline: "Unknown target.",
       },
       // Empty anchor
       {
         op: "comment",
         paragraphId: "p1",
         anchor: "",
-        comment: "Empty anchor.",
+        internal_comment: "Empty anchor.",
+        comment_in_redline: "Empty anchor.",
       },
       // Anchor not found
       {
         op: "delete",
         paragraphId: "p1",
         anchor: "non-existent phrase",
-        comment: "Missing anchor.",
+        internal_comment: "Missing anchor.",
+        comment_in_redline: null,
       },
       // Ambiguous anchor (non-overlapping)
       {
         op: "comment",
         paragraphId: "p3",
         anchor: "party",
-        comment: "Ambiguous word.",
+        internal_comment: "Ambiguous word.",
+        comment_in_redline: "Ambiguous word.",
       },
       // Ambiguous overlapping anchor ("aa" in "aaa" occurs at indices 0 and 1)
       {
         op: "comment",
         paragraphId: "p3",
         anchor: "aa",
-        comment: "Overlapping ambiguous anchor.",
+        internal_comment: "Overlapping ambiguous anchor.",
+        comment_in_redline: "Overlapping ambiguous anchor.",
       },
       // Missing newText for replace
       {
         op: "replace",
         paragraphId: "p2",
         anchor: "ten (10) business days",
-        comment: "Missing newText.",
+        internal_comment: "Missing newText.",
+        comment_in_redline: null,
       },
       // Missing newText for insert
       {
@@ -126,14 +134,24 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
         paragraphId: "p2",
         anchor: "ten (10) business days",
         newText: "",
-        comment: "Empty newText.",
+        internal_comment: "Empty newText.",
+        comment_in_redline: null,
       },
-      // Empty comment
+      // Empty internal_comment
       {
         op: "comment",
         paragraphId: "p4",
         anchor: "State of Delaware",
-        comment: "   ",
+        internal_comment: "   ",
+        comment_in_redline: "Confirm governing law.",
+      },
+      // Comment op missing comment_in_redline
+      {
+        op: "comment",
+        paragraphId: "p4",
+        anchor: "State of Delaware",
+        internal_comment: "Internal rationale present.",
+        comment_in_redline: null,
       },
     ];
 
@@ -141,7 +159,7 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
     expect(valid.length).toBe(1);
     expect(valid[0].paragraphId).toBe("p1");
 
-    expect(skipped.length).toBe(9);
+    expect(skipped.length).toBe(10);
     expect(skipped[0].reason).toContain("invalid_op");
     expect(skipped[1].reason).toContain("unknown_paragraph");
     expect(skipped[2].reason).toContain("empty_anchor");
@@ -150,7 +168,8 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
     expect(skipped[5].reason).toContain("anchor_ambiguous");
     expect(skipped[6].reason).toContain("missing_new_text");
     expect(skipped[7].reason).toContain("missing_new_text");
-    expect(skipped[8].reason).toContain("empty_comment");
+    expect(skipped[8].reason).toContain("empty_internal_comment");
+    expect(skipped[9].reason).toContain("empty_comment_in_redline");
   });
 
   it("reviewChunkWithRetry performs 0 retries (attempts: 1) when all ops are valid on attempt 1", async () => {
@@ -162,13 +181,15 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
           paragraphId: "p1",
           anchor: "five (5) years",
           newText: "three (3) years",
-          comment: "Align survival term.",
+          internal_comment: "Align survival term.",
+          comment_in_redline: null,
         },
         {
           op: "comment",
           paragraphId: "p4",
           anchor: "State of Delaware",
-          comment: "Confirm governing law.",
+          internal_comment: "Confirm governing law.",
+          comment_in_redline: "Please confirm Delaware governing law.",
         },
       ],
     });
@@ -193,20 +214,23 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
         paragraphId: "p1",
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment: "Op 1",
+        internal_comment: "Op 1",
+        comment_in_redline: null,
       },
       {
         op: "insert",
         paragraphId: "p2",
         anchor: "ten (10) business days",
         newText: " (excluding backups)",
-        comment: "Op 2",
+        internal_comment: "Op 2",
+        comment_in_redline: "Added backup carve-out.",
       },
       {
         op: "comment",
         paragraphId: "p4",
         anchor: "State of Delaware",
-        comment: "Op 3",
+        internal_comment: "Op 3",
+        comment_in_redline: "Op 3 external",
       },
     ];
 
@@ -219,13 +243,15 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
               op: "comment",
               paragraphId: "p5",
               anchor: "BAD_ANCHOR_ONE",
-              comment: "Op 4",
+              internal_comment: "Op 4",
+              comment_in_redline: "Op 4 external",
             },
             {
               op: "comment",
               paragraphId: "p3",
               anchor: "party", // ambiguous
-              comment: "Op 5",
+              internal_comment: "Op 5",
+              comment_in_redline: "Op 5 external",
             },
           ];
         }
@@ -235,13 +261,15 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
             op: "comment",
             paragraphId: "p5",
             anchor: "prior written consent",
-            comment: "Op 4 fixed",
+            internal_comment: "Op 4 fixed",
+            comment_in_redline: "Op 4 fixed external",
           },
           {
             op: "comment",
             paragraphId: "p3",
             anchor: "Repeated token aaa",
-            comment: "Op 5 fixed",
+            internal_comment: "Op 5 fixed",
+            comment_in_redline: "Op 5 fixed external",
           },
         ];
       },
@@ -267,32 +295,37 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
         paragraphId: "p1",
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment: "Op 1",
+        internal_comment: "Op 1",
+        comment_in_redline: null,
       },
       {
         op: "insert",
         paragraphId: "p2",
         anchor: "ten (10) business days",
         newText: " (excluding backups)",
-        comment: "Op 2",
+        internal_comment: "Op 2",
+        comment_in_redline: null,
       },
       {
         op: "comment",
         paragraphId: "p4",
         anchor: "State of Delaware",
-        comment: "Op 3",
+        internal_comment: "Op 3",
+        comment_in_redline: "Op 3 external",
       },
       {
         op: "comment",
         paragraphId: "p5",
         anchor: "STILL_MISSING_ANCHOR",
-        comment: "Op 4 bad",
+        internal_comment: "Op 4 bad",
+        comment_in_redline: "Op 4 bad external",
       },
       {
         op: "comment",
         paragraphId: "p3",
         anchor: "party",
-        comment: "Op 5 ambiguous",
+        internal_comment: "Op 5 ambiguous",
+        comment_in_redline: "Op 5 ambiguous external",
       },
     ];
 

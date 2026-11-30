@@ -113,7 +113,9 @@ export interface EditOp {
   paragraphId: string;
   anchor: string;
   newText?: string;
-  comment: string;
+  internal_comment: string;
+  comment_in_redline?: string | null;
+  sectionPath?: string[];
   ruleId?: string;
 }
 
@@ -136,6 +138,7 @@ export interface ReviewRecord {
   prior_draft: PriorDraftAssessment | null;
   general_comment: string | null;
   warnings: string[];
+  applied_ops: EditOp[];
   skipped_ops: Array<{ op: EditOp; reason: string }>;
   error: string | null;
   created_at: string;

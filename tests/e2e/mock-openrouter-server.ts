@@ -578,7 +578,8 @@ function buildReviewOps(
         op: "comment",
         paragraphId: "p0",
         anchor: "__NONEXISTENT_ANCHOR_NO_PARAGRAPHS__",
-        comment: "Unable to locate paragraph markers in prompt.",
+        internal_comment: "Unable to locate paragraph markers in prompt.",
+        comment_in_redline: "Unable to locate paragraph markers in prompt.",
       },
     ];
   }
@@ -590,13 +591,15 @@ function buildReviewOps(
         paragraphId: candidates[0].id,
         anchor: "__NONEXISTENT_ANCHOR_ALL_INVALID_1__",
         newText: "revised language",
-        comment: "Injected invalid anchor 1 for all-invalid fallback test.",
+        internal_comment: "Injected invalid anchor 1 for all-invalid fallback test.",
+        comment_in_redline: null,
       },
       {
         op: "comment",
         paragraphId: candidates[Math.min(1, candidates.length - 1)].id,
         anchor: "__NONEXISTENT_ANCHOR_ALL_INVALID_2__",
-        comment: "Injected invalid anchor 2 for all-invalid fallback test.",
+        internal_comment: "Injected invalid anchor 2 for all-invalid fallback test.",
+        comment_in_redline: "Injected invalid anchor 2 external comment.",
       },
     ];
   }
@@ -608,7 +611,8 @@ function buildReviewOps(
         paragraphId: candidates[0].id,
         anchor: "__NONEXISTENT_ANCHOR_FOR_RETRY_TEST__",
         newText: "revised language after retry",
-        comment: "Injected invalid anchor to exercise validate-retry-once.",
+        internal_comment: "Injected invalid anchor to exercise validate-retry-once.",
+        comment_in_redline: null,
       },
     ];
   }
@@ -625,7 +629,8 @@ function buildReviewOps(
     paragraphId: first.id,
     anchor: anchor1,
     newText: `${anchor1} (subject to playbook compliance)`,
-    comment: `${cpPrefix}Clarified scope to align with preferred playbook position.`,
+    internal_comment: `${cpPrefix}Internal attorney note: clarified scope to align with preferred playbook position.`,
+    comment_in_redline: null,
     ruleId: "rule-1",
   });
 
@@ -636,7 +641,8 @@ function buildReviewOps(
       op: "comment",
       paragraphId: second.id,
       anchor: anchor2,
-      comment: `${cpPrefix}Flagged clause for legal review and escalation threshold verification.`,
+      internal_comment: `${cpPrefix}Internal attorney note: flagged clause for legal review and escalation threshold verification.`,
+      comment_in_redline: `${cpPrefix}Please confirm alignment with standard commercial terms.`,
       ruleId: "rule-2",
     });
   }
@@ -655,6 +661,7 @@ function normalizeOpsForSchema(
   const requiredFields = Array.isArray(items?.required) ? (items.required as string[]) : [];
   const needsNewText = requiredFields.includes("newText");
   const needsRuleId = requiredFields.includes("ruleId");
+  const needsRedlineComment = requiredFields.includes("comment_in_redline");
 
   return ops.map((op) => {
     const out: Record<string, unknown> = { ...op };
@@ -663,6 +670,9 @@ function normalizeOpsForSchema(
     }
     if (needsRuleId && out.ruleId === undefined) {
       out.ruleId = null;
+    }
+    if (needsRedlineComment && out.comment_in_redline === undefined) {
+      out.comment_in_redline = null;
     }
     return out;
   });

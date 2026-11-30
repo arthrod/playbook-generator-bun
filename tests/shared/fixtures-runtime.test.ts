@@ -181,7 +181,7 @@ describe("jubarte-wasm/node, PDF extractors & fixtures/ smoke tests", () => {
             paragraph: op.paragraphId,
             find: op.anchor,
             replacement: op.newText ?? "",
-            comment: op.comment,
+            ...(op.comment_in_redline ? { comment: op.comment_in_redline } : {}),
           };
         }
         if (op.op === "insert") {
@@ -190,7 +190,7 @@ describe("jubarte-wasm/node, PDF extractors & fixtures/ smoke tests", () => {
             paragraph: op.paragraphId,
             after: op.anchor,
             text: op.newText ?? "",
-            comment: op.comment,
+            ...(op.comment_in_redline ? { comment: op.comment_in_redline } : {}),
           };
         }
         if (op.op === "delete") {
@@ -198,14 +198,14 @@ describe("jubarte-wasm/node, PDF extractors & fixtures/ smoke tests", () => {
             kind: "delete",
             paragraph: op.paragraphId,
             find: op.anchor,
-            comment: op.comment,
+            ...(op.comment_in_redline ? { comment: op.comment_in_redline } : {}),
           };
         }
         return {
           kind: "comment",
           paragraph: op.paragraphId,
           find: op.anchor,
-          text: op.comment,
+          text: op.comment_in_redline ?? "",
         };
       }),
     };
@@ -218,7 +218,8 @@ describe("jubarte-wasm/node, PDF extractors & fixtures/ smoke tests", () => {
       expect(redlineBytes.byteLength).toBeGreaterThan(0);
       expect(JSON.parse(jubarte.validateDocument(redlineBytes)).length).toBe(0);
       expect(JSON.parse(jubarte.listChanges(redlineBytes)).length).toBeGreaterThanOrEqual(2);
-      expect(JSON.parse(jubarte.listComments(redlineBytes)).length).toBeGreaterThanOrEqual(3);
+      // 2 of 3 ops carry external comment_in_redline; the clean replace op has null comment_in_redline
+      expect(JSON.parse(jubarte.listComments(redlineBytes)).length).toBe(2);
     } finally {
       out.free();
     }

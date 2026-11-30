@@ -142,8 +142,9 @@ export function buildChunkPrompt(
     "2. `anchor` MUST be a non-empty verbatim substring that appears EXACTLY ONCE in that target paragraph's text (0 matches or >=2 matches will be rejected).",
     "3. Allowed `op` values: \"replace\", \"insert\", \"delete\", \"comment\".",
     "4. For \"replace\" and \"insert\", `newText` MUST be a non-empty string. For \"delete\" and \"comment\", set `newText` to null.",
-    "5. Every EditOp MUST include a concise, actionable `comment` explaining the legal rationale and a matching `ruleId` from the playbook rules above (or null only if no rule applies).",
-    "6. If no material playbook issues exist in this chunk, return `{ \"ops\": [] }`.",
+    "5. Every EditOp MUST include `internal_comment`: a concise internal explanation for our reviewing attorney (playbook rule rationale, risk level, fallback/escalation guidance). `internal_comment` is shown ONLY to our attorney in the review dashboard and is NEVER inserted into the deliverable DOCX.",
+    "6. Every EditOp MUST include `comment_in_redline` (string or null): a polite, professional, counterparty-facing margin comment placed into the final redlined DOCX ONLY when an external explanation is helpful (required non-empty for `op: \"comment\"`; set to null for clean self-explanatory redline edits so the final document is ready for delivery).",
+    "7. Include a matching `ruleId` from the playbook rules above (or null only if no rule applies). If no material playbook issues exist in this chunk, return `{ \"ops\": [] }`.",
   ];
 
   if (priorDraft.isCounterpartyResponse) {
@@ -214,7 +215,7 @@ export function buildSummaryPrompt(
           .slice(0, 40)
           .map(
             (op, idx) =>
-              `${idx + 1}. [${op.op}] ${op.paragraphId}${op.ruleId ? ` (${op.ruleId})` : ""}: ${op.comment}`,
+              `${idx + 1}. [${op.op}] ${op.paragraphId}${op.ruleId ? ` (${op.ruleId})` : ""}: ${op.internal_comment}${op.comment_in_redline ? ` | Redline note: ${op.comment_in_redline}` : ""}`,
           )
           .join("\n");
 

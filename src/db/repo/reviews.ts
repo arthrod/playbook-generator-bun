@@ -1,6 +1,7 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 import type {
   ClassificationResult,
+  EditOp,
   PriorDraftAssessment,
   ReviewOutcome,
   ReviewRecord,
@@ -26,6 +27,7 @@ export interface UpdateReviewPatch {
   prior_draft?: PriorDraftAssessment | null;
   general_comment?: string | null;
   warnings?: string[];
+  applied_ops?: EditOp[];
   skipped_ops?: SkippedOp[];
   error?: string | null;
 }
@@ -37,6 +39,7 @@ export interface MarkReviewDoneInput {
   prior_draft?: PriorDraftAssessment | null;
   general_comment?: string | null;
   warnings?: string[];
+  applied_ops?: EditOp[];
   skipped_ops?: SkippedOp[];
 }
 
@@ -58,6 +61,7 @@ interface ReviewDbRow {
   prior_draft_json: string | null;
   general_comment: string | null;
   warnings_json: string;
+  applied_ops_json: string;
   skipped_ops_json: string;
   error: string | null;
   created_at: string;
@@ -92,6 +96,7 @@ function rowToReviewRecord(row: ReviewDbRow): ReviewRecord {
     ),
     general_comment: row.general_comment,
     warnings: safeParseJson<string[]>(row.warnings_json, []),
+    applied_ops: safeParseJson<EditOp[]>(row.applied_ops_json, []),
     skipped_ops: safeParseJson<SkippedOp[]>(row.skipped_ops_json, []),
     error: row.error,
     created_at: row.created_at,
@@ -102,7 +107,7 @@ function rowToReviewRecord(row: ReviewDbRow): ReviewRecord {
 const SELECT_COLUMNS = `
   id, file_name, kind, playbook_id, selection_mode, status, outcome,
   classification_json, prior_draft_json, general_comment,
-  warnings_json, skipped_ops_json, error, created_at, updated_at
+  warnings_json, applied_ops_json, skipped_ops_json, error, created_at, updated_at
 `;
 
 export class ReviewsRepo {
@@ -224,6 +229,10 @@ export class ReviewsRepo {
       sets.push("warnings_json = ?");
       bindings.push(JSON.stringify(patch.warnings));
     }
+    if (patch.applied_ops !== undefined) {
+      sets.push("applied_ops_json = ?");
+      bindings.push(JSON.stringify(patch.applied_ops));
+    }
     if (patch.skipped_ops !== undefined) {
       sets.push("skipped_ops_json = ?");
       bindings.push(JSON.stringify(patch.skipped_ops));
@@ -260,6 +269,7 @@ export class ReviewsRepo {
     if (result.prior_draft !== undefined) patch.prior_draft = result.prior_draft;
     if (result.general_comment !== undefined) patch.general_comment = result.general_comment;
     if (result.warnings !== undefined) patch.warnings = result.warnings;
+    if (result.applied_ops !== undefined) patch.applied_ops = result.applied_ops;
     if (result.skipped_ops !== undefined) patch.skipped_ops = result.skipped_ops;
     return this.updateStatus(id, patch);
   }

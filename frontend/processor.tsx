@@ -457,6 +457,94 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                     </div>
                   )}
 
+                  {selectedReview.applied_ops && selectedReview.applied_ops.length > 0 && (
+                    <div className="space-y-2" data-testid="attorney-skim-sections">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-slate-900">
+                          Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
+                        </h3>
+                        <span className="text-[11px] text-slate-500">
+                          Internal notes stay here; only external redline comments enter the DOCX
+                        </span>
+                      </div>
+                      <ul className="space-y-2">
+                        {selectedReview.applied_ops.map((op, idx) => {
+                          const sectionLabel =
+                            op.sectionPath && op.sectionPath.length > 0
+                              ? op.sectionPath.join(" › ")
+                              : `Paragraph ${op.paragraphId}`;
+                          return (
+                            <li
+                              key={`${op.paragraphId}-${idx}`}
+                              className="rounded border border-slate-200 bg-white p-3 space-y-1.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                                    {op.op}
+                                  </span>
+                                  <span className="text-xs font-semibold text-slate-900">
+                                    {sectionLabel}
+                                  </span>
+                                  <span className="font-mono text-[11px] text-slate-500">
+                                    ({op.paragraphId})
+                                  </span>
+                                </div>
+                                {op.ruleId && (
+                                  <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] text-indigo-800">
+                                    {op.ruleId}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="rounded bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-800">
+                                {op.op === "replace" && (
+                                  <div>
+                                    <span className="line-through text-rose-700">{op.anchor}</span>
+                                    {" → "}
+                                    <span className="text-emerald-800 font-semibold">{op.newText}</span>
+                                  </div>
+                                )}
+                                {op.op === "insert" && (
+                                  <div>
+                                    <span className="text-slate-600">After &ldquo;{op.anchor}&rdquo;: </span>
+                                    <span className="text-emerald-800 font-semibold">{op.newText}</span>
+                                  </div>
+                                )}
+                                {op.op === "delete" && (
+                                  <span className="line-through text-rose-700">{op.anchor}</span>
+                                )}
+                                {op.op === "comment" && (
+                                  <span className="text-slate-700">On &ldquo;{op.anchor}&rdquo;</span>
+                                )}
+                              </div>
+
+                              <div className="rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-950">
+                                <span className="font-semibold uppercase tracking-wide text-[10px] text-amber-800 mr-1.5">
+                                  Internal Attorney Note:
+                                </span>
+                                {op.internal_comment}
+                              </div>
+
+                              {op.comment_in_redline ? (
+                                <div className="rounded border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs text-emerald-950">
+                                  <span className="font-semibold uppercase tracking-wide text-[10px] text-emerald-800 mr-1.5">
+                                    In Deliverable Redline DOCX:
+                                  </span>
+                                  {op.comment_in_redline}
+                                </div>
+                              ) : (
+                                <div className="text-[11px] text-slate-500 italic">
+                                  Clean redline edit — no external margin comment added to deliverable DOCX.
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
                   {selectedReview.skipped_ops.length > 0 && (
                     <div className="space-y-1">
                       <h3 className="text-sm font-semibold text-slate-900">

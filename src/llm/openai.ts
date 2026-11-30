@@ -114,10 +114,20 @@ function parseEditOpsPayload(parsed: unknown): EditOp[] {
     if (
       typeof item.paragraphId !== "string" ||
       typeof item.anchor !== "string" ||
-      typeof item.comment !== "string"
+      typeof item.internal_comment !== "string"
     ) {
       throw new LlmParseError(
-        `EditOp at index ${i} must have string paragraphId, anchor, and comment`,
+        `EditOp at index ${i} must have string paragraphId, anchor, and internal_comment`,
+      );
+    }
+
+    if (
+      item.comment_in_redline !== null &&
+      item.comment_in_redline !== undefined &&
+      typeof item.comment_in_redline !== "string"
+    ) {
+      throw new LlmParseError(
+        `EditOp at index ${i} must have string or null comment_in_redline`,
       );
     }
 
@@ -133,11 +143,18 @@ function parseEditOpsPayload(parsed: unknown): EditOp[] {
       );
     }
 
+    const trimmedRedline =
+      typeof item.comment_in_redline === "string" &&
+      item.comment_in_redline.trim().length > 0
+        ? item.comment_in_redline.trim()
+        : null;
+
     const normalized: EditOp = {
       op: opKind as EditOp["op"],
       paragraphId: item.paragraphId,
       anchor: item.anchor,
-      comment: item.comment,
+      internal_comment: item.internal_comment,
+      comment_in_redline: trimmedRedline,
     };
 
     if (typeof item.newText === "string") {

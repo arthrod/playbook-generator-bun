@@ -277,6 +277,15 @@ export function createReviewPipeline(
       );
     }
 
+    const sectionByParagraphId = new Map<string, string[]>();
+    for (const p of paragraphs) {
+      sectionByParagraphId.set(p.id, p.sectionPath);
+    }
+    const enrichedValidOps: EditOp[] = validOps.map((op) => ({
+      ...op,
+      sectionPath: op.sectionPath ?? sectionByParagraphId.get(op.paragraphId) ?? [],
+    }));
+
     // 6. Generate general reviewer summary comment
     const summaryClassification: ClassificationResult = classification ?? {
       category: selectedPlaybook.isUniversal
@@ -292,14 +301,14 @@ export function createReviewPipeline(
     };
 
     const generalComment = await deps.llm.summarize(
-      validOps,
+      enrichedValidOps,
       selectedPlaybook,
       priorDraft,
       summaryClassification,
     );
 
     // 7. Apply edit plan atomically via DocxEngine (preserving counterparty revisions when present)
-    const outputDocx = await docxEngine.applyPlan(workingDocx, validOps, {
+    const outputDocx = await docxEngine.applyPlan(workingDocx, enrichedValidOps, {
       author: reviewerAuthor,
       existingRevisions: priorDraft.isCounterpartyResponse ? "keep" : undefined,
       generalComment,
@@ -314,6 +323,7 @@ export function createReviewPipeline(
       prior_draft: priorDraft,
       general_comment: generalComment,
       warnings,
+      applied_ops: enrichedValidOps,
       skipped_ops: skippedOps,
     });
   };

@@ -64,6 +64,8 @@ app.get("/shared/*", (c) => {
   return serveFile(c.req.path, import.meta.url);
 });
 
+app.get("/favicon.ico", (c) => c.body(null, 204));
+
 app.get("/", async (c) => {
   const html = await readFile("/frontend/index.html", import.meta.url);
   return c.html(html);

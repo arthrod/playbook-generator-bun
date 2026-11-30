@@ -338,13 +338,18 @@ describe("E2E Test Infrastructure Self-Tests (Offline)", () => {
 
     const data = (await res.json()) as { choices: Array<{ message: { content: string } }> };
     const parsed = JSON.parse(data.choices[0].message.content) as {
-      ops: Array<{ paragraphId: string; anchor: string; comment: string }>;
+      ops: Array<{
+        paragraphId: string;
+        anchor: string;
+        internal_comment: string;
+        comment_in_redline: string | null;
+      }>;
     };
     expect(parsed.ops.length).toBeGreaterThanOrEqual(2);
     expect(parsed.ops[0].paragraphId).toBe("p1");
     expect(p1Text.indexOf(parsed.ops[0].anchor)).toBeGreaterThanOrEqual(0);
     expect(p1Text.indexOf(parsed.ops[0].anchor)).toBe(p1Text.lastIndexOf(parsed.ops[0].anchor));
-    expect(parsed.ops[0].comment).toContain("Global counterparty-turn assessment");
+    expect(parsed.ops[0].internal_comment).toContain("Global counterparty-turn assessment");
   });
 
   test("mock-openrouter: tracks maxInFlight concurrency and honors fault injection", async () => {

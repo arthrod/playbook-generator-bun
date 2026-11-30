@@ -422,8 +422,9 @@ function generateDeterministicOps(
         paragraphId: p.id,
         anchor: "five (5) years",
         newText: "three (3) years",
-        comment:
-          "Align confidentiality survival term to standard 3-year preferred position.",
+        internal_comment:
+          "Playbook preferred position is 3-year survival (fallback 5 years for trade secrets); clean edit ready for delivery.",
+        comment_in_redline: null,
         ruleId: "nda-term-survival",
       });
     }
@@ -433,7 +434,9 @@ function generateDeterministicOps(
         paragraphId: p.id,
         anchor: "ten (10) business days",
         newText: ", subject to routine archival backup retention",
-        comment: "Add standard automated archival backup carve-out.",
+        internal_comment:
+          "Required archival backup carve-out per nda-return-destruction rule to avoid operational breach.",
+        comment_in_redline: "Added standard carve-out for routine automated backups.",
         ruleId: "nda-return-destruction",
       });
     }
@@ -442,8 +445,10 @@ function generateDeterministicOps(
         op: "comment",
         paragraphId: p.id,
         anchor: "State of Delaware",
-        comment:
+        internal_comment:
           "Confirm Delaware governing law and venue are acceptable to business stakeholders.",
+        comment_in_redline:
+          "Please confirm whether Delaware governing law and venue are mutually acceptable.",
         ruleId: "nda-injunctive-relief",
       });
     }
@@ -462,7 +467,8 @@ function generateDeterministicOps(
         op: "comment",
         paragraphId: p.id,
         anchor,
-        comment: `Review clause against ${playbook.title} (${playbook.id}) baseline guidance.`,
+        internal_comment: `Internal review note: verify clause against ${playbook.title} (${playbook.id}) baseline guidance.`,
+        comment_in_redline: `Please confirm this clause aligns with standard ${playbook.title} terms.`,
         ...(defaultRuleId ? { ruleId: defaultRuleId } : {}),
       });
       break;
