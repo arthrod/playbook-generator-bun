@@ -58,6 +58,7 @@ export class PlaybooksRepo {
     this.db = db;
   }
 
+  /** Stores or replaces a playbook by ID and returns the saved playbook. */
   upsert(pb: CatalogPlaybook): CatalogPlaybook {
     const serialized = JSON.stringify(pb);
     this.db
@@ -82,6 +83,7 @@ export class PlaybooksRepo {
     return this.getById(pb.id) ?? pb;
   }
 
+  /** Upserts a batch in one transaction and returns the number of inputs processed. */
   upsertMany(playbooks: readonly CatalogPlaybook[]): number {
     const stmt = this.db.query(
       `INSERT INTO processing_playbooks (id, title, description, is_universal, version, json)
@@ -113,6 +115,7 @@ export class PlaybooksRepo {
     return tx(playbooks);
   }
 
+  /** Looks up an ID, falling back to the universal playbook for the universal alias. */
   getById(id: string): CatalogPlaybook | null {
     const stmt = this.db.query<PlaybookDbRow, [string]>(
       `SELECT id, title, description, is_universal, version, json, created_at
@@ -131,6 +134,7 @@ export class PlaybooksRepo {
     return null;
   }
 
+  /** Checks for an ID or its universal alias without loading the playbook. */
   exists(id: string): boolean {
     const stmt = this.db.query<ExistsRow, [string]>(
       `SELECT 1 AS found FROM processing_playbooks WHERE id = ? LIMIT 1`,
@@ -144,6 +148,7 @@ export class PlaybooksRepo {
     return false;
   }
 
+  /** Returns the oldest universal playbook, or null if none exists. */
   getUniversal(): CatalogPlaybook | null {
     const row = this.db
       .query<PlaybookDbRow, []>(
@@ -157,6 +162,7 @@ export class PlaybooksRepo {
     return row ? rowToCatalogPlaybook(row) : null;
   }
 
+  /** Lists playbooks by ID within each group, with specific playbooks first. */
   list(opts?: { limit?: number; offset?: number }): CatalogPlaybook[] {
     let rows: PlaybookDbRow[];
     if (opts?.limit !== undefined && opts?.offset !== undefined) {
@@ -198,6 +204,7 @@ export class PlaybooksRepo {
     return rows.map(rowToCatalogPlaybook);
   }
 
+  /** Lists only the specific playbook summaries used by the decision model. */
   listDecisionSummaries(): DecisionCatalogSummary[] {
     const rows = this.db
       .query<SummaryDbRow, []>(
@@ -214,6 +221,7 @@ export class PlaybooksRepo {
     }));
   }
 
+  /** Counts all persisted playbooks. */
   count(): number {
     const row = this.db
       .query<CountRow, []>(`SELECT COUNT(*) AS count FROM processing_playbooks`)
@@ -221,6 +229,7 @@ export class PlaybooksRepo {
     return row?.count ?? 0;
   }
 
+  /** Deletes an exact ID and reports whether a row was removed. */
   delete(id: string): boolean {
     const res = this.db
       .query(`DELETE FROM processing_playbooks WHERE id = ?`)

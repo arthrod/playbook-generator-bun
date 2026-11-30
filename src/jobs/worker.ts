@@ -46,7 +46,7 @@ export class JobWorker {
 
   /**
    * Claims and executes at most one eligible job.
-   * Returns the updated `JobRecord` or `null` if no job was eligible.
+   * Returns the updated job, or null if there was no eligible job or the claim was lost.
    */
   async runOnce(): Promise<JobRecord | null> {
     const job = this.jobs.claimNext(this.leaseMs, {
@@ -55,44 +55,50 @@ export class JobWorker {
     });
     if (!job) return null;
 
+    // Renew the lease while the handler runs so a slow review is not reclaimed
+    // and processed twice. Renewal is fenced to this attempt.
+    const heartbeat = setInterval(
+      () => {
+        this.jobs.extendLease(job.id, this.leaseMs, this.now(), job.attempts);
+      },
+      Math.max(1, Math.floor(this.leaseMs / 3)),
+    );
+
     try {
       await this.handler(job.review_id, job);
-      const done = this.jobs.markDone(job.id);
-      return done ?? { ...job, status: "done", lease_until: null, error: null };
+      return this.jobs.markDone(job.id, job.attempts);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      const updated =
-        this.jobs.markFailedOrRetry(job.id, message, this.maxAttempts) ?? {
-          ...job,
-          status: job.attempts >= this.maxAttempts ? "failed" : "queued",
-          lease_until: null,
-          error: message,
-        };
+      const updated = this.jobs.markFailedOrRetry(job.id, job.attempts, message, this.maxAttempts);
 
-      if (updated.status === "failed" && this.reviews) {
+      if (updated?.status === "failed" && this.reviews) {
         this.reviews.markFailed(job.review_id, message);
       }
 
       this.onError?.(err, updated);
       return updated;
+    } finally {
+      clearInterval(heartbeat);
     }
   }
 
+  /** Starts polling. To restart a draining worker, call this after stop() resolves. */
   start(): void {
-    if (this.running) return;
+    if (this.loopPromise) return;
     this.running = true;
-    this.loopPromise = this.loop();
+    this.loopPromise = Promise.resolve()
+      .then(() => this.loop())
+      .finally(() => {
+        this.running = false;
+        this.loopPromise = null;
+      });
   }
 
+  /** Stops polling and waits for the active loop to finish its current job. */
   async stop(): Promise<void> {
-    if (!this.running && !this.loopPromise) return;
     this.running = false;
     this.wakeSleep();
-    const active = this.loopPromise;
-    this.loopPromise = null;
-    if (active) {
-      await active;
-    }
+    await this.loopPromise;
   }
 
   private async loop(): Promise<void> {

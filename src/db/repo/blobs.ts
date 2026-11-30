@@ -17,6 +17,7 @@ export class BlobsRepo {
     this.db = db;
   }
 
+  /** Stores or replaces the bytes for a review and role. */
   put(reviewId: string, role: BlobRole, bytes: Uint8Array): void {
     this.db
       .query(
@@ -27,6 +28,7 @@ export class BlobsRepo {
       .run(reviewId, role, bytes);
   }
 
+  /** Returns a copy of the bytes, or null if the blob is missing. */
   get(reviewId: string, role: BlobRole): Uint8Array | null {
     const row = this.db
       .query<BlobRow, [string, string]>(
@@ -38,6 +40,7 @@ export class BlobsRepo {
     return new Uint8Array(row.bytes);
   }
 
+  /** Checks for a blob without loading its bytes. */
   has(reviewId: string, role: BlobRole): boolean {
     const row = this.db
       .query<ExistsRow, [string, string]>(
@@ -47,6 +50,7 @@ export class BlobsRepo {
     return row !== null;
   }
 
+  /** Deletes blobs for the specified role, or all roles if omitted, and returns the count. */
   delete(reviewId: string, role?: BlobRole): number {
     if (role !== undefined) {
       const res = this.db

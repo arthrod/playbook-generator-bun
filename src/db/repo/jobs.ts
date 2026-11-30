@@ -34,6 +34,7 @@ export class JobsRepo {
     this.db = db;
   }
 
+  /** Queues a job for a review with no attempts or lease. */
   enqueue(reviewId: string, id?: string): JobRecord {
     const jobId = id ?? crypto.randomUUID();
     const row = this.db
@@ -61,8 +62,8 @@ export class JobsRepo {
 
     const claimTx = this.db.transaction((): JobRecord | null => {
       // First expire any stale running jobs that have already exhausted maxAttempts.
-      this.db
-        .query(
+      const expired = this.db
+        .query<Pick<JobRecord, "review_id"> & { error: string }, [number, number]>(
           `UPDATE jobs
            SET status = 'failed',
                lease_until = NULL,
@@ -71,9 +72,20 @@ export class JobsRepo {
            WHERE status = 'running'
              AND lease_until IS NOT NULL
              AND lease_until <= ?
-             AND attempts >= ?`,
+             AND attempts >= ?
+           RETURNING review_id, error`,
         )
-        .run(now, maxAttempts);
+        .all(now, maxAttempts);
+
+      for (const { review_id, error } of expired) {
+        this.db
+          .query(
+            `UPDATE reviews
+             SET status = 'failed', outcome = 'failed', error = ?, updated_at = datetime('now')
+             WHERE id = ? AND status IN ('queued', 'running')`,
+          )
+          .run(error, review_id);
+      }
 
       // Atomically claim the oldest eligible queued or stale-leased job.
       const claimed = this.db
@@ -103,44 +115,48 @@ export class JobsRepo {
     return claimTx.immediate();
   }
 
-  markDone(jobId: string): JobRecord | null {
+  /** Completes the running claim identified by its job ID and attempt. Returns null if lost. */
+  markDone(jobId: string, attempt: number): JobRecord | null {
     const row = this.db
-      .query<JobRecord, [string]>(
+      .query<JobRecord, [string, number]>(
         `UPDATE jobs
          SET status = 'done',
              lease_until = NULL,
              error = NULL,
              updated_at = datetime('now')
-         WHERE id = ?
+         WHERE id = ? AND status = 'running' AND attempts = ?
          RETURNING ${SELECT_COLUMNS}`,
       )
-      .get(jobId);
+      .get(jobId, attempt);
     return row ?? null;
   }
 
   /**
-   * Atomically marks a failed attempt: transitions to `failed` when
-   * `attempts >= maxAttempts`, otherwise re-queues (`queued`) with lease cleared.
+   * Clears the lease of the running claim identified by its job ID and attempt.
+   * Fails the job at maxAttempts, requeues it below the limit, or returns null
+   * if the caller no longer holds the claim.
    */
   markFailedOrRetry(
     jobId: string,
+    attempt: number,
     error: string,
     maxAttempts = 3,
   ): JobRecord | null {
     const row = this.db
-      .query<JobRecord, [number, string, string]>(
+      .query<JobRecord, [number, string, string, number]>(
         `UPDATE jobs
          SET status = CASE WHEN attempts >= ? THEN 'failed' ELSE 'queued' END,
              lease_until = NULL,
              error = ?,
              updated_at = datetime('now')
-         WHERE id = ?
+         WHERE id = ? AND status = 'running' AND attempts = ?
          RETURNING ${SELECT_COLUMNS}`,
       )
-      .get(maxAttempts, error, jobId);
+      .get(maxAttempts, error, jobId, attempt);
     return row ?? null;
   }
 
+  /** Returns the newest job for the review, or null if it has none. */
   getByReviewId(reviewId: string): JobRecord | null {
     const row = this.db
       .query<JobRecord, [string]>(
@@ -154,6 +170,7 @@ export class JobsRepo {
     return row ?? null;
   }
 
+  /** Returns the job, or null if the ID does not exist. */
   getById(id: string): JobRecord | null {
     const row = this.db
       .query<JobRecord, [string]>(
@@ -163,6 +180,7 @@ export class JobsRepo {
     return row ?? null;
   }
 
+  /** Lists jobs oldest first with an optional status filter and limit. */
   list(opts?: ListJobsOptions): JobRecord[] {
     const bindings: SQLQueryBindings[] = [];
     let sql = `SELECT ${SELECT_COLUMNS} FROM jobs`;
@@ -181,16 +199,31 @@ export class JobsRepo {
     return this.db.query<JobRecord, SQLQueryBindings[]>(sql).all(...bindings);
   }
 
-  extendLease(jobId: string, leaseMs: number, now?: number): boolean {
+  /**
+   * Pushes a running job's lease forward and reports whether it was updated.
+   * When `attempt` is given, only that attempt's claim is renewed, so a worker
+   * whose claim was reclaimed cannot extend the newer attempt's lease.
+   */
+  extendLease(jobId: string, leaseMs: number, now?: number, attempt?: number): boolean {
     const newLeaseUntil = (now ?? Date.now()) + leaseMs;
-    const res = this.db
-      .query(
-        `UPDATE jobs
-         SET lease_until = ?,
-             updated_at = datetime('now')
-         WHERE id = ? AND status = 'running'`,
-      )
-      .run(newLeaseUntil, jobId);
+    const res =
+      attempt === undefined
+        ? this.db
+            .query(
+              `UPDATE jobs
+               SET lease_until = ?,
+                   updated_at = datetime('now')
+               WHERE id = ? AND status = 'running'`,
+            )
+            .run(newLeaseUntil, jobId)
+        : this.db
+            .query(
+              `UPDATE jobs
+               SET lease_until = ?,
+                   updated_at = datetime('now')
+               WHERE id = ? AND status = 'running' AND attempts = ?`,
+            )
+            .run(newLeaseUntil, jobId, attempt);
     return res.changes > 0;
   }
 }

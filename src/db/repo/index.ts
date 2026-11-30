@@ -46,15 +46,19 @@ export interface ProcessingRepos {
   reviews: ReviewsRepo;
   jobs: JobsRepo;
   blobs: BlobsRepo;
+  /** Runs a synchronous callback in a transaction. Await asynchronous work before calling. */
   transaction<T>(fn: () => T): T;
+  /** Creates the review, its input blob, and its queued job in one transaction. */
   createReviewWithJob(
     input: CreateReviewInput,
     inputBytes: Uint8Array,
     jobId?: string,
   ): { review: ReviewRecord; job: JobRecord };
+  /** Closes the shared database, including a Database supplied by the caller. */
   close(): void;
 }
 
+/** Initializes the processing schema and creates repositories on one shared connection. */
 export function createRepos(dbOrPath?: string | Database): ProcessingRepos {
   const db = openProcessingDb(dbOrPath);
   const playbooks = new PlaybooksRepo(db);

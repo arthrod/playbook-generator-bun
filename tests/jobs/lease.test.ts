@@ -133,7 +133,7 @@ describe("JobWorker & JobsRepo leasing", () => {
     }
   });
 
-  it("reclaims stale leases after expiry and fails exhausted stale leases without a 4th run", async () => {
+  it("reclaims stale leases and fails both the job and review when attempts are exhausted", async () => {
     const repos = createRepos(":memory:");
     try {
       const { job } = repos.createReviewWithJob(
@@ -174,7 +174,7 @@ describe("JobWorker & JobsRepo leasing", () => {
       expect(handlerCalls).toBe(1);
 
       // Now test a stale lease that already hit maxAttempts=3
-      const { job: job2 } = repos.createReviewWithJob(
+      const { job: job2, review: review2 } = repos.createReviewWithJob(
         { file_name: "exhausted-stale.docx", kind: "docx" },
         new Uint8Array([2, 2, 2]),
       );
@@ -182,6 +182,7 @@ describe("JobWorker & JobsRepo leasing", () => {
       repos.jobs.claimNext(50, { now: 2100, maxAttempts: 3 }); // attempts=2
       const thirdClaim = repos.jobs.claimNext(50, { now: 2200, maxAttempts: 3 }); // attempts=3
       expect(thirdClaim?.attempts).toBe(3);
+      repos.reviews.markRunning(review2.id);
 
       // Crash again -> at t=2300 claimNext must mark it failed and NOT run a 4th time
       nowMs = 2300;
@@ -191,6 +192,60 @@ describe("JobWorker & JobsRepo leasing", () => {
       expect(finalJob2?.status).toBe("failed");
       expect(finalJob2?.attempts).toBe(3);
       expect(finalJob2?.lease_until).toBeNull();
+      expect(repos.reviews.getById(review2.id)).toMatchObject({
+        status: "failed",
+        outcome: "failed",
+        error: "Lease expired after max attempts",
+      });
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("renews the lease while a handler outlives leaseMs, so no other worker reclaims it", async () => {
+    const repos = createRepos(":memory:");
+    try {
+      const { job } = repos.createReviewWithJob(
+        { file_name: "slow.docx", kind: "docx" },
+        new Uint8Array([1]),
+      );
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const slow = new JobWorker({
+        jobs: repos.jobs,
+        reviews: repos.reviews,
+        handler: () => gate,
+        leaseMs: 60,
+      });
+      const running = slow.runOnce();
+
+      // Wait three lease lengths: without renewal the claim would be stale.
+      await Bun.sleep(180);
+      expect(repos.jobs.claimNext(60, { maxAttempts: 3 })).toBeNull();
+
+      release();
+      const done = await running;
+      expect(done?.id).toBe(job.id);
+      expect(done?.status).toBe("done");
+      expect(done?.attempts).toBe(1);
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("does not renew a lease that a newer attempt now holds", () => {
+    const repos = createRepos(":memory:");
+    try {
+      repos.createReviewWithJob({ file_name: "a.docx", kind: "docx" }, new Uint8Array([1]));
+      const first = repos.jobs.claimNext(10, { now: 1000, maxAttempts: 3 });
+      const second = repos.jobs.claimNext(10, { now: 2000, maxAttempts: 3 });
+      expect(first?.attempts).toBe(1);
+      expect(second?.attempts).toBe(2);
+      if (!first || !second) throw new Error("expected two claims");
+      expect(repos.jobs.extendLease(first.id, 5_000, 2001, first.attempts)).toBe(false);
+      expect(repos.jobs.extendLease(second.id, 5_000, 2001, second.attempts)).toBe(true);
     } finally {
       repos.close();
     }
@@ -208,6 +263,162 @@ describe("JobWorker & JobsRepo leasing", () => {
       repos.jobs.claimNext(50, { now: 1000 });
       expect(repos.jobs.extendLease(job.id, 500, 1020)).toBe(true);
       expect(repos.jobs.getById(job.id)?.lease_until).toBe(1520);
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("ignores completion from an attempt that another worker has reclaimed", async () => {
+    const repos = createRepos(":memory:");
+    try {
+      const { job } = repos.createReviewWithJob(
+        { file_name: "stale-success.docx", kind: "docx" },
+        new Uint8Array([1]),
+      );
+      const worker = new JobWorker({
+        jobs: repos.jobs,
+        leaseMs: 50,
+        now: () => 1000,
+        handler: async () => {
+          expect(repos.jobs.claimNext(50, { now: 1050 })?.attempts).toBe(2);
+        },
+      });
+
+      expect(await worker.runOnce()).toBeNull();
+      expect(repos.jobs.getById(job.id)).toMatchObject({
+        status: "running",
+        attempts: 2,
+        lease_until: 1100,
+      });
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("ignores failure from a stale attempt after the newer attempt completes", async () => {
+    const repos = createRepos(":memory:");
+    try {
+      const { job, review } = repos.createReviewWithJob(
+        { file_name: "stale-failure.docx", kind: "docx" },
+        new Uint8Array([1]),
+      );
+      const newer = new JobWorker({
+        jobs: repos.jobs,
+        leaseMs: 50,
+        now: () => 1050,
+        handler: async (reviewId) => {
+          repos.reviews.markDone(reviewId, { outcome: "redlined" });
+        },
+      });
+      const stale = new JobWorker({
+        jobs: repos.jobs,
+        reviews: repos.reviews,
+        leaseMs: 50,
+        maxAttempts: 2,
+        now: () => 1000,
+        handler: async () => {
+          await newer.runOnce();
+          throw new Error("stale attempt");
+        },
+      });
+
+      expect(await stale.runOnce()).toBeNull();
+      expect(repos.jobs.getById(job.id)).toMatchObject({
+        status: "done",
+        attempts: 2,
+        error: null,
+      });
+      expect(repos.reviews.getById(review.id)).toMatchObject({
+        status: "done",
+        outcome: "redlined",
+        error: null,
+      });
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("only restarts polling after the active loop drains", async () => {
+    const repos = createRepos(":memory:");
+    try {
+      const input = new Uint8Array([1]);
+      const { job: first } = repos.createReviewWithJob(
+        { file_name: "first.docx", kind: "docx" },
+        input,
+      );
+      const { job: second } = repos.createReviewWithJob(
+        { file_name: "second.docx", kind: "docx" },
+        input,
+      );
+      const started = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const handledSecond = Promise.withResolvers<void>();
+      const worker = new JobWorker({
+        jobs: repos.jobs,
+        handler: async (_reviewId, job) => {
+          if (job.id === first.id) {
+            started.resolve();
+            await release.promise;
+          } else {
+            handledSecond.resolve();
+          }
+        },
+      });
+
+      worker.start();
+      await started.promise;
+      const draining = worker.stop();
+      try {
+        worker.start();
+        expect(repos.jobs.getById(second.id)?.status).toBe("queued");
+        expect(worker.isRunning()).toBe(false);
+      } finally {
+        release.resolve();
+        await Promise.all([draining, worker.stop()]);
+      }
+
+      worker.start();
+      await handledSecond.promise;
+      await worker.stop();
+      expect(repos.jobs.getById(second.id)?.status).toBe("done");
+    } finally {
+      repos.close();
+    }
+  });
+
+  it("makes concurrent stop callers wait for the active job", async () => {
+    const repos = createRepos(":memory:");
+    try {
+      const { job } = repos.createReviewWithJob(
+        { file_name: "draining.docx", kind: "docx" },
+        new Uint8Array([1]),
+      );
+      const started = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const worker = new JobWorker({
+        jobs: repos.jobs,
+        handler: async () => {
+          started.resolve();
+          await release.promise;
+        },
+      });
+
+      worker.start();
+      await started.promise;
+      const firstStop = worker.stop();
+      let secondStopResolved = false;
+      const secondStop = worker.stop().then(() => {
+        secondStopResolved = true;
+      });
+
+      try {
+        await Promise.resolve();
+        expect(secondStopResolved).toBe(false);
+      } finally {
+        release.resolve();
+        await Promise.all([firstStop, secondStop]);
+      }
+      expect(repos.jobs.getById(job.id)?.status).toBe("done");
     } finally {
       repos.close();
     }

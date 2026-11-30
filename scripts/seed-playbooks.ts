@@ -15,13 +15,12 @@ function buildSyntheticPlaybooks(
   count: number,
 ): CatalogPlaybook[] {
   if (count <= 0) return [];
-  const padWidth = Math.max(4, String(count).length);
   const out: CatalogPlaybook[] = new Array(count);
 
   for (let i = 0; i < count; i++) {
     const idx = i + 1;
     const base = specificTemplates[i % specificTemplates.length];
-    const id = `pb-synthetic-${String(idx).padStart(padWidth, "0")}`;
+    const id = `pb-synthetic-${String(idx).padStart(4, "0")}`;
     const suffix = `(Variant #${idx})`;
     out[i] = {
       id,
