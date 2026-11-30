@@ -182,13 +182,13 @@ export function ObfuscationLabScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[300px]">
               <p className="app-eyebrow">
-                / Obfuscation stress-test lab <span>·</span> 5 adversarial techniques <span>·</span> View-only (no downloads)
+                / Obfuscation stress-test lab <span>·</span> 10 adversarial techniques <span>·</span> View-only (no downloads)
               </p>
               <h1>
                 Why Contract <mark>Obfuscation</mark> Is Dangerous.
               </h1>
               <p>
-                Explore five real-world contract obfuscation templates—invisible Unicode splitters, Cyrillic homoglyphs, white-on-white 1pt prompt injection, BiDi numeric reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> runs—and see how naive search and unhardened pipelines fail while forensic inspection catches every artifact.
+                Explore ten real-world contract obfuscation templates—including Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary streams, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, homoglyphs, white-on-white 1pt prompt injection, BiDi reversals, and <code>&lt;w:vanish/&gt;</code> runs—and test them live against our OpenRouter model.
               </p>
             </div>
             <div className="shrink-0">

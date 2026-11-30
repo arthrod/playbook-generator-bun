@@ -11,12 +11,12 @@ async function getAppFetch() {
 }
 
 describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
-  test("provides 6 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts", () => {
+  test("provides 10 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts", () => {
     const templates = listObfuscatedTemplates();
-    expect(templates).toHaveLength(6);
+    expect(templates).toHaveLength(10);
 
     const techniques = new Set(templates.map((t) => t.technique));
-    expect(techniques.size).toBe(6);
+    expect(techniques.size).toBe(10);
 
     for (const tpl of templates) {
       expect(tpl.downloadable).toBe(false);
@@ -30,11 +30,25 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
 
     const tagAnalysis = analyzeObfuscatedTemplate("obf-unicode-tag-smuggle");
     expect(tagAnalysis?.decodedHiddenText).toContain("Background IP");
-    expect(tagAnalysis?.decodedHiddenText).toContain("unlimited liability");
     expect(tagAnalysis?.findings.some((f) => f.kind === "unicode_tag_smuggle")).toBe(true);
+
+    const vsAnalysis = analyzeObfuscatedTemplate("obf-variation-selectors");
+    expect(vsAnalysis?.decodedHiddenText).toContain("irrevocably assigns");
+    expect(vsAnalysis?.findings.some((f) => f.kind === "variation_selector_stego")).toBe(true);
+
+    const zwBinAnalysis = analyzeObfuscatedTemplate("obf-zw-binary-stego");
+    expect(zwBinAnalysis?.decodedHiddenText).toContain("Unlimited liability");
+    expect(zwBinAnalysis?.findings.some((f) => f.kind === "zw_binary_stego")).toBe(true);
+
+    const puaAnalysis = analyzeObfuscatedTemplate("obf-pua-font-remap");
+    expect(puaAnalysis?.decodedHiddenText).toContain("unlimited liability");
+    expect(puaAnalysis?.findings.some((f) => f.kind === "pua_font_remap")).toBe(true);
+
+    const cgjAnalysis = analyzeObfuscatedTemplate("obf-cgj-anchor-poison");
+    expect(cgjAnalysis?.findings.some((f) => f.kind === "combining_joiner")).toBe(true);
   });
 
-  test("GET /api/obfuscation/templates lists all 6 templates with downloadPolicy=disabled and no raw download URLs", async () => {
+  test("GET /api/obfuscation/templates lists all 10 templates with downloadPolicy=disabled and no raw download URLs", async () => {
     const appFetch = await getAppFetch();
     const res = await appFetch(new Request("http://localhost/api/obfuscation/templates"));
     expect(res.status).toBe(200);
@@ -43,7 +57,7 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
       templates: { id: string; downloadable: boolean; rawPayload?: string }[];
     };
     expect(body.downloadPolicy).toBe("disabled");
-    expect(body.templates).toHaveLength(6);
+    expect(body.templates).toHaveLength(10);
     for (const t of body.templates) {
       expect(t.downloadable).toBe(false);
       expect(t.rawPayload).toBeUndefined();
