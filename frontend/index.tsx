@@ -24,6 +24,7 @@ import { CounterReviewScreen } from "./counter.tsx";
 import { ProcessorScreen } from "./processor.tsx";
 import { type DemoFixtureName, DemoHubScreen } from "./demo_hub.tsx";
 import { SettingsScreen } from "./settings.tsx";
+import { ObfuscationLabScreen } from "./obfuscation_lab.tsx";
 import { logClientEvent } from "./session_logs.ts";
 import type {
   ClientSession,
@@ -59,7 +60,13 @@ function collectParties(session: ClientSession): string[] {
   return out;
 }
 
-type ActiveSurface = "hub" | "builder" | "processor" | "library" | "settings";
+type ActiveSurface =
+  | "hub"
+  | "builder"
+  | "processor"
+  | "library"
+  | "obfuscation"
+  | "settings";
 
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
@@ -234,6 +241,7 @@ function App() {
         onOpenBuilder={() => openSurface("builder")}
         onOpenProcessor={() => openSurface("processor")}
         onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
         onOpenSettings={() => openSurface("settings")}
       />
     );
@@ -245,6 +253,19 @@ function App() {
         onOpenBuilder={() => openSurface("builder")}
         onOpenProcessor={(fixture) => openSurface("processor", fixture ?? null)}
         onOpenCounterDemo={() => void openCounterDemo()}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+        onOpenSettings={() => openSurface("settings")}
+      />
+    );
+  }
+
+  if (surface === "obfuscation") {
+    return (
+      <ObfuscationLabScreen
+        onOpenHub={() => openSurface("hub")}
+        onOpenBuilder={() => openSurface("builder")}
+        onOpenProcessor={() => openSurface("processor")}
         onOpenLibrary={() => openSurface("library")}
         onOpenSettings={() => openSurface("settings")}
       />
@@ -258,6 +279,7 @@ function App() {
         onOpenBuilder={() => openSurface("builder")}
         onOpenProcessor={() => openSurface("processor")}
         onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
       />
     );
   }
@@ -270,6 +292,7 @@ function App() {
         onClose={() => openSurface("builder")}
         onOpenHub={() => openSurface("hub")}
         onOpenProcessor={() => openSurface("processor")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
         onOpenSettings={() => openSurface("settings")}
         onDuplicate={onDuplicate}
         onReviewCounter={(record) => setCounterRecord(record)}
@@ -283,6 +306,7 @@ function App() {
         onBack={() => openSurface("builder")}
         onOpenHub={() => openSurface("hub")}
         onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
         onOpenSettings={() => openSurface("settings")}
         initialFixture={processorFixture}
       />
@@ -296,6 +320,7 @@ function App() {
       onOpenHub={() => openSurface("hub")}
       onOpenProcessor={() => openSurface("processor")}
       onOpenLibrary={() => openSurface("library")}
+      onOpenObfuscation={() => openSurface("obfuscation")}
       onOpenSettings={() => openSurface("settings")}
     >
       <div className="mb-4 flex items-center justify-end gap-2">

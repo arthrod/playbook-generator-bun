@@ -16,6 +16,7 @@ interface ProcessorScreenProps {
   onBack: () => void;
   onOpenHub?: () => void;
   onOpenLibrary?: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
   initialFixture?: DemoFixtureName | null;
 }
@@ -86,6 +87,7 @@ export function ProcessorScreen({
   onBack,
   onOpenHub,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
   initialFixture,
 }: ProcessorScreenProps) {
@@ -247,6 +249,7 @@ export function ProcessorScreen({
         onOpenBuilder={onBack}
         onOpenProcessor={() => {}}
         onOpenLibrary={onOpenLibrary}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
       />
 

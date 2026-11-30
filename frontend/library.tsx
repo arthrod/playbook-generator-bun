@@ -29,6 +29,7 @@ function LibraryScreen({
   onClose,
   onOpenHub,
   onOpenProcessor,
+  onOpenObfuscation,
   onOpenSettings,
   onDuplicate,
   onReviewCounter,
@@ -38,6 +39,7 @@ function LibraryScreen({
   onClose: () => void;
   onOpenHub?: () => void;
   onOpenProcessor?: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
   onDuplicate: (record: PlaybookRecord, familyId: string, version: number) => void;
   onReviewCounter: (record: PlaybookRecord) => void;
@@ -62,6 +64,7 @@ function LibraryScreen({
         onOpenBuilder={onClose}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={() => {}}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
       />
       <main className="app-content">
