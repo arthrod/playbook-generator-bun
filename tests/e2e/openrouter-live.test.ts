@@ -56,10 +56,8 @@ describe.skipIf(!LIVE_ENABLED)("Live OpenRouter E2E Scenarios (L1–L4)", () => 
 
       expect(review.status).toBe("done");
       expect(review.outcome).toBe("redlined");
-      expect(
-        review.classification?.category === "matched_playbook" ||
-          review.classification?.category === "other_agreement",
-      ).toBe(true);
+      expect(review.classification?.category).toBe("matched_playbook");
+      expect(review.classification?.matched_playbook_id).toBe("pb-mutual-nda");
       expect((review.general_comment ?? "").trim().length).toBeGreaterThan(0);
 
       const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);

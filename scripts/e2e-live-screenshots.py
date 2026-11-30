@@ -14,6 +14,7 @@ Verifies:
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -37,9 +38,13 @@ def find_free_port() -> int:
         return int(s.getsockname()[1])
 
 
-def wait_for_server(base_url: str, timeout_s: float = 20.0) -> None:
+def wait_for_server(
+    base_url: str, server: subprocess.Popen, timeout_s: float = 20.0
+) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
+        if (exit_code := server.poll()) is not None:
+            raise RuntimeError(f"Server exited before readiness (code {exit_code})")
         try:
             with urllib.request.urlopen(f"{base_url}/api/mode", timeout=2) as resp:
                 if resp.status == 200:
@@ -47,6 +52,20 @@ def wait_for_server(base_url: str, timeout_s: float = 20.0) -> None:
         except Exception:
             time.sleep(0.25)
     raise RuntimeError(f"Server did not become ready at {base_url} within {timeout_s}s")
+
+
+def server_log_tail(path: Path, env: dict[str, str]) -> str:
+    with path.open("rb") as log:
+        start = max(0, log.seek(0, os.SEEK_END) - 4096)
+        log.seek(start)
+        tail = log.read(4096)
+    if start:
+        tail = tail.partition(b"\n")[2]
+    text = tail.decode("utf-8", errors="replace")
+    for name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
+        if key := env.get(name, "").strip():
+            text = text.replace(key, "[REDACTED]")
+    return re.sub(r"sk-[A-Za-z0-9_-]+", "[REDACTED]", text).strip()
 
 
 def wait_for_review_done(base_url: str, review_id: str, timeout_s: float = 120.0) -> dict:
@@ -83,27 +102,35 @@ def main() -> int:
     base_url = f"http://127.0.0.1:{port}"
     tmp_dir = Path(tempfile.mkdtemp(prefix="pb-live-e2e-"))
     db_path = tmp_dir / "playbook.sqlite"
+    log_path = tmp_dir / "server.log"
 
     env = os.environ.copy()
     env["PORT"] = str(port)
     env["PLAYBOOK_DB_PATH"] = str(db_path)
     env["SQLITE_DB_PATH"] = str(db_path)
     env["LLM"] = "openrouter"
+    env["OPENROUTER_BASE_URL"] = "https://openrouter.ai/api/v1"
+    env.pop("OPENAI_BASE_URL", None)
 
-    server = subprocess.Popen(
-        ["bun", "run", "backend/server.bun.ts"],
-        cwd=str(REPO_ROOT),
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-
+    server = None
     page_errors: list[str] = []
     console_errors: list[str] = []
 
     try:
-        wait_for_server(base_url)
+        with log_path.open("wb") as log:
+            server = subprocess.Popen(
+                ["bun", "run", "backend/server.bun.ts"],
+                cwd=str(REPO_ROOT),
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            )
+        try:
+            wait_for_server(base_url, server)
+        except RuntimeError as exc:
+            if diagnostics := server_log_tail(log_path, env):
+                raise RuntimeError(f"{exc}\n{diagnostics}") from exc
+            raise
         print(f"[e2e] Live Bun server ready at {base_url}")
 
         with sync_playwright() as p:
@@ -241,11 +268,13 @@ def main() -> int:
         print("[e2e] SUCCESS: All 7 screenshots captured with 0 page/console errors!")
         return 0
     finally:
-        server.terminate()
-        try:
-            server.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            server.kill()
+        if server is not None:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 

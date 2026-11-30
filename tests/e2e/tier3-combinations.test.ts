@@ -209,11 +209,8 @@ describe("Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)", () 
     const combinedPrompt = chunkCalls
       .flatMap((c) => c.messages.map((m) => m.content))
       .join("\n");
-    expect(
-      combinedPrompt.includes("pb-custom-e2e") ||
-        combinedPrompt.includes("Cryogenic Prototype Exclusivity") ||
-        combinedPrompt.includes("Specialty Quantum NDA Playbook"),
-    ).toBe(true);
+    expect(combinedPrompt).toContain("Cryogenic Prototype Exclusivity");
+    expect(combinedPrompt).toContain("Strict 7-year confidentiality for cryogenic qubit schematics.");
 
     const docxRes = await fetch(`${server.baseUrl}/api/reviews/${review.id}/docx`);
     expect(docxRes.status).toBe(200);

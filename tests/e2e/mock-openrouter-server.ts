@@ -440,21 +440,24 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
   if (found.length > 0) return found;
 
   // Fenced JSON blocks
-  for (const m of prompt.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
-    if (m[1]) tryParseJsonSnippet(m[1].trim());
+  for (const m of prompt.matchAll(/```([\s\S]*?)```/g)) {
+    const snippet = m[1].replace(/^json/i, "").trim();
+    if (snippet) tryParseJsonSnippet(snippet);
   }
   if (found.length > 0) return found;
 
   // Balanced JSON array/object blocks embedded inside prose
-  for (let i = 0; i < prompt.length; i++) {
-    const ch = prompt[i];
+  let cursor = 0;
+  while (cursor < prompt.length) {
+    const start = cursor++;
+    const ch = prompt[start];
     if (ch !== "[" && ch !== "{") continue;
     const openCh = ch;
     const closeCh = ch === "[" ? "]" : "}";
     let depth = 0;
     let inString = false;
     let escaped = false;
-    for (let j = i; j < prompt.length; j++) {
+    for (let j = start; j < prompt.length; j++) {
       const c = prompt[j];
       if (inString) {
         if (escaped) {
@@ -473,8 +476,8 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
       } else if (c === closeCh) {
         depth -= 1;
         if (depth === 0) {
-          tryParseJsonSnippet(prompt.slice(i, j + 1));
-          i = j;
+          tryParseJsonSnippet(prompt.slice(start, j + 1));
+          cursor = j + 1;
           break;
         }
       }
@@ -508,22 +511,22 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
   // Strategy 3: Line-prefix markers `[p0] text`, `(p0) text`, `p0: text`, `id=p0 text`
   const lines = prompt.split(/\r?\n/);
   for (const line of lines) {
-    const mBracket = line.match(/^\s*\[([a-zA-Z0-9_-]+)\]\s+(.+)$/);
+    const mBracket = line.match(/^\s*\[([a-zA-Z0-9_-]+)\]\s+(\S.*)$/);
     if (mBracket) {
       pushPara(mBracket[1], mBracket[2]);
       continue;
     }
-    const mParen = line.match(/^\s*\(([a-zA-Z0-9_-]+)\)\s+(.+)$/);
+    const mParen = line.match(/^\s*\(([a-zA-Z0-9_-]+)\)\s+(\S.*)$/);
     if (mParen) {
       pushPara(mParen[1], mParen[2]);
       continue;
     }
-    const mColon = line.match(/^\s*(p\d+|para[_-]?\d+)\s*[:|-]\s+(.+)$/i);
+    const mColon = line.match(/^\s*(p\d+|para[_-]?\d+)\s*[:|-]\s+(\S.*)$/i);
     if (mColon) {
       pushPara(mColon[1], mColon[2]);
       continue;
     }
-    const mEq = line.match(/^\s*id=([a-zA-Z0-9_-]+)\s+(.+)$/);
+    const mEq = line.match(/^\s*id=([a-zA-Z0-9_-]+)\s+(\S.*)$/);
     if (mEq) {
       pushPara(mEq[1], mEq[2]);
     }

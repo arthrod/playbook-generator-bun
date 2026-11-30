@@ -288,7 +288,9 @@ export async function startTestServer(
       );
     }
     try {
-      const res = await fetch(`${baseUrl}/api/mode`);
+      const res = await fetch(`${baseUrl}/api/mode`, {
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+      });
       if (res.status === 200) {
         ready = true;
         break;
@@ -297,7 +299,8 @@ export async function startTestServer(
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }
-    await Bun.sleep(100);
+    const remainingMs = deadline - Date.now();
+    if (remainingMs > 0) await Bun.sleep(Math.min(100, remainingMs));
   }
 
   if (!ready) {
@@ -402,15 +405,22 @@ export async function waitForReview(
   let lastSnapshot: ReviewRecord | null = null;
 
   while (Date.now() < deadline) {
-    const res = await fetch(`${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}`);
-    if (res.status === 200) {
-      const rec = (await res.json()) as ReviewRecord;
-      lastSnapshot = rec;
-      if (rec.status === "done" || rec.status === "failed") {
-        return rec;
+    const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+    try {
+      const res = await fetch(`${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}`, { signal });
+      if (res.status === 200) {
+        const rec = (await res.json()) as ReviewRecord;
+        lastSnapshot = rec;
+        if (rec.status === "done" || rec.status === "failed") {
+          return rec;
+        }
       }
+    } catch (err) {
+      if (signal.aborted) break;
+      throw err;
     }
-    await Bun.sleep(intervalMs);
+    const remainingMs = deadline - Date.now();
+    if (remainingMs > 0) await Bun.sleep(Math.min(intervalMs, remainingMs));
   }
 
   throw new Error(

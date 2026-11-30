@@ -91,9 +91,9 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
     for (const req of structuredRequests) {
       expect(req.responseFormat?.type).toBe("json_schema");
       expect(req.responseFormat?.json_schema?.strict).toBe(true);
-      if (req.responseFormat?.json_schema?.schema) {
-        assertStrictJsonSchema(req.responseFormat.json_schema.schema);
-      }
+      const schema = req.responseFormat?.json_schema?.schema;
+      expect(schema).toBeObject();
+      assertStrictJsonSchema(schema!);
     }
   });
 

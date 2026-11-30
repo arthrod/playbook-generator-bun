@@ -88,8 +88,9 @@ describe("Tier 2 — Boundaries, Negative & Error Handling E2E Tests (T2.1–T2.
       bytes: new Uint8Array(0),
     });
     expect(zeroUpload.status === 400 || zeroUpload.status === 202).toBe(true);
-    if (zeroUpload.status === 202 && zeroUpload.reviewId) {
-      const zeroReview = await waitForReview(server.baseUrl, zeroUpload.reviewId);
+    if (zeroUpload.status === 202) {
+      expect(zeroUpload.reviewId).toBeTruthy();
+      const zeroReview = await waitForReview(server.baseUrl, zeroUpload.reviewId!);
       expect(zeroReview.status).toBe("failed");
       expect((zeroReview.error ?? "").length).toBeGreaterThan(0);
     }
