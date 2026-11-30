@@ -3,8 +3,8 @@
     "start": "bun run backend/server.bun.ts",
     "typecheck": "bun x tsc --noEmit",
     "test": "bun test tests/",
-    "test:coverage": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage && bun scripts/coverage-gate.ts reports/coverage/lcov.info",
-    "test:ci": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage --reporter=junit --reporter-outfile=reports/junit.xml && bun scripts/coverage-gate.ts reports/coverage/lcov.info"
+    "test:coverage": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage && bun scripts/coverage-gate.ts reports/coverage/lcov.info --lines 0.65 --functions 0.65",
+    "test:ci": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage --reporter=junit --reporter-outfile=reports/junit.xml && bun scripts/coverage-gate.ts reports/coverage/lcov.info --lines 0.65 --functions 0.65"
   },
   "dependencies": {
     "@alexstep/doc-extract": "^0.2.1",
