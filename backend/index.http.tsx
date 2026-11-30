@@ -49,6 +49,11 @@ import {
   recordSessionLog,
   sanitizeErrorText,
 } from "../src/server/session-logs.ts";
+import {
+  analyzeObfuscatedTemplate,
+  getObfuscatedTemplate,
+  listObfuscatedTemplates,
+} from "../src/obfuscation/templates.ts";
 
 const app = new Hono();
 
@@ -422,6 +427,103 @@ app.get("/api/demo/fixtures/:name", (c) => {
       "cache-control": "public, max-age=300",
     },
   });
+});
+
+// ---------- Obfuscation Stress-Test Lab (Strictly No Downloads) ----------
+
+app.get("/api/obfuscation/templates", (c) => {
+  const templates = listObfuscatedTemplates().map((t) => ({
+    id: t.id,
+    title: t.title,
+    agreementType: t.agreementType,
+    technique: t.technique,
+    techniqueLabel: t.techniqueLabel,
+    severity: t.severity,
+    summary: t.summary,
+    legalRisk: t.legalRisk,
+    downloadable: false as const,
+    naiveSearchQuery: t.naiveSearchQuery,
+    humanVisibleText: t.humanVisibleText,
+    hiddenMarkupNote: t.hiddenMarkupNote,
+  }));
+  return c.json(
+    {
+      downloadPolicy: "disabled",
+      templates,
+    },
+    200,
+    { "cache-control": "no-store" },
+  );
+});
+
+app.post("/api/obfuscation/analyze", async (c) => {
+  const body = await readJsonBody<{ templateId?: unknown }>(c);
+  if (body === null || typeof body.templateId !== "string" || !body.templateId.trim()) {
+    return c.json({ error: "missing templateId" }, 400);
+  }
+  const templateId = body.templateId.trim();
+  const template = getObfuscatedTemplate(templateId);
+  const analysis = analyzeObfuscatedTemplate(templateId);
+  if (!template || !analysis) {
+    return c.json({ error: "unknown obfuscation template" }, 404);
+  }
+  recordSessionLog(extractSessionId(c), "info", "obfuscation.analyzed", {
+    templateId,
+    technique: template.technique,
+    naiveSearchMatched: analysis.naiveSearchMatched,
+    findingCount: analysis.findingCount,
+    riskScore: analysis.riskScore,
+  });
+  return c.json(
+    {
+      downloadPolicy: "disabled",
+      template: {
+        id: template.id,
+        title: template.title,
+        agreementType: template.agreementType,
+        technique: template.technique,
+        techniqueLabel: template.techniqueLabel,
+        severity: template.severity,
+        summary: template.summary,
+        legalRisk: template.legalRisk,
+        downloadable: false as const,
+        naiveSearchQuery: template.naiveSearchQuery,
+        humanVisibleText: template.humanVisibleText,
+        hiddenMarkupNote: template.hiddenMarkupNote,
+      },
+      analysis,
+    },
+    200,
+    { "cache-control": "no-store" },
+  );
+});
+
+app.get("/api/obfuscation/templates/:id/download", (c) => {
+  recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {
+    templateId: c.req.param("id"),
+  });
+  return c.json(
+    {
+      error:
+        "Downloading obfuscated templates is disabled for security and demo safety.",
+      downloadable: false,
+    },
+    403,
+  );
+});
+
+app.get("/api/obfuscation/download/*", (c) => {
+  recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {
+    path: c.req.path,
+  });
+  return c.json(
+    {
+      error:
+        "Downloading obfuscated templates is disabled for security and demo safety.",
+      downloadable: false,
+    },
+    403,
+  );
 });
 
 app.post("/api/submit", async (c) => {

@@ -26,6 +26,7 @@ interface SettingsScreenProps {
   onOpenBuilder: () => void;
   onOpenProcessor: () => void;
   onOpenLibrary: () => void;
+  onOpenObfuscation?: () => void;
 }
 
 interface ServerSettingsStatus {
@@ -39,6 +40,7 @@ export function SettingsScreen({
   onOpenBuilder,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenObfuscation,
 }: SettingsScreenProps) {
   const initial = loadOpenRouterSettings();
   const [apiKey, setApiKey] = useState(initial.apiKey);
@@ -202,6 +204,7 @@ export function SettingsScreen({
         onOpenBuilder={onOpenBuilder}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={onOpenLibrary}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={() => {}}
       />
 

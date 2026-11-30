@@ -17,6 +17,7 @@ export type WorkspaceView =
   | "processor"
   | "library"
   | "counter"
+  | "obfuscation"
   | "settings";
 
 function AppHeader({
@@ -25,6 +26,7 @@ function AppHeader({
   onOpenBuilder,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
   rightAction,
 }: {
@@ -37,6 +39,7 @@ function AppHeader({
   onOpenProcessor?: () => void;
   /** Opens My Playbooks from any workspace, including counter review. Omit to hide its button. */
   onOpenLibrary?: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
   rightAction?: ComponentChildren;
 }) {
@@ -87,6 +90,16 @@ function AppHeader({
               Process &amp; Redline
             </button>
           )}
+          {onOpenObfuscation && (
+            <button
+              type="button"
+              onClick={onOpenObfuscation}
+              className={`app-nav-link${activeView === "obfuscation" ? " is-active" : ""}`}
+              aria-current={activeView === "obfuscation" ? "page" : undefined}
+            >
+              Obfuscation Lab
+            </button>
+          )}
           {onOpenLibrary && (
             <button
               type="button"
@@ -130,6 +143,7 @@ function Shell({
   onOpenHub,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
 }: {
   stage: Stage;
@@ -138,6 +152,7 @@ function Shell({
   onOpenHub?: () => void;
   onOpenProcessor?: () => void;
   onOpenLibrary?: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
 }) {
   const steps: { id: Stage; label: string }[] = [
@@ -169,6 +184,7 @@ function Shell({
         onOpenBuilder={() => {}}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={onOpenLibrary}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
         rightAction={
           stage !== "intent" && stage !== "saved" ? (

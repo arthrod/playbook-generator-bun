@@ -32,6 +32,7 @@ function CounterReviewScreen({
   onOpenBuilder,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
 }: {
   rules: PlaybookRule[];
@@ -42,6 +43,7 @@ function CounterReviewScreen({
   onOpenBuilder?: () => void;
   onOpenProcessor?: () => void;
   onOpenLibrary?: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
 }) {
   const [text, setText] = useState("");
@@ -114,6 +116,7 @@ function CounterReviewScreen({
         onOpenBuilder={onOpenBuilder ?? onClose}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={onOpenLibrary ?? onClose}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
       />
       <main className="app-content">

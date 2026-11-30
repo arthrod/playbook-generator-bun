@@ -24,6 +24,7 @@ interface DemoHubScreenProps {
   onOpenProcessor: (fixtureName?: DemoFixtureName) => void;
   onOpenCounterDemo: () => void;
   onOpenLibrary: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -37,6 +38,7 @@ export function DemoHubScreen({
   onOpenProcessor,
   onOpenCounterDemo,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
 }: DemoHubScreenProps) {
   const [byokActive, setByokActive] = useState(() => hasByokApiKey());
@@ -102,6 +104,7 @@ export function DemoHubScreen({
         onOpenBuilder={onOpenBuilder}
         onOpenProcessor={() => onOpenProcessor()}
         onOpenLibrary={onOpenLibrary}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
       />
 
@@ -300,6 +303,34 @@ export function DemoHubScreen({
               </div>
             </Card>
           </div>
+
+          {onOpenObfuscation && (
+            <Card className="flex flex-wrap items-center justify-between gap-5">
+              <div className="flex-1 min-w-[280px] space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="pb-badge pb-badge-ink">Demo 05</span>
+                  <span className="pb-badge pb-badge-err">No Downloads · View-Only</span>
+                  <span className="pb-badge pb-badge-mark">5 Adversarial Templates</span>
+                </div>
+                <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
+                  Obfuscation Stress-Test Lab (Why Obfuscation Is a Serious Problem)
+                </h3>
+                <p className="text-sm text-[var(--body-ink)] leading-relaxed m-0 max-w-[75ch]">
+                  Inspect five adversarial contract templates—zero-width splitters, Cyrillic homoglyphs, white-on-white 1pt prompt injection, BiDi numeric reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> clauses. See how Ctrl+F and naive regex miss hidden legal liabilities while forensic Unicode X-ray exposes every artifact. Downloads are blocked (403).
+                </p>
+              </div>
+              <div className="shrink-0">
+                <PrimaryButton
+                  onClick={() => {
+                    logClientEvent("info", "demo_hub.launch", { demo: "obfuscation_lab" });
+                    onOpenObfuscation();
+                  }}
+                >
+                  Open Obfuscation Lab →
+                </PrimaryButton>
+              </div>
+            </Card>
+          )}
         </section>
 
         {/* 1-Click Sample Fixtures for Instant Cloudflare Demo Testing */}
