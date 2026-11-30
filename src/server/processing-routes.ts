@@ -1,0 +1,340 @@
+import { Hono } from "hono";
+import type {
+  CatalogPlaybook,
+  CreateReviewResponse,
+  DocxEngine,
+} from "../../shared/processing_types.ts";
+import type { PlaybookRecord } from "../../shared/types.ts";
+import { assertPlaybookRecord } from "../../shared/catalog.ts";
+import {
+  UNIVERSAL_PLAYBOOK_ALIAS,
+  UNIVERSAL_PLAYBOOK_ID,
+} from "../../playbooks/catalog.ts";
+import type { ProcessingRepos } from "../db/repo/index.ts";
+
+export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024; // headroom for Content-Length pre-check
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PLAYBOOK_ID_RE = /^[a-zA-Z0-9._-]{1,128}$/;
+
+export type PreviewRenderer = Pick<DocxEngine, "renderPreviewPdf">;
+
+export interface ProcessingRoutesOptions {
+  /** Concrete repos object or lazy getter (used by backend/index.http.tsx to track PLAYBOOK_DB_PATH). */
+  repos: ProcessingRepos | (() => ProcessingRepos);
+  /** Optional PDF preview renderer; returns 503 if omitted or unavailable. */
+  docxEngine?:
+    | PreviewRenderer
+    | (() => Promise<PreviewRenderer | null> | PreviewRenderer | null);
+  /** Max uploaded file size in bytes (default 25 MB). */
+  maxUploadBytes?: number;
+}
+
+function buildSafeRedlinedFilename(originalName: string): string {
+  const base = originalName
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.(docx|pdf)$/i, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const stem = base && base.length > 0 ? base.slice(0, 120) : "document";
+  return `${stem}-redlined.docx`;
+}
+
+function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return "expected a JSON object";
+  }
+  const o = body as Record<string, unknown>;
+
+  if (typeof o.id !== "string" || !PLAYBOOK_ID_RE.test(o.id.trim())) {
+    return "id must be a non-empty string matching /^[a-zA-Z0-9._-]{1,128}$/";
+  }
+  if (typeof o.title !== "string" || !o.title.trim()) {
+    return "title must be a non-empty string";
+  }
+  if (typeof o.description !== "string" || !o.description.trim()) {
+    return "description must be a non-empty string";
+  }
+  if (typeof o.isUniversal !== "boolean") {
+    return "isUniversal must be a boolean";
+  }
+  if (
+    typeof o.version !== "number" ||
+    !Number.isInteger(o.version) ||
+    o.version < 1
+  ) {
+    return "version must be an integer >= 1";
+  }
+
+  try {
+    assertPlaybookRecord(o.record as PlaybookRecord);
+  } catch (err: unknown) {
+    return err instanceof Error ? err.message : String(err);
+  }
+
+  return {
+    id: o.id.trim(),
+    title: o.title.trim(),
+    description: o.description.trim(),
+    isUniversal: o.isUniversal,
+    version: o.version,
+    record: o.record as PlaybookRecord,
+  };
+}
+
+export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
+  const app = new Hono();
+  const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
+  const reposOption = options.repos;
+  const getRepos: () => ProcessingRepos =
+    typeof reposOption === "function" ? reposOption : () => reposOption;
+
+  // 1. POST /api/reviews — multipart upload (.docx / .pdf) + optional playbookId
+  app.post("/api/reviews", async (c) => {
+    const contentLengthHeader = c.req.header("content-length");
+    if (contentLengthHeader !== undefined) {
+      const contentLength = Number(contentLengthHeader);
+      if (
+        Number.isFinite(contentLength) &&
+        contentLength > maxUploadBytes + MULTIPART_OVERHEAD_BYTES
+      ) {
+        return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+      }
+    }
+
+    let formData: FormData;
+    try {
+      formData = await c.req.formData();
+    } catch {
+      return c.json({ error: "expected multipart/form-data body" }, 400);
+    }
+
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      return c.json({ error: "missing file field" }, 400);
+    }
+
+    const rawFileName = typeof file.name === "string" ? file.name : "";
+    const fileName = rawFileName.split(/[\\/]/).pop()?.trim() || "";
+    const lowerName = fileName.toLowerCase();
+    let kind: "docx" | "pdf";
+    if (lowerName.endsWith(".docx")) {
+      kind = "docx";
+    } else if (lowerName.endsWith(".pdf")) {
+      kind = "pdf";
+    } else {
+      return c.json(
+        { error: "unsupported file extension; expected .docx or .pdf" },
+        400,
+      );
+    }
+
+    if (file.size === 0) {
+      return c.json({ error: "uploaded file is empty" }, 400);
+    }
+    if (file.size > maxUploadBytes) {
+      return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+    }
+
+    const repos = getRepos();
+
+    // Validate optional playbookId BEFORE creating any DB rows
+    const rawPlaybookId = formData.get("playbookId");
+    if (rawPlaybookId !== null && typeof rawPlaybookId !== "string") {
+      return c.json({ error: "invalid playbookId" }, 400);
+    }
+    const trimmedPlaybookId =
+      typeof rawPlaybookId === "string" ? rawPlaybookId.trim() : "";
+
+    let selectionMode: "manual" | "auto";
+    let resolvedPlaybookId: string | null;
+
+    if (trimmedPlaybookId === "") {
+      selectionMode = "auto";
+      resolvedPlaybookId = null;
+    } else {
+      const lookupId =
+        trimmedPlaybookId === UNIVERSAL_PLAYBOOK_ALIAS
+          ? UNIVERSAL_PLAYBOOK_ID
+          : trimmedPlaybookId;
+      const found = repos.playbooks.getById(lookupId);
+      if (!found) {
+        return c.json({ error: `unknown playbookId: ${trimmedPlaybookId}` }, 400);
+      }
+      selectionMode = "manual";
+      resolvedPlaybookId = found.id;
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.byteLength === 0) {
+      return c.json({ error: "uploaded file is empty" }, 400);
+    }
+    if (bytes.byteLength > maxUploadBytes) {
+      return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+    }
+
+    const { review } = repos.createReviewWithJob(
+      {
+        file_name: fileName,
+        kind,
+        playbook_id: resolvedPlaybookId,
+        selection_mode: selectionMode,
+        status: "queued",
+      },
+      bytes,
+    );
+
+    const response: CreateReviewResponse = {
+      reviewId: review.id,
+      status: "queued",
+    };
+    return c.json(response, 202);
+  });
+
+  // 2. GET /api/reviews — list reviews newest first
+  app.get("/api/reviews", (c) => {
+    const repos = getRepos();
+    const list = repos.reviews.list();
+    return c.json(list, 200);
+  });
+
+  // 3. GET /api/reviews/:id — fetch single review
+  app.get("/api/reviews/:id", (c) => {
+    const repos = getRepos();
+    const review = repos.reviews.getById(c.req.param("id"));
+    if (!review) {
+      return c.json({ error: "review not found" }, 404);
+    }
+    return c.json(review, 200);
+  });
+
+  // 4. GET /api/reviews/:id/docx — download redlined DOCX
+  app.get("/api/reviews/:id/docx", (c) => {
+    const repos = getRepos();
+    const id = c.req.param("id");
+    const review = repos.reviews.getById(id);
+    if (!review) {
+      return c.json({ error: "review not found" }, 404);
+    }
+    if (review.status !== "done") {
+      return c.json(
+        { error: "review is not complete", status: review.status },
+        409,
+      );
+    }
+    const bytes = repos.blobs.get(id, "output");
+    if (!bytes) {
+      return c.json(
+        { error: "review has no output docx", outcome: review.outcome },
+        409,
+      );
+    }
+
+    const safeName = buildSafeRedlinedFilename(review.file_name);
+    const bodyBytes = bytes.slice();
+    return new Response(bodyBytes, {
+      status: 200,
+      headers: {
+        "Content-Type": DOCX_MIME,
+        "Content-Disposition": `attachment; filename="${safeName}"`,
+        "Content-Length": String(bodyBytes.byteLength),
+        "Cache-Control": "no-store",
+      },
+    });
+  });
+
+  // 5. GET /api/reviews/:id/preview.pdf — render output DOCX to PDF preview
+  app.get("/api/reviews/:id/preview.pdf", async (c) => {
+    const repos = getRepos();
+    const id = c.req.param("id");
+    const review = repos.reviews.getById(id);
+    if (!review) {
+      return c.json({ error: "review not found" }, 404);
+    }
+    if (review.status !== "done") {
+      return c.json(
+        { error: "review is not complete", status: review.status },
+        409,
+      );
+    }
+    const docxBytes = repos.blobs.get(id, "output");
+    if (!docxBytes) {
+      return c.json(
+        { error: "review has no output docx", outcome: review.outcome },
+        409,
+      );
+    }
+
+    if (!options.docxEngine) {
+      return c.json({ error: "preview renderer unavailable" }, 503);
+    }
+
+    let engine: PreviewRenderer | null;
+    try {
+      engine =
+        typeof options.docxEngine === "function"
+          ? await options.docxEngine()
+          : options.docxEngine;
+    } catch {
+      return c.json({ error: "preview renderer unavailable" }, 503);
+    }
+
+    if (!engine) {
+      return c.json({ error: "preview renderer unavailable" }, 503);
+    }
+
+    const pdfBytes = (await engine.renderPreviewPdf(docxBytes)).slice();
+    return new Response(pdfBytes, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": 'inline; filename="preview.pdf"',
+        "Content-Length": String(pdfBytes.byteLength),
+        "Cache-Control": "no-store",
+      },
+    });
+  });
+
+  // 6. GET /api/processing/playbooks — list all processing playbooks
+  app.get("/api/processing/playbooks", (c) => {
+    const repos = getRepos();
+    const list = repos.playbooks.list();
+    return c.json(list, 200);
+  });
+
+  // 7. GET /api/processing/playbooks/:id — fetch single processing playbook
+  app.get("/api/processing/playbooks/:id", (c) => {
+    const repos = getRepos();
+    const rawId = c.req.param("id");
+    const lookupId =
+      rawId === UNIVERSAL_PLAYBOOK_ALIAS ? UNIVERSAL_PLAYBOOK_ID : rawId;
+    const pb = repos.playbooks.getById(lookupId);
+    if (!pb) {
+      return c.json({ error: "playbook not found" }, 404);
+    }
+    return c.json(pb, 200);
+  });
+
+  // 8. POST /api/processing/playbooks — create/upsert a CatalogPlaybook
+  app.post("/api/processing/playbooks", async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: "invalid JSON body" }, 400);
+    }
+
+    const validated = validateCatalogPlaybookBody(body);
+    if (typeof validated === "string") {
+      return c.json({ error: validated }, 400);
+    }
+
+    const repos = getRepos();
+    const saved = repos.playbooks.upsert(validated);
+    return c.json(saved, 201);
+  });
+
+  return app;
+}
