@@ -21,6 +21,7 @@ import { ConfirmStep, ReviewStep, SavedStep } from "./steps_review.tsx";
 import { DEMO_FAMILY_ID } from "../shared/demo_playbook.ts";
 import { LibraryScreen } from "./library.tsx";
 import { CounterReviewScreen } from "./counter.tsx";
+import { ProcessorScreen } from "./processor.tsx";
 import type {
   ClientSession,
   PlaybookBrief,
@@ -59,6 +60,8 @@ function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
   // "My playbooks" library is a self-contained overlay, not a persisted stage.
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Document processing & redlining pipeline overlay.
+  const [processorOpen, setProcessorOpen] = useState(false);
   // Access token stays only in component memory; it is never persisted with drafts.
   const [libraryToken, setLibraryToken] = useState("");
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
@@ -223,8 +226,17 @@ function App() {
     );
   }
 
+  if (processorOpen) {
+    return <ProcessorScreen onBack={() => setProcessorOpen(false)} />;
+  }
+
   return (
     <Shell stage={stage} onReset={onReset}>
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <GhostButton onClick={() => setProcessorOpen(true)}>
+          Process &amp; Redline Agreement →
+        </GhostButton>
+      </div>
       {resumed && stage !== "intent" && stage !== "saved" && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
           <span>Welcome back — we restored your draft from last time. Use “Start over” to discard it.</span>

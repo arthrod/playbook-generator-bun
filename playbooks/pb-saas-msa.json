@@ -1,0 +1,169 @@
+{
+  "id": "pb-saas-msa",
+  "title": "SaaS Subscription & Master Services Agreement",
+  "description": "Cloud software subscription and master services agreement between a SaaS Provider and Customer covering subscription fees, service level commitments, data security, and liability caps.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "SaaS Subscription & Master Services Agreement Playbook",
+    "agreement_type": "SaaS subscription & master services agreement",
+    "party_vocabulary": "Customer / Provider",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Protect Customer on price caps, uptime remedies, IP and data breach indemnification, supercaps, and Customer Data ownership.",
+      "name": "SaaS Subscription & Master Services Agreement Playbook",
+      "audience": "legal",
+      "our_side": "buyer / customer / licensee",
+      "contract_type": "SaaS subscription & master services agreement",
+      "granularity": "default",
+      "notes": "Enterprise SaaS procurement playbook for Customer legal and procurement reviewers.",
+      "governing_law": "Delaware"
+    },
+    "summary": "Customer-side ACC playbook for enterprise SaaS subscription and master services agreements focusing on commercial predictability, uptime accountability, data ownership, and risk allocation.",
+    "ai_notes": "Pay close attention to limitation of liability supercaps for data breaches and IP indemnity exclusions.",
+    "source_excerpt": "Enterprise SaaS Subscription and Master Services Agreement standard clauses covering fees, SLA, liability cap, IP indemnification, Customer Data, termination, and SOC 2 security.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "saas-fees-renewal",
+        "topic": "Fees, Price Caps & Auto-Renewal",
+        "preferred": "Require written opt-in renewal or at least sixty (60) days' advance written notice before any auto-renewal, with annual renewal price increases capped at the lesser of 3% or CPI and Net 45 payment terms.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept auto-renewal with thirty (30) days' non-renewal notice and a 5% annual renewal price cap on Net 30 payment terms.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unilateral mid-term fee increases, uncapped renewal pricing, or silent auto-renewal with ninety (90) day lock-in windows.",
+        "risk": "yellow",
+        "sample_language": "Renewal subscriptions shall not auto-renew without Customer's written confirmation at least sixty (60) days prior to the end of the then-current term, and any renewal fee increase shall not exceed the lesser of three percent (3%) or the Consumer Price Index.",
+        "escalate_when": "Provider refuses any renewal price cap or insists on >60-day auto-renewal cancellation windows.",
+        "source_quote": "Subscription fees renew automatically unless canceled ninety days in advance at Provider's then-current list price.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Predictable renewal pricing and reasonable notice prevent unexpected SaaS budget shocks after Customer is operationally locked in."
+      },
+      {
+        "id": "saas-sla-uptime",
+        "topic": "Service Level Agreement & Uptime Credits",
+        "preferred": "Commit Provider to at least 99.9% monthly uptime availability with tiered service credits (10%–25% of monthly fees) and a Customer right to terminate for cause with a pro-rata refund after chronic SLA failures (three failures in twelve months).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept 99.5% monthly uptime with 5%–15% service credits and termination right after two consecutive months below 98.5%.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Best-efforts availability with no SLA credits and no termination right for chronic outages.",
+        "risk": "yellow",
+        "sample_language": "Provider shall maintain at least 99.9% Monthly Uptime Percentage. If availability falls below 99.9% in any three (3) months within a rolling twelve (12) month period, Customer may terminate the affected Order Form for cause and receive a pro-rata refund of prepaid unearned fees.",
+        "escalate_when": "Provider disclaims all uptime commitments for business-critical cloud services or makes credits the sole and exclusive remedy even for chronic failure.",
+        "source_quote": "Provider will use commercially reasonable efforts to make the SaaS platform available.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Service credits alone do not protect Customer from chronic downtime; a chronic-failure termination right creates real operational accountability."
+      },
+      {
+        "id": "saas-lol-supercap",
+        "topic": "Limitation of Liability & Supercap",
+        "preferred": "Establish a mutual general liability cap equal to 12 months' fees paid or payable, paired with a 3x supercap (or $2M minimum) for data breach and confidentiality breaches, and uncapped liability for IP indemnification, gross negligence, and willful misconduct.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a 2x annual fees supercap for data protection and confidentiality breaches while keeping IP indemnification and willful misconduct uncapped.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Capping Provider's total liability at 3–6 months of fees or subjecting data breaches and IP infringement indemnification to the general 1x cap.",
+        "risk": "red",
+        "sample_language": "Each party's aggregate liability shall not exceed the fees paid or payable in the twelve (12) months preceding the claim, except that (a) liability for breaches of confidentiality or data security obligations shall be capped at three times (3x) such fees, and (b) neither party's liability is capped for indemnification obligations, gross negligence, or willful misconduct.",
+        "escalate_when": "Provider refuses a supercap for data breaches or caps IP infringement indemnification.",
+        "source_quote": "Provider's total aggregate liability under this Agreement shall not exceed the fees paid by Customer in the preceding three (3) months.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "A 1x fee cap is insufficient to cover incident response and regulatory costs resulting from a SaaS vendor security failure."
+      },
+      {
+        "id": "saas-ip-indemnity",
+        "topic": "IP & Data Breach Indemnification",
+        "preferred": "Require Provider to defend and indemnify Customer against third-party intellectual property infringement claims arising from the SaaS service and third-party claims or regulatory fines resulting from a Provider security breach.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept IP infringement indemnity with standard remedies (procure rights, modify, or pro-rata refund) and address data breach costs via the 3x supercap.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Omitting Provider IP indemnification or requiring Customer to indemnify Provider for ordinary authorized use of the platform.",
+        "risk": "red",
+        "sample_language": "Provider shall defend, indemnify, and hold harmless Customer from any third-party claim alleging that authorized use of the SaaS service infringes any intellectual property right, or arising from unauthorized disclosure of Customer Data caused by Provider's breach of its security obligations.",
+        "escalate_when": "Provider refuses to provide third-party IP infringement indemnification or requires Customer to assume broad mutual operational indemnities.",
+        "source_quote": "Customer uses the service at its own risk with respect to third-party intellectual property claims.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Customer has no visibility into Provider's codebase and cannot bear the risk of third-party patent or copyright claims."
+      },
+      {
+        "id": "saas-data-ownership",
+        "topic": "Customer Data Ownership & Export",
+        "preferred": "Confirm Customer retains sole ownership of all Customer Data, prohibit Provider from using Customer Data to train shared AI models without opt-in consent, and guarantee at least sixty (60) days of free self-service data export upon termination.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Provider to use strictly anonymized, aggregated telemetry that cannot identify Customer or individuals, with thirty (30) days of post-termination export.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Granting Provider a broad perpetual license to use Customer Data for product development, AI model training, or commercial monetization.",
+        "risk": "green",
+        "sample_language": "Customer retains all right, title, and interest in and to Customer Data. Provider shall not use Customer Data to train or fine-tune generalized machine learning models. Upon termination, Provider shall make Customer Data available for export in standard machine-readable format for sixty (60) days at no additional charge.",
+        "escalate_when": "Provider claims broad rights to train AI models on Customer Data or charges fees to retrieve Customer Data upon exit.",
+        "source_quote": "Provider may collect and use data submitted to the service to improve and train its products.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Protecting Customer Data from unapproved AI training and ensuring frictionless exit export prevents vendor lock-in and IP leakage."
+      },
+      {
+        "id": "saas-termination-transition",
+        "topic": "Termination for Cause & Transition",
+        "preferred": "Grant mutual termination for uncured material breach after thirty (30) days' written notice, with pro-rata refund of prepaid unearned fees if Customer terminates for Provider's breach, plus up to ninety (90) days of transition assistance at contracted rates.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept thirty (30) days' cure period and pro-rata refund upon Provider breach without dedicated transition services for non-critical tools.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Non-refundable prepaid fees even upon Provider breach, or Provider right to suspend the entire service immediately for a disputed invoice.",
+        "risk": "yellow",
+        "sample_language": "Either party may terminate for material breach not cured within thirty (30) days of written notice. If Customer terminates for Provider's uncured breach, Provider shall refund all prepaid unearned subscription fees on a pro-rata basis. Provider shall not suspend the service for invoices disputed in good faith.",
+        "escalate_when": "Provider insists on immediate suspension rights without notice or refuses pro-rata refunds upon Provider default.",
+        "source_quote": "All fees are non-refundable under all circumstances and Provider may suspend access for any overdue invoice.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Preventing unilateral suspension over billing disputes protects Customer's business continuity."
+      },
+      {
+        "id": "saas-security-soc2",
+        "topic": "Data Security & SOC 2 Compliance",
+        "preferred": "Require Provider to maintain SOC 2 Type II or ISO 27001 certification throughout the term, encrypt Customer Data in transit and at rest, and notify Customer within forty-eight (48) hours of discovering a security incident affecting Customer Data.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept seventy-two (72) hour breach notification and annual third-party penetration test summaries if SOC 2 Type II is in progress.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Vague 'industry standard security' with no certification commitment, no encryption guarantee, and no breach notification timeline.",
+        "risk": "green",
+        "sample_language": "Provider shall maintain SOC 2 Type II or ISO 27001 certification, encrypt Customer Data in transit (TLS 1.2+) and at rest (AES-256), and provide written notice to Customer within forty-eight (48) hours after becoming aware of any Security Incident affecting Customer Data.",
+        "escalate_when": "Provider refuses to commit to independent security audits or declines a concrete breach notification deadline.",
+        "source_quote": "Provider maintains reasonable administrative and technical safeguards.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Concrete audit certifications and prompt breach notification are essential for enterprise security governance."
+      }
+    ]
+  }
+}

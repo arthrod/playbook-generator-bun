@@ -1,0 +1,25 @@
+[
+  {
+    "op": "replace",
+    "paragraphId": "p5",
+    "anchor": "five (5) years",
+    "newText": "three (3) years",
+    "comment": "Align confidentiality survival term to standard 3-year preferred position.",
+    "ruleId": "nda-term-survival"
+  },
+  {
+    "op": "insert",
+    "paragraphId": "p11",
+    "anchor": "ten (10) business days",
+    "newText": ", subject to routine archival backup retention",
+    "comment": "Add standard automated archival backup carve-out.",
+    "ruleId": "nda-return-destruction"
+  },
+  {
+    "op": "comment",
+    "paragraphId": "p13",
+    "anchor": "State of Delaware",
+    "comment": "Confirm Delaware governing law and venue are acceptable to business stakeholders.",
+    "ruleId": "nda-injunctive-relief"
+  }
+]

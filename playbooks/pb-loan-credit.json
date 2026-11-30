@@ -1,0 +1,169 @@
+{
+  "id": "pb-loan-credit",
+  "title": "Commercial Loan & Credit Facility Agreement",
+  "description": "Senior commercial loan or revolving credit facility agreement between Lender and Borrower governing borrowing conditions, interest and prepayment, financial covenants, negative covenants, and events of default.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Commercial Loan & Credit Facility Agreement Playbook",
+    "agreement_type": "senior credit facility",
+    "party_vocabulary": "Lender / Borrower",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Protect Borrower operational flexibility via covenant headroom, equity cure, permitted baskets, prepayment without penalty, and realistic default cure periods.",
+      "name": "Commercial Loan & Credit Facility Agreement Playbook",
+      "audience": "legal",
+      "our_side": "borrower / obligor",
+      "contract_type": "senior credit facility",
+      "granularity": "default",
+      "notes": "Borrower-side commercial credit facility playbook under New York law.",
+      "governing_law": "New York"
+    },
+    "summary": "Borrower-side ACC playbook for commercial loans and senior credit facilities focusing on operational headroom, fair default triggers, prepayment freedom, and disqualified lender protections.",
+    "ai_notes": "Use strict Lender/Borrower finance terminology; never introduce commercial vendor or licensing concepts.",
+    "source_excerpt": "Senior Credit Facility Agreement standard provisions covering conditions precedent, interest and prepayment, financial covenants, negative covenants, financial reporting, events of default, and lender assignments.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "loan-conditions-precedent",
+        "topic": "Conditions Precedent to Closing & Borrowing",
+        "preferred": "Limit closing and subsequent borrowing conditions to objective, documentary deliverables (executed Loan Documents, bring-down of material representations, absence of continuing Event of Default) with no subjective 'satisfaction of Lender' conditions.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept Lender's 'reasonable satisfaction' standard for closing certificates and legal opinions, while keeping ongoing draw conditions strictly objective.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Discretionary 'sole satisfaction' or 'no Material Adverse Change' draw-stops that let Lender refuse revolving draws subjectively.",
+        "risk": "yellow",
+        "sample_language": "Each Borrowing after the Closing Date is conditioned solely upon: (a) delivery of a Borrowing Notice, (b) accuracy of representations and warranties in all material respects, and (c) absence of any continuing Event of Default.",
+        "escalate_when": "Lender insists on sole-discretion funding conditions or broad bring-downs that allow subjective draw denials.",
+        "source_quote": "Lender shall have no obligation to fund any advance unless all conditions are met to Lender's sole and absolute satisfaction.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Certainty of funds is essential when Borrower relies on a revolving credit facility for working capital."
+      },
+      {
+        "id": "loan-prepayment",
+        "topic": "Interest Margin & Voluntary Prepayment Without Penalty",
+        "preferred": "Permit Borrower to voluntarily prepay loans in whole or in part at any time upon three (3) business days' notice without prepayment premium, make-whole, or exit fee (other than standard SOFR breakage costs if prepaid mid-interest period).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For fixed-rate term loans, accept a stepped prepayment premium of 2% in Year 1, 1% in Year 2, and 0% thereafter, with zero penalty on revolving prepayments.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Permanent make-whole penalties, non-call lockouts exceeding 12 months, or exit fees on voluntary refinancing.",
+        "risk": "green",
+        "sample_language": "Borrower may voluntarily prepay any Loan in whole or in part at any time upon three (3) Business Days' prior written notice to Lender without premium or penalty, subject only to reimbursement of actual documented SOFR breakage costs.",
+        "escalate_when": "Lender requires a multi-year make-whole premium or non-call lockout on a floating-rate facility.",
+        "source_quote": "Borrower may not prepay the Loan during the first three years and thereafter only with a 5% prepayment penalty.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Prepayment flexibility preserves Borrower's ability to refinance into lower-cost debt or pay down leverage from cash flow."
+      },
+      {
+        "id": "loan-financial-covenants",
+        "topic": "Financial Covenants, Headroom & Equity Cure",
+        "preferred": "Set financial maintenance covenants (e.g., Leverage Ratio and Interest Coverage Ratio) with at least 25%–30% cushion to Borrower's base-case projections, tested quarterly, and include an Equity Cure right (up to 2 times in 4 quarters, 5 times over facility life).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept 20% covenant cushion with an Equity Cure right usable up to twice in any four-quarter period and four times over the term.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Tight monthly maintenance covenants with less than 15% cushion and zero Equity Cure mechanism.",
+        "risk": "red",
+        "sample_language": "Financial covenants shall be tested quarterly as of the end of each fiscal quarter. If Borrower fails to comply with any financial covenant, Borrower may cure such breach within ten (10) Business Days after delivery of the compliance certificate through receipt of cash equity contributions (up to two times in any four-quarter period and five times during the term).",
+        "escalate_when": "Lender refuses an Equity Cure right or sets leverage covenants tighter than 20% headroom to plan.",
+        "source_quote": "Borrower shall maintain a Maximum Leverage Ratio tested monthly with no cure right.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Quarterly testing with adequate cushion and an Equity Cure protects Borrower from technical default during temporary earnings dips."
+      },
+      {
+        "id": "loan-negative-covenants",
+        "topic": "Negative Covenants & Permitted Baskets",
+        "preferred": "Include clear, dollar-and-EBITDA-grower permitted baskets under negative covenants (indebtedness, liens, investments, asset sales, and restricted payments) so Borrower can execute ordinary-course equipment leases, intercompany transfers, and permitted acquisitions without Lender waivers.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept fixed-dollar permitted baskets sized to 10%–15% of EBITDA without grower mechanics for smaller credit facilities.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Blanket prohibitions on any additional purchase-money debt, ordinary-course liens, or routine equipment disposals without prior Lender consent.",
+        "risk": "yellow",
+        "sample_language": "Notwithstanding the negative covenants, Borrower and its Subsidiaries may incur Permitted Indebtedness (including purchase-money debt and capital leases up to the greater of $2,500,000 and 15% of EBITDA), Permitted Liens, and ordinary-course asset dispositions without Lender consent.",
+        "escalate_when": "Lender strips ordinary-course permitted debt/lien baskets or prohibits routine intercompany funding.",
+        "source_quote": "Borrower shall not incur any indebtedness, grant any lien, or dispose of any asset without Lender's prior written consent.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Well-sized permitted baskets prevent Borrower from paying amendment fees every time it leases equipment or manages subsidiary cash."
+      },
+      {
+        "id": "loan-reporting-mae",
+        "topic": "Financial Reporting & Material Adverse Effect Threshold",
+        "preferred": "Align financial reporting deadlines with Borrower's audit cycle (120 days for annual audited financials, 45 days for quarterly unaudited financials) and qualify non-fundamental representations and notice triggers by Material Adverse Effect (MAE) and officer Knowledge.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept 90 days for annual audited financials if Borrower's auditors routinely complete audits within that timeframe.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Unqualified representations about minor litigation or compliance issues, or unrealistic 60-day annual audit deadlines.",
+        "risk": "green",
+        "sample_language": "Borrower shall deliver audited annual financial statements within one hundred twenty (120) days after each fiscal year end and unaudited quarterly statements within forty-five (45) days after each fiscal quarter end. Notice of litigation is required only where reasonably expected to result in a Material Adverse Effect.",
+        "escalate_when": "Lender insists on reporting deadlines shorter than Borrower's auditor schedule or removes MAE qualifiers from litigation/compliance covenants.",
+        "source_quote": "Borrower shall deliver audited financials within 45 days of year-end and notify Lender of any claim or dispute of any amount.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Realistic audit timelines and MAE qualifiers eliminate constant technical breaches."
+      },
+      {
+        "id": "loan-events-of-default",
+        "topic": "Events of Default & Cure Grace Periods",
+        "preferred": "Include grace periods of three (3) to five (5) business days for interest/fee payment defaults, thirty (30) days after written notice for affirmative covenant breaches, sixty (60) days to dismiss involuntary bankruptcy filings, and a material cross-default threshold (not mere cross-default on immaterial trade debt).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept zero grace period on scheduled principal payments at maturity while keeping five (5) business days for interest/fees and thirty (30) days for general covenants.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Hair-trigger defaults with zero grace periods, 'insecurity' or standalone MAE Events of Default, or cross-default triggered by minor commercial disputes.",
+        "risk": "red",
+        "sample_language": "An Event of Default occurs only upon (a) failure to pay principal when due or interest/fees within five (5) Business Days, (b) breach of general covenants uncured for thirty (30) days after written notice, or (c) payment default or acceleration of other Indebtedness exceeding the Threshold Amount of $2,000,000.",
+        "escalate_when": "Lender includes a standalone Material Adverse Effect Event of Default, insecurity clause, or removes the 30-day covenant cure period.",
+        "source_quote": "Any default under any other contract or any event Lender deems a Material Adverse Change constitutes an immediate Event of Default.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Standalone MAE defaults and zero-grace triggers hand Lender unilateral acceleration leverage without an objective breach."
+      },
+      {
+        "id": "loan-assignment-dqs",
+        "topic": "Lender Assignment & Disqualified Institutions",
+        "preferred": "Require Borrower's prior written consent (not unreasonably withheld) for Lender assignments while no payment or bankruptcy Event of Default is continuing, and permanently prohibit assignments or participations to Disqualified Institutions (competitors and designated distressed-debt funds).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Lender assignments to existing Lenders and their Affiliates without consent, while retaining Borrower consent and the Disqualified Institution ban for third-party assignees.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Unrestricted Lender assignment rights allowing competitors or hostile vulture funds to buy the debt and access Borrower's confidential financials.",
+        "risk": "yellow",
+        "sample_language": "Prior to the occurrence of a payment or bankruptcy Event of Default, Lender shall not assign its Commitments or Loans without Borrower's prior written consent (not unreasonably withheld). Under no circumstances may Lender assign or sell a participation to any Disqualified Institution.",
+        "escalate_when": "Lender refuses a Disqualified Institution blacklist or insists on unrestricted assignment rights to non-bank funds.",
+        "source_quote": "Lender may freely assign or participate all or any portion of the Loan to any entity at any time without notice to Borrower.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Controlling the lender syndicate prevents Borrower's competitors from gaining access to confidential financial reporting and covenant waivers."
+      }
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "id": "pb-consulting-ica",
+  "title": "Independent Contractor & Consulting Agreement",
+  "description": "Professional services and independent contractor agreement between Company and Consultant governing contractor status, milestone deliverables, work-made-for-hire IP ownership, invoicing, confidentiality, and insurance.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Independent Contractor & Consulting Agreement Playbook",
+    "agreement_type": "independent contractor / consulting agreement",
+    "party_vocabulary": "Company / Consultant",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Prevent worker misclassification liability, secure clean ownership of paid deliverables, tie payment to accepted milestones, and preserve termination flexibility.",
+      "name": "Independent Contractor & Consulting Agreement Playbook",
+      "audience": "legal",
+      "our_side": "company / client",
+      "contract_type": "independent contractor / consulting agreement",
+      "granularity": "default",
+      "notes": "Company-side independent contractor and consulting standards under California law (mindful of ABC test).",
+      "governing_law": "California"
+    },
+    "summary": "Company-side ACC playbook for independent contractor and consulting agreements ensuring clean deliverable IP ownership, worker-classification safeguards, milestone acceptance, and insurance coverage.",
+    "ai_notes": "Use Company/Consultant vocabulary; pay strict attention to work-made-for-hire + present IP assignment and contractor tax indemnity.",
+    "source_excerpt": "Independent Contractor and Consulting Agreement standard clauses covering contractor status, deliverables and acceptance, IP ownership, fees and expenses, confidentiality, termination for convenience, and insurance.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "ica-contractor-status",
+        "topic": "Independent Contractor Status & Tax Indemnity",
+        "preferred": "State explicitly that Consultant is an independent contractor (not an employee, partner, or agent), retains control over manner and means of work, is solely responsible for all payroll/self-employment taxes and benefits, and indemnifies Company against tax withholding or misclassification claims arising from Consultant's personnel.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For incorporated consulting firms, require proof of business entity registration and workers' compensation coverage alongside the tax indemnity.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Language implying Company sets daily work hours, provides employee benefits, or disclaims Consultant's tax obligations.",
+        "risk": "red",
+        "sample_language": "Consultant is an independent contractor and not an employee, agent, or partner of Company. Consultant controls the manner and means of performing the Services, is solely responsible for all taxes, insurance, and benefits for Consultant and its personnel, and shall indemnify Company against any tax or employment-related claims asserted by Consultant's personnel.",
+        "escalate_when": "Individual contractor operates without an independent business entity in California (AB5 risk) or refuses tax responsibility clauses.",
+        "source_quote": "Consultant will work fixed 9-to-5 hours under Company's direct supervision using Company benefits.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Clear independent-contractor boundaries and tax indemnities mitigate costly regulatory misclassification penalties."
+      },
+      {
+        "id": "ica-deliverables-acceptance",
+        "topic": "Deliverables, Milestones & Acceptance Testing",
+        "preferred": "Define measurable Deliverables and objective acceptance criteria in each Statement of Work, giving Company at least fifteen (15) business days to inspect and accept or issue a written rejection notice, with Consultant curing defects at no additional cost before milestone payment triggers.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept ten (10) business days for acceptance testing with deemed acceptance only after written reminder and an additional five (5) business days.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Automatic deemed acceptance after 3 days or unconditional payment obligations regardless of defective Deliverables.",
+        "risk": "green",
+        "sample_language": "Company shall have fifteen (15) business days from delivery to test each Deliverable against the Statement of Work specifications. If Company identifies material non-conformities in writing, Consultant shall promptly correct and redeliver at no extra charge before the corresponding milestone invoice becomes payable.",
+        "escalate_when": "Consultant insists on automatic acceptance without inspection or charges extra time-and-materials fees to fix defective work.",
+        "source_quote": "Deliverables are deemed accepted upon delivery and all fees are earned regardless of conformance.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Tying payment to objective acceptance testing ensures Company receives functional work product for its spend."
+      },
+      {
+        "id": "ica-ip-ownership",
+        "topic": "Work-Made-for-Hire & Background IP License",
+        "preferred": "Establish that all Deliverables are 'works made for hire' to the fullest extent permitted by law coupled with an irrevocable present assignment ('hereby assigns') to Company upon creation, and grant Company a perpetual, worldwide, royalty-free license to any Consultant Background IP embedded in Deliverables.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Consultant to retain ownership of pre-existing generic tools and methodologies listed in the SOW, provided Company receives a perpetual, irrevocable, transferable, royalty-free license to use them with the Deliverables.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Allowing Consultant to own custom Deliverables paid for by Company, conditioning IP transfer on zero-dispute final payment without escrow, or embedding unlicensed third-party/open-source code.",
+        "risk": "red",
+        "sample_language": "All Deliverables shall be deemed works made for hire for Company, and Consultant hereby irrevocably assigns to Company all worldwide intellectual property rights therein. To the extent any Consultant Background IP is incorporated into a Deliverable, Consultant grants Company a perpetual, irrevocable, worldwide, royalty-free license to use, modify, and exploit such Background IP in connection with the Deliverable.",
+        "escalate_when": "Consultant refuses to assign ownership of paid custom Deliverables or refuses to disclose embedded Background IP or open-source components.",
+        "source_quote": "Consultant retains all intellectual property rights in Deliverables and grants Company a limited one-year license.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Without an explicit present assignment, copyright in independent contractor work defaults to the contractor under US law."
+      },
+      {
+        "id": "ica-fees-expenses",
+        "topic": "Fees, Invoicing & Pre-Approved Expenses",
+        "preferred": "Set a clear not-to-exceed (NTE) fee cap per Statement of Work, Net 30 or Net 45 payment of undisputed invoices, and reimburse only reasonable out-of-pocket travel expenses pre-approved in writing and supported by itemized receipts.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept Net 30 payment terms and pre-approved travel per Company's standard travel policy without separate approval for routine expenses under $250.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Open-ended time-and-materials billing with no NTE cap, upfront 100% retainers, or unapproved expense pass-throughs.",
+        "risk": "green",
+        "sample_language": "Total fees under each Statement of Work shall not exceed the stated cap without a signed Change Order. Company shall pay undisputed invoices within thirty (30) days of receipt. Company shall reimburse only actual, reasonable travel expenses pre-approved in writing and accompanied by itemized receipts.",
+        "escalate_when": "Consultant demands >50% upfront payment or refuses a not-to-exceed budget ceiling.",
+        "source_quote": "Consultant will bill hourly with no maximum cap and invoices are due upon receipt with 2% monthly interest.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Budget caps and pre-approved expense rules prevent unexpected consulting cost overruns."
+      },
+      {
+        "id": "ica-confidentiality-conflicts",
+        "topic": "Confidentiality & Conflict of Interest",
+        "preferred": "Require Consultant to protect Company's Confidential Information with strict need-to-know access, prohibit subcontracting without Company's prior written consent, and require disclosure and avoidance of material conflicts of interest with direct competitors during the engagement.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Consultant to serve other clients in the same industry provided strict ethical walls and non-use of Company Confidential Information are maintained.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unrestricted subcontracting to undisclosed third parties or zero confidentiality obligations on Consultant's personnel.",
+        "risk": "yellow",
+        "sample_language": "Consultant shall maintain Company's Confidential Information in strict confidence, shall not subcontract any Services without Company's prior written consent, and represents that performing the Services creates no conflict of interest with any third-party obligation.",
+        "escalate_when": "Consultant insists on unrestricted subcontracting or declines confidentiality coverage for its subcontractors.",
+        "source_quote": "Consultant may delegate Services to any third party without notice to Company.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Controlling subcontracting ensures Company knows who accesses its proprietary materials and trade secrets."
+      },
+      {
+        "id": "ica-termination-convenience",
+        "topic": "Termination for Convenience & Wind-Down",
+        "preferred": "Allow Company to terminate the Agreement or any Statement of Work for convenience upon ten (10) to fifteen (15) days' written notice, paying solely for Services satisfactorily performed and accepted up to the effective termination date plus delivery of all work-in-progress.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept thirty (30) days' written notice for termination for convenience on large multi-person consulting engagements, with reimbursement of non-cancelable pre-approved expenses.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Lock-in consulting terms with zero termination for convenience or full-contract-value cancellation penalties.",
+        "risk": "yellow",
+        "sample_language": "Company may terminate this Agreement or any Statement of Work for convenience upon fifteen (15) days' prior written notice. Upon termination, Company's sole obligation shall be payment for Services properly performed through the termination date, and Consultant shall promptly deliver all completed and in-progress Deliverables.",
+        "escalate_when": "Consultant insists on a cancellation fee or refuses to deliver paid work-in-progress upon early termination.",
+        "source_quote": "Company may not terminate early and remains liable for 100% of the SOW fee upon cancellation.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Project priorities shift frequently; paying only for completed work plus WIP delivery preserves budget agility."
+      },
+      {
+        "id": "ica-insurance",
+        "topic": "Commercial General Liability & E&O Insurance",
+        "preferred": "Require Consultant to maintain Commercial General Liability ($1M per occurrence / $2M aggregate) and Professional Liability / Errors & Omissions insurance ($1M per claim), naming Company as an additional insured on CGL and providing certificates of insurance upon request.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For solo low-risk advisory consultants working strictly remotely, accept $1M Professional Liability (E&O) insurance alone.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Engaging high-risk technical or on-site consultants with zero professional liability or general liability coverage.",
+        "risk": "yellow",
+        "sample_language": "Throughout the term, Consultant shall maintain at its own expense Commercial General Liability insurance of at least $1,000,000 per occurrence and Professional Liability (E&O) insurance of at least $1,000,000 per claim, and shall furnish certificates of insurance upon Company's request.",
+        "escalate_when": "Consultant performing critical engineering, security, or on-site services carries no E&O or CGL insurance.",
+        "source_quote": "Consultant is not required to maintain any commercial or professional liability insurance.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Insurance ensures that Consultant's indemnity and liability commitments are backed by collectible financial capacity."
+      }
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "id": "pb-ma-apa",
+  "title": "M&A Asset Purchase Agreement (APA)",
+  "description": "Mergers and acquisitions asset purchase agreement between Buyer and Seller governing purchased assets, excluded liabilities, working capital adjustments, representations and warranties, indemnification baskets and caps, and closing conditions.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "M&A Asset Purchase Agreement (APA) Playbook",
+    "agreement_type": "asset purchase agreement",
+    "party_vocabulary": "Buyer / Seller",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Ring-fence Excluded Liabilities completely, protect purchase price via working capital adjustment and escrow, enforce materiality scrape, and maintain fraud and fundamental-rep indemnification carve-outs.",
+      "name": "M&A Asset Purchase Agreement (APA) Playbook",
+      "audience": "legal",
+      "our_side": "buyer",
+      "contract_type": "asset purchase agreement",
+      "granularity": "default",
+      "notes": "Buyer-side middle-market M&A asset acquisition playbook under Delaware law.",
+      "governing_law": "Delaware"
+    },
+    "summary": "Buyer-side ACC playbook for M&A Asset Purchase Agreements ensuring strict ring-fencing of excluded liabilities, fair working capital true-ups, strong indemnification protections, and clear closing conditions.",
+    "ai_notes": "Use strict M&A Buyer/Seller terminology (Purchased Assets, Excluded Liabilities, Escrow, Basket, Fundamental Reps, Materiality Scrape).",
+    "source_excerpt": "Asset Purchase Agreement baseline clauses covering purchased assets and excluded liabilities, purchase price adjustment and escrow, representations and warranties, indemnification caps and baskets, interim covenants, seller non-compete, and closing conditions.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "apa-excluded-liabilities",
+        "topic": "Purchased Assets vs. Excluded Liabilities Ring-Fence",
+        "preferred": "Define Assumed Liabilities narrowly and exhaustively (limited solely to post-Closing performance under specifically assigned contracts and scheduled trade payables), and explicitly classify all pre-Closing taxes, litigation, environmental, employee/benefit, indebtedness, and undisclosed liabilities as Excluded Liabilities retained by Seller.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Assume ordinary-course accrued vacation/PTO for transferring employees only if fully reflected as a dollar-for-dollar deduction in Closing Working Capital.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Broad assumption of 'all liabilities relating to the Business' or silent omissions that expose Buyer to pre-Closing successor liability.",
+        "risk": "red",
+        "sample_language": "Buyer assumes solely the Assumed Liabilities expressly enumerated in Section 2.3. All other liabilities and obligations of Seller of any kind, including all pre-Closing Taxes, Indebtedness, litigation, employee liabilities, and product liability claims arising from pre-Closing operations, are Excluded Liabilities retained exclusively by Seller.",
+        "escalate_when": "Seller attempts to shift pre-Closing tax, environmental, litigation, or unscheduled liabilities onto Buyer.",
+        "source_quote": "Buyer shall assume all known and unknown liabilities associated with the Business whether arising before or after Closing.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Ring-fencing pre-Closing liabilities is the primary structural advantage of an asset acquisition over a stock purchase."
+      },
+      {
+        "id": "apa-working-capital-escrow",
+        "topic": "Purchase Price Working Capital Adjustment & Escrow",
+        "preferred": "Include a post-Closing dollar-for-dollar Net Working Capital adjustment against an agreed Target Working Capital peg (with a dedicated adjustment escrow), plus an Indemnity Escrow of 10%–15% of Purchase Price held for 12–18 months to secure Seller's post-Closing obligations.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "If Buyer obtains Representation & Warranty Insurance (RWI), reduce the Indemnity Escrow to 0.5% of Enterprise Value (half the RWI retention) while retaining a dedicated Working Capital Escrow.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Paying 100% of the Purchase Price in cash at Closing with no working capital true-up and no escrow holdback.",
+        "risk": "yellow",
+        "sample_language": "The Purchase Price shall be adjusted dollar-for-dollar to the extent Closing Net Working Capital differs from Target Working Capital. At Closing, Buyer shall deposit ten percent (10%) of the Purchase Price into the Indemnity Escrow Account for eighteen (18) months to secure Seller's indemnification obligations.",
+        "escalate_when": "Seller refuses a working capital adjustment or demands zero indemnity escrow in an uninsured (non-RWI) deal.",
+        "source_quote": "The Purchase Price is final at Closing with no post-Closing working capital adjustment or escrow holdback.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Working capital pegs prevent Seller from draining cash or delaying payables prior to Closing, while escrow ensures collectible recovery."
+      },
+      {
+        "id": "apa-reps-materiality-scrape",
+        "topic": "Representations & Warranties (Knowledge & Materiality Scrape)",
+        "preferred": "Require comprehensive Seller representations (title to Purchased Assets, financial statements, sufficiency of assets, IP, taxes, compliance, material contracts), define Seller's Knowledge to include constructive inquiry of key officers, and include a double materiality scrape for indemnification purposes.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a single materiality scrape (applying to calculation of Losses once a breach is established) if Seller pushes back strongly on a double scrape.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Limiting Seller Knowledge to 'actual awareness without any duty of inquiry' or selling operating assets strictly 'AS-IS' without sufficiency-of-assets and title representations.",
+        "risk": "yellow",
+        "sample_language": "For purposes of determining both whether a breach of any representation or warranty has occurred and the amount of Losses resulting therefrom, all 'material' and 'Material Adverse Effect' qualifiers shall be disregarded. 'Seller's Knowledge' means the actual knowledge of named executives and the knowledge they would have obtained after reasonable inquiry.",
+        "escalate_when": "Seller removes the sufficiency-of-assets representation or refuses both single and double materiality scrapes.",
+        "source_quote": "Purchased Assets are conveyed AS-IS with no representations other than authority to sign.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Materiality scrapes prevent Seller from double-counting materiality qualifiers alongside the indemnification basket."
+      },
+      {
+        "id": "apa-indemnification-caps",
+        "topic": "Indemnification Deductible Basket, Cap & Fraud Carve-Out",
+        "preferred": "Structure general rep indemnification with a tipping basket (or deductible <=0.5%–0.75% of Purchase Price), general cap of 15%–20% of Purchase Price, survival of 18 months for general reps and 6 years / statute of limitations for Fundamental Reps and Taxes, and uncapped (or Purchase Price cap) recovery for Fundamental Reps, Excluded Liabilities, and Fraud.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a true deductible basket of 0.75% and a 10%–12% general cap in competitive auctions, provided Fundamental Reps, Excluded Liabilities, and Fraud remain uncapped (or capped at Purchase Price).",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Subjecting Excluded Liabilities, Fundamental Representations, or Fraud to the general indemnity basket or a low 10% cap.",
+        "risk": "red",
+        "sample_language": "Seller's indemnification for general representation breaches is subject to a 0.5% tipping basket and a 15% cap; provided, however, that neither the basket nor the cap shall apply to breaches of Fundamental Representations, Tax claims, Excluded Liabilities, or Fraud, for which Seller shall be liable up to the full Purchase Price (and uncapped for Fraud and Excluded Liabilities).",
+        "escalate_when": "Seller attempts to cap Excluded Liabilities or Fraud or shortens general survival below 12 months.",
+        "source_quote": "Seller's sole liability for all post-Closing claims, including Excluded Liabilities and Fraud, is capped at 5% of Purchase Price for 6 months.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Fundamental title defects, retained liabilities, and intentional fraud must never be shielded by general-rep caps."
+      },
+      {
+        "id": "apa-interim-covenants",
+        "topic": "Interim Operating Covenants Before Closing",
+        "preferred": "Require Seller between signing and Closing to operate the Business strictly in the ordinary course consistent with past practice, preserve key customer and employee relationships, and refrain from extraordinary capital expenditures, new debt, IP transfers, or material contract amendments without Buyer's written consent.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Seller to enter routine customer contracts below an agreed dollar threshold without consent while keeping consent rights on key personnel, IP, and pricing changes.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Allowing Seller to strip assets, grant unusual customer discounts, or alter executive compensation between signing and Closing.",
+        "risk": "green",
+        "sample_language": "Between the Execution Date and the Closing Date, Seller shall conduct the Business in the ordinary course consistent with past practice and shall not, without Buyer's prior written consent, encumber any Purchased Asset, amend or terminate any Material Contract, or alter compensation of Business employees.",
+        "escalate_when": "Seller refuses ordinary-course interim covenants in a deferred-closing transaction.",
+        "source_quote": "Seller may operate and dispose of Business assets freely prior to Closing.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Interim covenants ensure Buyer receives the exact business it valued at signing."
+      },
+      {
+        "id": "apa-non-compete-tsa",
+        "topic": "Seller Non-Compete & Transition Services",
+        "preferred": "Include a three (3) to five (5) year Seller and principal non-competition and non-solicitation covenant protecting the goodwill of the acquired Business (enforceable under sale-of-business statutory exceptions), paired with a Transition Services Agreement (TSA) covering IT, billing, and payroll continuity at cost.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a three (3) year non-compete scoped specifically to the acquired product line and geographic markets, with TSA priced at actual cost plus 5%.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Acquiring business goodwill without binding Seller and its controlling principals to a sale-of-business non-compete.",
+        "risk": "yellow",
+        "sample_language": "For five (5) years following the Closing Date, Seller and its Restricted Affiliates shall not directly or indirectly engage in any competing business within the Territory or solicit any transferred employee or customer of the Business. At Closing, the parties shall execute the Transition Services Agreement to support seamless operational handoff.",
+        "escalate_when": "Seller refuses a sale-of-business non-compete or declines transition services needed to separate carved-out operations.",
+        "source_quote": "Seller is free to re-enter the exact same business and solicit customers immediately after Closing.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Buyer is paying for business goodwill; a sale-of-business non-compete prevents Seller from immediately destroying that value."
+      },
+      {
+        "id": "apa-closing-conditions",
+        "topic": "Closing Conditions & Outside Drop-Dead Date",
+        "preferred": "Condition Buyer's obligation to close on accuracy of Seller's representations, absence of a Material Adverse Effect (MAE), receipt of required regulatory and key third-party contract consents, delivery of lien releases, and an explicit Outside Drop-Dead Date allowing termination without penalty if Closing does not occur.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Limit third-party consent closing conditions to a scheduled list of top-tier key customer and lease contracts while handling minor contracts post-Closing.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Waiving lien release deliverables or obligating Buyer to close despite a Material Adverse Effect or loss of key assigned contracts.",
+        "risk": "green",
+        "sample_language": "Buyer's obligation to close is conditioned upon (a) accuracy of Seller's representations at Closing, (b) no Material Adverse Effect having occurred since signing, (c) receipt of all Required Consents and payoff/lien-release letters, and (d) Closing occurring on or before the Outside Date.",
+        "escalate_when": "Seller refuses a Material Adverse Effect closing condition or demands Buyer close without clean UCC lien releases.",
+        "source_quote": "Buyer must close regardless of intervening business deterioration or unobtained customer consents.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Clear closing conditions protect Buyer from being forced to acquire impaired or encumbered assets."
+      }
+    ]
+  }
+}

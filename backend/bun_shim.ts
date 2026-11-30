@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import { Database, type SQLQueryBindings } from "bun:sqlite";
 import OpenAI from "openai";
 import * as hono from "hono";
 import { join, extname } from "node:path";
@@ -7,8 +7,9 @@ import { readFile as fsReadFile } from "node:fs/promises";
 const ROOT_DIR = join(import.meta.dir, "..");
 
 // Shim Deno.env for Val Town / Deno code running under Bun
-if (!(globalThis as any).Deno) {
-  (globalThis as any).Deno = {
+const g = globalThis as Record<string, unknown>;
+if (!g.Deno) {
+  g.Deno = {
     env: {
       get: (key: string) => process.env[key],
       set: (key: string, val: string) => {
@@ -18,25 +19,72 @@ if (!(globalThis as any).Deno) {
   };
 }
 
-// SQLite shim backed by bun:sqlite
-const dbPath = process.env.PLAYBOOK_DB_PATH || join(ROOT_DIR, "playbook.sqlite");
-const db = new Database(dbPath, { create: true });
+export interface SqliteExecuteResult {
+  rows: unknown[][];
+  columns: string[];
+  rowsAffected: number;
+  lastInsertRowid?: number | bigint;
+}
+
+export type SqliteQueryInput = string | { sql: string; args?: unknown[] };
+
+// Lazy SQLite connection backed by bun:sqlite (respects PLAYBOOK_DB_PATH changes)
+let db: Database | null = null;
+let currentDbPath: string | null = null;
+
+function getDb(): Database {
+  const targetPath = process.env.PLAYBOOK_DB_PATH || join(ROOT_DIR, "playbook.sqlite");
+  if (!db || currentDbPath !== targetPath) {
+    if (db) {
+      try {
+        db.close();
+      } catch {
+        // ignore close errors on stale handle
+      }
+    }
+    db = new Database(targetPath, { create: true });
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA busy_timeout = 5000;");
+    currentDbPath = targetPath;
+  }
+  return db;
+}
 
 const sqliteShim = {
-  async execute(sql: string, args: any[] = []) {
+  async execute(
+    sqlOrQuery: SqliteQueryInput,
+    maybeArgs: unknown[] = [],
+  ): Promise<SqliteExecuteResult> {
+    const sql = typeof sqlOrQuery === "string" ? sqlOrQuery : sqlOrQuery.sql;
+    const rawArgs =
+      typeof sqlOrQuery === "string" ? maybeArgs : (sqlOrQuery.args ?? []);
+    const bindings = rawArgs as SQLQueryBindings[];
+
     const trimmed = sql.trim().toUpperCase();
-    if (trimmed.startsWith("SELECT") || trimmed.startsWith("PRAGMA") || trimmed.startsWith("WITH")) {
-      const stmt = db.query(sql);
-      const rows = stmt.all(...args) as Record<string, any>[];
-      const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
+    const isRead =
+      trimmed.startsWith("SELECT") ||
+      trimmed.startsWith("PRAGMA") ||
+      trimmed.startsWith("WITH") ||
+      /\bRETURNING\b/.test(trimmed);
+
+    const activeDb = getDb();
+    if (isRead) {
+      const stmt = activeDb.query(sql);
+      const objects = stmt.all(...bindings) as Record<string, unknown>[];
+      const columns =
+        objects.length > 0
+          ? Object.keys(objects[0])
+          : Array.isArray(stmt.columnNames)
+            ? stmt.columnNames
+            : [];
       return {
-        rows: rows.map((r) => columns.map((c) => r[c])),
+        rows: objects.map((r) => columns.map((c) => r[c])),
         columns,
         rowsAffected: 0,
       };
     } else {
-      const stmt = db.query(sql);
-      const res = stmt.run(...args);
+      const stmt = activeDb.query(sql);
+      const res = stmt.run(...bindings);
       return {
         rows: [],
         columns: [],

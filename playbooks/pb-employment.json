@@ -1,0 +1,169 @@
+{
+  "id": "pb-employment",
+  "title": "Employment Agreement",
+  "description": "Executive or employee employment agreement between Employer and Employee covering at-will status, compensation and bonuses, IP assignment, confidentiality, restrictive covenants, and severance.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Employment Agreement Playbook",
+    "agreement_type": "employment agreement",
+    "party_vocabulary": "Employer / Employee",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Preserve at-will flexibility, airtight present IP assignment, enforceable restrictive covenants, and release-conditioned severance.",
+      "name": "Employment Agreement Playbook",
+      "audience": "legal",
+      "our_side": "employer",
+      "contract_type": "employment agreement",
+      "granularity": "default",
+      "notes": "Employer-side US employment agreement standards under Delaware law, mindful of state statutory carve-outs.",
+      "governing_law": "Delaware"
+    },
+    "summary": "Employer-side ACC playbook for executive and employee employment agreements balancing clean IP ownership, lawful restrictive covenants, and clear termination and severance mechanics.",
+    "ai_notes": "Always verify state-level statutory restrictions on non-competes (e.g., California) and ensure present-tense IP assignment wording ('hereby assigns').",
+    "source_excerpt": "Employment Agreement standard clauses covering at-will employment, compensation and bonus, IP assignment, confidentiality, non-solicitation, non-compete, and severance release.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "emp-at-will-cause",
+        "topic": "At-Will Employment & Cause Definition",
+        "preferred": "Confirm employment is strictly at-will (terminable by Employer or Employee at any time with or without Cause) and define 'Cause' objectively to include material breach, willful misconduct, fraud, felony conviction, or failure to follow lawful directives after notice.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For senior executives, provide a fifteen (15) day cure period for curable performance or policy breaches within the Cause definition.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Fixed-term employment guarantees that convert at-will employment into for-cause-only termination, or overly narrow Cause definitions limited strictly to criminal conviction.",
+        "risk": "green",
+        "sample_language": "Employee's employment with Employer is strictly at-will and may be terminated by either party at any time, with or without Cause or advance notice. 'Cause' includes material breach of this Agreement, fraud, willful misconduct, gross negligence, or conviction of a felony.",
+        "escalate_when": "Candidate demands a guaranteed multi-year employment term or removes material policy violations from the Cause definition.",
+        "source_quote": "Employer may terminate Employee solely upon a final unappealable felony conviction.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Preserving at-will status and a clear Cause standard avoids wrongful-termination exposure and unwarranted severance payouts."
+      },
+      {
+        "id": "emp-comp-bonus",
+        "topic": "Compensation, Bonus Discretion & Clawback",
+        "preferred": "State annual base salary clearly, specify that any annual bonus is discretionary and earned only if Employee remains actively employed on the payment date, and include a clawback for financial restatements or Cause misconduct.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For senior executives terminated without Cause in Q4, allow pro-rata target bonus conditioned on signing a general release.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Guaranteeing unearned multi-year bonuses unconditionally or omitting active-employment requirements on bonus payout dates.",
+        "risk": "yellow",
+        "sample_language": "Employee is eligible for an annual discretionary target bonus based on company and individual performance. To earn and receive any bonus, Employee must remain actively employed in good standing through the date bonuses are paid.",
+        "escalate_when": "Candidate insists on guaranteed non-discretionary annual bonuses or automatic pro-rata payout upon voluntary resignation.",
+        "source_quote": "Employee shall receive a guaranteed annual bonus regardless of employment status at year-end.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Clear bonus-earning conditions prevent wage-claim litigation upon mid-year departures."
+      },
+      {
+        "id": "emp-ip-assignment",
+        "topic": "IP Assignment & Work-Made-for-Hire",
+        "preferred": "Include a present-tense assignment ('hereby irrevocably assigns') of all inventions, works of authorship, and work-made-for-hire created within the scope of employment or using Employer resources, with a prior-inventions schedule and applicable statutory carve-outs (e.g., Cal. Lab. Code § 2870).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Employee to list specific unrelated open-source or personal projects on Exhibit A prior to start date, subject to legal review.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Future-tense 'agrees to assign' language without a present assignment, or omitting statutory employee-invention notices where required by state law.",
+        "risk": "red",
+        "sample_language": "Employee hereby irrevocably assigns to Employer all right, title, and interest worldwide in and to all Inventions conceived, developed, or reduced to practice during employment that relate to Employer's business or use Employer's resources, subject to applicable state statutory exclusions listed in Exhibit B.",
+        "escalate_when": "Employee refuses present-tense IP assignment or requests ownership of work created during business hours.",
+        "source_quote": "Employee agrees to assign inventions at a future date upon separate written agreement.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Present-tense assignment prevents chain-of-title defects during financings and M&A diligence."
+      },
+      {
+        "id": "emp-confidentiality",
+        "topic": "Confidentiality & Return of Company Property",
+        "preferred": "Bind Employee to protect Employer's proprietary information during and after employment, require immediate return of all devices and files upon separation, and include the mandatory DTSA whistleblower immunity notice and NLRA/government-agency carve-outs.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow Employee to retain personal contact lists and copies of Employee's own compensation and benefits records.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Omitting the federal Defend Trade Secrets Act (DTSA) immunity notice or drafting confidentiality clauses that unlawfully restrict reporting to the SEC, EEOC, or NLRB.",
+        "risk": "red",
+        "sample_language": "Employee shall hold Employer's Confidential Information in strict confidence and return all company property immediately upon separation. Pursuant to 18 U.S.C. § 1833(b), nothing herein prohibits confidential disclosure of a trade secret to a government official or attorney solely for reporting a suspected violation of law.",
+        "escalate_when": "Employee seeks to delete post-employment confidentiality or retain copies of customer lists or source code.",
+        "source_quote": "Employee may not disclose any workplace information to any third party or agency under any circumstances.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Including DTSA and agency carve-outs preserves Employer's right to recover exemplary damages and avoids regulatory invalidation."
+      },
+      {
+        "id": "emp-non-solicit",
+        "topic": "Non-Solicitation of Employees & Clients",
+        "preferred": "Include a twelve (12) month post-employment non-solicitation of Employer's employees and active customers with whom Employee had material contact, expressly scoped to jurisdictions where lawful.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Limit customer non-solicitation strictly to the protection of trade secrets or omit in California/prohibited jurisdictions while retaining confidentiality protections.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Unenforceable multi-year worldwide bans on hiring anyone who responds to a general job posting, or imposing unlawful covenants on California-based employees.",
+        "risk": "yellow",
+        "sample_language": "Where permitted by applicable law, for twelve (12) months following separation, Employee shall not directly or indirectly solicit any Employer employee to leave employment or solicit any customer with whom Employee had material contact during the final twelve (12) months of employment to divert business.",
+        "escalate_when": "Employee resides in a restricted jurisdiction (CA, MN, OK, ND) or refuses reasonable employee non-solicitation in an enforceable state.",
+        "source_quote": "Employee shall not solicit any past, present, or prospective customer worldwide for five (5) years.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Tailored 12-month non-solicitation provisions maximize judicial enforceability without triggering statutory penalties."
+      },
+      {
+        "id": "emp-non-compete",
+        "topic": "Post-Employment Non-Compete Enforceability",
+        "preferred": "Restrict post-employment non-compete covenants strictly to senior executives in jurisdictions where legally enforceable, narrowly tailored to six (6) to twelve (12) months, specific competing lines of business, and geographic territory, with garden-leave pay where statutorily required.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Omit the non-compete entirely for non-executive roles or employees working in states that ban or heavily restrict non-competes.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Blanket nationwide 2-year non-competes applied indiscriminately to junior employees or workers in California, Minnesota, or other prohibiting jurisdictions.",
+        "risk": "red",
+        "sample_language": "Only to the extent enforceable under the law of the state in which Employee primarily works, for six (6) months post-separation, Executive shall not perform substantially similar executive duties for a direct competitor within the Territory; this section does not apply to employees residing or working in California or any other jurisdiction prohibiting non-competition covenants.",
+        "escalate_when": "Business requests a non-compete for a non-executive employee or for any employee working in a state with statutory non-compete bans or salary thresholds.",
+        "source_quote": "Employee shall not work in any capacity for any business in the same industry anywhere in the world for two (2) years.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Overbroad or illegal non-competes expose Employer to statutory damages, fee-shifting, and reputational risk."
+      },
+      {
+        "id": "emp-severance-release",
+        "topic": "Severance Conditioned on General Release",
+        "preferred": "Condition any severance payment upon termination without Cause on Employee's execution and non-revocation of Employer's standard general release of claims within sixty (60) days, structured for IRC Section 409A compliance.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "For C-suite executives, include 'Good Reason' resignation triggers (material salary cut >10% or material title/authority diminution) with a thirty (30) day Employer cure period, still conditioned on a general release.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unconditional severance payouts without a signed general release, or single-trigger equity acceleration upon a change of control.",
+        "risk": "yellow",
+        "sample_language": "Any severance benefits payable upon termination without Cause are strictly conditioned upon Employee executing and not revoking a general release of claims in Employer's standard form within sixty (60) days following separation, in compliance with IRC Section 409A.",
+        "escalate_when": "Candidate demands unconditional severance without a release, single-trigger change-of-control acceleration, or >12 months severance.",
+        "source_quote": "Upon any termination of employment, Employer shall immediately pay twelve months' salary with no release required.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Conditioning severance on a valid release ensures Employer receives finality in exchange for post-termination payments."
+      }
+    ]
+  }
+}

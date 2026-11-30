@@ -1,0 +1,179 @@
+{
+  "id": "pb-mutual-nda",
+  "title": "Mutual Non-Disclosure Agreement",
+  "description": "Bilateral confidentiality agreement governing the exchange of proprietary business, technical, and financial information between two parties evaluating a commercial relationship.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Mutual Non-Disclosure Agreement Playbook",
+    "agreement_type": "mutual NDA",
+    "party_vocabulary": "Disclosing Party / Receiving Party",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Protect trade secrets and proprietary disclosures while avoiding unworkable marking burdens or residuals loopholes.",
+      "name": "Mutual Non-Disclosure Agreement Playbook",
+      "audience": "legal",
+      "our_side": "disclosing party",
+      "contract_type": "mutual NDA",
+      "granularity": "default",
+      "notes": "Standard corporate bilateral NDA positions under Delaware law.",
+      "governing_law": "Delaware"
+    },
+    "summary": "Balanced ACC-style playbook for bilateral non-disclosure agreements protecting Disclosing Party trade secrets while preserving workable operational compliance for Receiving Party.",
+    "ai_notes": "Focus heavily on residuals prohibitions, permitted purpose boundaries, and trade secret survival beyond the fixed confidentiality term.",
+    "source_excerpt": "Standard Mutual Non-Disclosure Agreement baseline clauses covering definition, term, permitted purpose, compelled disclosure, residuals, return or destruction, and injunctive relief.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "nda-def-ci",
+        "topic": "Definition of Confidential Information",
+        "preferred": "Include all non-public business, technical, and financial information disclosed in writing, electronically, or orally that is marked confidential or reasonably understood to be confidential given its nature and circumstances of disclosure.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Require oral disclosures to be summarized in writing within thirty (30) days, while preserving automatic protection for clearly sensitive technical and financial data.",
+            "risk": "yellow"
+          },
+          {
+            "rank": 2,
+            "text": "Require written marking on tangible disclosures and written confirmation of oral disclosures within fifteen (15) business days.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Restricting Confidential Information strictly to documents stamped 'CONFIDENTIAL' with zero protection for unmarked or oral disclosures.",
+        "risk": "green",
+        "sample_language": "Confidential Information means all non-public information disclosed by the Disclosing Party to the Receiving Party, whether orally, visually, or in writing, that is designated as confidential or that reasonably should be understood to be confidential given the nature of the information and the circumstances of disclosure.",
+        "escalate_when": "Counterparty refuses to cover unmarked financial models, source code, or oral discussions during diligence.",
+        "source_quote": "Confidential Information includes all non-public information disclosed orally or in writing.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Strict stamping requirements routinely cause accidental forfeiture of protection during fast-moving commercial discussions."
+      },
+      {
+        "id": "nda-term-survival",
+        "topic": "Term & Confidentiality Survival",
+        "preferred": "Establish a one (1) to two (2) year disclosure term with a three (3) year confidentiality survival period from disclosure, and perpetual protection for trade secrets for so long as they remain trade secrets under applicable law.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a five (5) year confidentiality survival period from disclosure with trade secret carve-out surviving under applicable law.",
+            "risk": "green"
+          },
+          {
+            "rank": 2,
+            "text": "Accept a two (2) year confidentiality survival period for routine commercial discussions if trade secrets remain protected under applicable law.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Capping all confidentiality obligations, including trade secrets, at one (1) year or less from the Effective Date.",
+        "risk": "green",
+        "sample_language": "The obligations of confidentiality under this Agreement shall survive for three (3) years from the date of disclosure; provided, however, that obligations with respect to trade secrets shall survive for so long as such information remains a trade secret under applicable law.",
+        "escalate_when": "Counterparty demands a hard one-year sunset on all obligations including trade secrets or insists on perpetual survival for routine non-trade-secret information.",
+        "source_quote": "Confidentiality obligations shall survive for five (5) years from disclosure, and trade secrets shall remain protected under applicable law.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "A 3-year general survival term with statutory trade secret protection aligns with market standards and prevents indefinite tracking burdens."
+      },
+      {
+        "id": "nda-permitted-purpose",
+        "topic": "Permitted Purpose & Restricted Use",
+        "preferred": "Limit Receiving Party's use of Confidential Information strictly to evaluating and negotiating the defined potential business relationship, with access restricted to Representatives having a need to know and bound by comparable confidentiality obligations.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit disclosure to Affiliates and professional advisors (legal, tax, financial) provided Receiving Party remains liable for any breach by its Representatives.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Broad use rights allowing Receiving Party to use Confidential Information for internal product development, benchmarking, or general business operations.",
+        "risk": "red",
+        "sample_language": "Receiving Party shall use Confidential Information solely to evaluate and negotiate a potential business relationship with Disclosing Party (the 'Permitted Purpose') and shall restrict disclosure to its Representatives with a strict need to know who are bound by written confidentiality obligations no less protective than this Agreement.",
+        "escalate_when": "Counterparty seeks to remove the Permitted Purpose restriction or disclaims liability for breaches by its Representatives.",
+        "source_quote": "Receiving Party may use Confidential Information solely for the Permitted Purpose.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Purpose limitation is the core substantive guardrail preventing a counterparty from exploiting disclosed know-how."
+      },
+      {
+        "id": "nda-compelled-disclosure",
+        "topic": "Compelled Legal Disclosure",
+        "preferred": "Permit legally compelled disclosure only to the extent strictly required by law or court order, conditioned on prompt prior written notice (where legally permitted) and reasonable cooperation with Disclosing Party's efforts to seek a protective order.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow disclosure to routine banking or securities regulators during general examinations without prior notice if the regulator is not specifically targeting Disclosing Party.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Allowing Receiving Party to disclose Confidential Information upon any government inquiry without prior notice or effort to limit the scope of disclosure.",
+        "risk": "yellow",
+        "sample_language": "If Receiving Party is legally compelled to disclose Confidential Information, it shall, to the extent legally permissible, provide prompt prior written notice to Disclosing Party to enable Disclosing Party to seek a protective order, and shall disclose only that portion legally required.",
+        "escalate_when": "Counterparty deletes the prior written notice obligation or refuses to narrow disclosure to the legally required portion.",
+        "source_quote": "Receiving Party shall provide prompt written notice prior to legally compelled disclosure.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Prompt notice preserves the Disclosing Party's opportunity to seek confidential treatment or a protective order before public filing."
+      },
+      {
+        "id": "nda-residuals",
+        "topic": "Residuals Clause Prohibition",
+        "preferred": "Reject any residuals clause permitting Receiving Party to use ideas, concepts, or know-how retained in unaided memory of personnel who accessed Confidential Information.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "If commercially required by a major counterparty, restrict residuals strictly to general industry skills retained in unaided memory without intentional memorization, expressly excluding trade secrets, source code, and patent/copyright licenses.",
+            "risk": "red"
+          }
+        ],
+        "avoid": "Unqualified residuals clauses that grant a free license to exploit any Confidential Information remembered by Receiving Party's engineers.",
+        "risk": "red",
+        "sample_language": "Nothing in this Agreement grants Receiving Party any right or license to use Confidential Information retained in the unaided memory of its personnel for any purpose other than the Permitted Purpose.",
+        "escalate_when": "Counterparty inserts or insists on retaining any residuals language.",
+        "source_quote": "Receiving Party may freely use any residuals retained in unaided memory.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Residuals clauses undermine confidentiality protection for proprietary algorithms, pricing structures, and business strategies."
+      },
+      {
+        "id": "nda-return-destruction",
+        "topic": "Return or Destruction of Materials",
+        "preferred": "Require return or certified destruction of Confidential Information within ten (10) business days of written request, with a narrow carve-out for routine automated archival backups and one legal compliance copy that remain subject to confidentiality.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Extend the return or destruction window to fifteen (15) or thirty (30) days with written confirmation from an officer.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Requiring immediate erasure of disaster-recovery backups (operationally impossible) or omitting any obligation to return or destroy copies upon termination.",
+        "risk": "green",
+        "sample_language": "Within ten (10) business days after written request, Receiving Party shall return or destroy all Confidential Information and certify destruction in writing, provided Receiving Party may retain electronic copies stored in routine archival backups and one archival copy for legal compliance, which shall remain subject to this Agreement.",
+        "escalate_when": "Counterparty demands absolute deletion of immutable backup tapes or refuses to certify destruction upon request.",
+        "source_quote": "Within ten (10) business days of written request, Receiving Party shall return or destroy all Confidential Information.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Explicitly carving out automated backups ensures legal compliance matches real IT infrastructure while preserving confidentiality."
+      },
+      {
+        "id": "nda-injunctive-relief",
+        "topic": "Equitable Relief & Governing Law",
+        "preferred": "Acknowledge that unauthorized disclosure may cause irreparable harm entitling Disclosing Party to seek injunctive or equitable relief without posting bond, with Delaware governing law and no artificial liability cap on confidentiality breaches.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept New York or California governing law and delete waiver of bond if counterparty insists on judicial discretion.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Capping monetary liability for willful breach of confidentiality or waiving the right to seek immediate injunctive relief.",
+        "risk": "yellow",
+        "sample_language": "Receiving Party acknowledges that any breach of this Agreement may cause irreparable harm for which monetary damages are inadequate, and Disclosing Party shall be entitled to seek injunctive or other equitable relief without the necessity of posting a bond. This Agreement is governed by the laws of the State of Delaware.",
+        "escalate_when": "Counterparty introduces a low dollar cap on liability for confidentiality breaches or demands mandatory arbitration that delays emergency injunctive relief.",
+        "source_quote": "Neither party caps liability for breach of confidentiality; governed by the laws of the State of Delaware.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Equitable relief is often the only effective remedy to stop ongoing disclosure of proprietary information."
+      }
+    ]
+  }
+}
