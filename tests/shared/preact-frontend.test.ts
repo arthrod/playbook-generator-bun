@@ -45,6 +45,8 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(js).not.toContain("esm.sh/react@");
       expect(js).not.toContain("react-dom");
       expect(js).not.toContain("jsxDEV_");
+      expect(js).not.toMatch(/\b(indigo|blue|violet|purple|sky|cyan)-[0-9]{2,3}\b/);
+      expect(js).not.toContain("bg-gradient-");
     }
   });
 
@@ -91,6 +93,8 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
 
       render(h(ProcessorScreen, { onBack: () => {} }), root);
       await new Promise((r) => setTimeout(r, 20));
+      expect(root.querySelector(".playbook-theme")).not.toBeNull();
+      expect(root.querySelector("header.app-header")).not.toBeNull();
       expect(root.textContent).toContain("Process & Redline Agreement");
       expect(root.textContent).toContain("Auto-Detect (13-Way Decision Model)");
       render(null, root);

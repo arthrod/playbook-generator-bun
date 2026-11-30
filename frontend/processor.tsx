@@ -1,6 +1,6 @@
 import { Fragment, h, type TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
+import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -11,6 +11,7 @@ import type {
 
 interface ProcessorScreenProps {
   onBack: () => void;
+  onOpenLibrary?: () => void;
 }
 
 const POLL_INTERVAL_MS = 1200;
@@ -31,30 +32,30 @@ function formatCategoryLabel(category: DocumentCategory): string {
 function categoryBadgeClass(category: DocumentCategory): string {
   switch (category) {
     case "matched_playbook":
-      return "bg-emerald-100 text-emerald-900 border-emerald-200";
+      return "pb-badge pb-badge-ok";
     case "other_agreement":
-      return "bg-sky-100 text-sky-900 border-sky-200";
+      return "pb-badge pb-badge-mark";
     case "other_legal_document":
-      return "bg-amber-100 text-amber-900 border-amber-200";
+      return "pb-badge pb-badge-warn";
     case "not_a_legal_document":
-      return "bg-rose-100 text-rose-900 border-rose-200";
+      return "pb-badge pb-badge-err";
   }
 }
 
-function statusBadgeClass(status: ReviewRecord["status"], outcome: ReviewOutcome | null): string {
+function statusBadgeClass(
+  status: ReviewRecord["status"],
+  outcome: ReviewOutcome | null,
+): string {
   if (status === "queued" || status === "running") {
-    return "bg-indigo-100 text-indigo-900 border-indigo-200";
+    return "pb-badge pb-badge-mark";
   }
-  if (status === "failed" || outcome === "failed") {
-    return "bg-rose-100 text-rose-900 border-rose-200";
-  }
-  if (outcome === "rejected_not_legal") {
-    return "bg-rose-100 text-rose-900 border-rose-200";
+  if (status === "failed" || outcome === "failed" || outcome === "rejected_not_legal") {
+    return "pb-badge pb-badge-err";
   }
   if (outcome === "skipped_non_agreement") {
-    return "bg-amber-100 text-amber-900 border-amber-200";
+    return "pb-badge pb-badge-warn";
   }
-  return "bg-emerald-100 text-emerald-900 border-emerald-200";
+  return "pb-badge pb-badge-ok";
 }
 
 function formatStatusLabel(review: ReviewRecord): string {
@@ -75,7 +76,7 @@ function formatStatusLabel(review: ReviewRecord): string {
   }
 }
 
-export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
+export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps) {
   const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
@@ -183,50 +184,75 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-              Playbook Processing Pipeline
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Process &amp; Redline Agreement
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Upload a DOCX or PDF. Auto-Detect routes across 10 agreement playbooks + universal rules and detects counterparty redlines/comments.
-            </p>
+    <div className="playbook-theme" data-testid="processor-screen">
+      <AppHeader
+        activeView="processor"
+        onOpenBuilder={onBack}
+        onOpenProcessor={() => {}}
+        onOpenLibrary={onOpenLibrary}
+      />
+
+      <main className="app-content-wide space-y-6">
+        <section className="app-hero">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex-1 min-w-[280px]">
+              <p className="app-eyebrow">
+                / Playbook processing pipeline <span>·</span> 13-way auto-detect <span>·</span> Deliverable redlines
+              </p>
+              <h1>
+                Process &amp; <mark>Redline Agreement</mark>.
+              </h1>
+              <p>
+                Upload a DOCX or PDF. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <GhostButton onClick={onBack}>← Back to Playbook Builder</GhostButton>
+            </div>
           </div>
-          <GhostButton onClick={onBack}>Back to Playbook Builder</GhostButton>
-        </div>
+        </section>
 
         <Card>
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label
                   htmlFor="processor-file"
-                  className="block text-sm font-medium text-slate-800 mb-1"
+                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
                   Agreement File (.docx or .pdf)
                 </label>
-                <input
-                  id="processor-file"
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".docx,.pdf"
-                  onChange={(e) => {
-                    const files = e.currentTarget.files;
-                    setSelectedFile(files && files.length > 0 ? files[0]! : null);
-                  }}
-                  className="block w-full text-sm text-slate-700 file:mr-3 file:rounded file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-slate-50"
-                />
+                <div className="pb-file-picker">
+                  <input
+                    id="processor-file"
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".docx,.pdf"
+                    onChange={(e) => {
+                      const files = e.currentTarget.files;
+                      setSelectedFile(files && files.length > 0 ? files[0]! : null);
+                    }}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="processor-file"
+                    className="demo-button !py-2 !px-3.5 shrink-0 cursor-pointer"
+                  >
+                    Choose File
+                  </label>
+                  <span
+                    className={`pb-file-name${selectedFile ? " has-file" : ""}`}
+                    title={selectedFile ? selectedFile.name : "No file chosen"}
+                  >
+                    {selectedFile ? selectedFile.name : "No file chosen"}
+                  </span>
+                </div>
               </div>
 
               <div>
                 <label
                   htmlFor="processor-playbook"
-                  className="block text-sm font-medium text-slate-800 mb-1"
+                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
                   Playbook Selection
                 </label>
@@ -234,7 +260,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                   id="processor-playbook"
                   value={selectedPlaybookId}
                   onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
-                  className="block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  className="block w-full min-h-[44px] px-3 py-2 text-sm text-[var(--ink)]"
                 >
                   <option value="">Auto-Detect (13-Way Decision Model)</option>
                   {playbooks.map((pb) => (
@@ -249,8 +275,8 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
 
             {errorMessage && <ErrorBox message={errorMessage} />}
 
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
+              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 {playbooks.length} playbooks loaded in catalog
               </span>
               <PrimaryButton type="submit" disabled={uploading || !selectedFile}>
@@ -260,27 +286,29 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
           </form>
         </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-slate-900">
+        <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] gap-6 items-start">
+          <Card className="!p-5">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-4 pb-rule-bottom">
+              <h2 className="!text-base !tracking-tight m-0">
                 Recent Reviews ({reviews.length})
               </h2>
               <button
                 type="button"
                 onClick={() => void fetchReviews()}
-                className="text-xs text-indigo-700 hover:underline"
+                className="pb-mono-label text-[11px] text-[var(--ink)] pb-inline-link bg-transparent border-0 p-0"
               >
                 Refresh
               </button>
             </div>
 
             {reviews.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No documents processed yet. Upload a DOCX or PDF above to begin.
-              </p>
+              <div className="border border-dashed border-[var(--faint)] bg-[var(--paper)] p-4">
+                <p className="text-sm text-[var(--muted)] m-0 leading-relaxed">
+                  No documents processed yet. Upload a DOCX or PDF above to begin automated classification and redlining.
+                </p>
+              </div>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5 m-0 p-0 list-none" aria-live="polite">
                 {reviews.map((rev) => {
                   const isSelected = rev.id === selectedReviewId;
                   return (
@@ -291,41 +319,39 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                           setSelectedReviewId(rev.id);
                           setShowPdfPreview(false);
                         }}
-                        className={`w-full text-left rounded border px-3 py-2 transition ${
-                          isSelected
-                            ? "border-indigo-500 bg-indigo-50"
-                            : "border-slate-200 bg-white hover:bg-slate-50"
-                        }`}
+                        aria-current={isSelected ? "true" : undefined}
+                        className={`pb-review-row${isSelected ? " is-selected" : ""}`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium text-slate-900 truncate">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-semibold text-[var(--ink)] truncate">
                             {rev.file_name}
                           </span>
                           <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusBadgeClass(
-                              rev.status,
-                              rev.outcome,
-                            )}`}
+                            className={`shrink-0 ${statusBadgeClass(rev.status, rev.outcome)}`}
                           >
                             {formatStatusLabel(rev)}
                           </span>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                          <span className="uppercase">{rev.kind}</span>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                          <span className="pb-mono-label text-[10px] text-[var(--ink)]">
+                            {rev.kind}
+                          </span>
                           <span>·</span>
-                          <span>
+                          <span className="truncate">
                             {rev.playbook_id
                               ? playbookTitleById.get(rev.playbook_id) ?? rev.playbook_id
                               : rev.selection_mode === "auto"
                               ? "Auto"
                               : "Unassigned"}
                           </span>
-                          {rev.prior_draft?.isCounterpartyResponse && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900 font-medium">
+                        </div>
+                        {rev.prior_draft?.isCounterpartyResponse && (
+                          <div className="mt-2">
+                            <span className="pb-badge pb-badge-warn">
                               Counterparty Turn
                             </span>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </button>
                     </li>
                   );
@@ -334,27 +360,30 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
             )}
           </Card>
 
-          <div className="lg:col-span-2">
+          <div>
             {!selectedReview ? (
               <Card>
-                <p className="text-sm text-slate-500">
-                  Select a review from the list to inspect its classification, counterparty assessment, summary, and redlined outputs.
+                <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-2">
+                  Review Inspector
+                </p>
+                <p className="text-sm text-[var(--body-ink)] m-0 leading-relaxed max-w-[60ch]">
+                  Select a review from the queue to inspect its 13-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
                 </p>
               </Card>
             ) : (
               <Card>
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
-                    <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-rule-bottom-ink pb-4">
+                    <div className="flex-1 min-w-[220px]">
+                      <h2 className="!text-xl m-0 text-[var(--ink)] break-words">
                         {selectedReview.file_name}
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="font-mono text-[11px] text-[var(--muted)] mt-1.5 m-0">
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(
+                      className={`shrink-0 ${statusBadgeClass(
                         selectedReview.status,
                         selectedReview.outcome,
                       )}`}
@@ -367,79 +396,82 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                     <ErrorBox message={selectedReview.error} />
                   )}
 
-                  {selectedReview.classification && (
-                    <div className="rounded border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                          Decision Model
-                        </span>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${categoryBadgeClass(
-                            selectedReview.classification.category,
-                          )}`}
-                        >
-                          {formatCategoryLabel(selectedReview.classification.category)}
-                        </span>
-                        <span className="text-xs text-slate-600">
-                          Type: <strong>{selectedReview.classification.detected_document_type}</strong>
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          ({Math.round(selectedReview.classification.confidence * 100)}% confidence)
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-700">
-                        {selectedReview.classification.rationale}
-                      </p>
-                    </div>
-                  )}
+                  {(selectedReview.classification || selectedReview.prior_draft) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {selectedReview.classification && (
+                        <div className="pb-meta-panel space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                              Decision Model
+                            </span>
+                            <span
+                              className={categoryBadgeClass(
+                                selectedReview.classification.category,
+                              )}
+                            >
+                              {formatCategoryLabel(selectedReview.classification.category)}
+                            </span>
+                          </div>
+                          <div className="text-sm text-[var(--ink)]">
+                            <strong>{selectedReview.classification.detected_document_type}</strong>{" "}
+                            <span className="font-mono text-[11px] text-[var(--muted)]">
+                              ({Math.round(selectedReview.classification.confidence * 100)}% confidence)
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
+                            {selectedReview.classification.rationale}
+                          </p>
+                        </div>
+                      )}
 
-                  {selectedReview.prior_draft && (
-                    <div
-                      className={`rounded border p-3 space-y-1 ${
-                        selectedReview.prior_draft.isCounterpartyResponse
-                          ? "border-amber-300 bg-amber-50"
-                          : "border-slate-200 bg-slate-50"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-                          Prior-Draft Assessment
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      {selectedReview.prior_draft && (
+                        <div
+                          className={
                             selectedReview.prior_draft.isCounterpartyResponse
-                              ? "bg-amber-200 text-amber-950"
-                              : "bg-slate-200 text-slate-800"
-                          }`}
+                              ? "pb-meta-panel-warn space-y-2"
+                              : "pb-meta-panel space-y-2"
+                          }
                         >
-                          {selectedReview.prior_draft.isCounterpartyResponse
-                            ? "Counterparty Response (Global Assessment)"
-                            : "Clean Initial Draft"}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-700">
-                        Tracked changes: {selectedReview.prior_draft.changeCount} (
-                        {selectedReview.prior_draft.insertionCount} ins /{" "}
-                        {selectedReview.prior_draft.deletionCount} del) · Comments:{" "}
-                        {selectedReview.prior_draft.commentCount}
-                        {selectedReview.prior_draft.authors.length > 0
-                          ? ` · Authors: ${selectedReview.prior_draft.authors.join(", ")}`
-                          : ""}
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        {selectedReview.prior_draft.assessmentNote}
-                      </p>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                              Prior-Draft Assessment
+                            </span>
+                            <span
+                              className={
+                                selectedReview.prior_draft.isCounterpartyResponse
+                                  ? "pb-badge pb-badge-warn"
+                                  : "pb-badge"
+                              }
+                            >
+                              {selectedReview.prior_draft.isCounterpartyResponse
+                                ? "Counterparty Response (Global Assessment)"
+                                : "Clean Initial Draft"}
+                            </span>
+                          </div>
+                          <p className="font-mono text-[11px] text-[var(--ink)] m-0">
+                            Tracked changes: {selectedReview.prior_draft.changeCount} (
+                            {selectedReview.prior_draft.insertionCount} ins /{" "}
+                            {selectedReview.prior_draft.deletionCount} del) · Comments:{" "}
+                            {selectedReview.prior_draft.commentCount}
+                            {selectedReview.prior_draft.authors.length > 0
+                              ? ` · Authors: ${selectedReview.prior_draft.authors.join(", ")}`
+                              : ""}
+                          </p>
+                          <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
+                            {selectedReview.prior_draft.assessmentNote}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {selectedReview.warnings.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-medium text-slate-600">Warnings:</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                        Warnings:
+                      </span>
                       {selectedReview.warnings.map((w) => (
-                        <span
-                          key={w}
-                          className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-900"
-                        >
+                        <span key={w} className="pb-badge pb-badge-warn">
                           {w}
                         </span>
                       ))}
@@ -447,27 +479,27 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                   )}
 
                   {selectedReview.general_comment && (
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-slate-900">
+                    <section className="space-y-2">
+                      <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                         Reviewer Summary Comment
                       </h3>
-                      <div className="rounded border border-slate-200 bg-white p-3 text-sm text-slate-800 whitespace-pre-wrap">
+                      <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed whitespace-pre-wrap">
                         {selectedReview.general_comment}
                       </div>
-                    </div>
+                    </section>
                   )}
 
                   {selectedReview.applied_ops && selectedReview.applied_ops.length > 0 && (
-                    <div className="space-y-2" data-testid="attorney-skim-sections">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-slate-900">
+                    <section className="space-y-3" data-testid="attorney-skim-sections">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-rule-bottom pb-2">
+                        <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
                         </h3>
-                        <span className="text-[11px] text-slate-500">
-                          Internal notes stay here; only external redline comments enter the DOCX
+                        <span className="font-mono text-[10px] text-[var(--muted)]">
+                          Internal notes stay here · External comments enter DOCX
                         </span>
                       </div>
-                      <ul className="space-y-2">
+                      <ul className="space-y-3 m-0 p-0 list-none">
                         {selectedReview.applied_ops.map((op, idx) => {
                           const sectionLabel =
                             op.sectionPath && op.sectionPath.length > 0
@@ -476,65 +508,77 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                           return (
                             <li
                               key={`${op.paragraphId}-${idx}`}
-                              className="rounded border border-slate-200 bg-white p-3 space-y-1.5"
+                              className="pb-skim-card space-y-2.5"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="pb-badge pb-badge-ink">
                                     {op.op}
                                   </span>
-                                  <span className="text-xs font-semibold text-slate-900">
+                                  <span className="text-sm font-semibold text-[var(--ink)]">
                                     {sectionLabel}
                                   </span>
-                                  <span className="font-mono text-[11px] text-slate-500">
+                                  <span className="font-mono text-[11px] text-[var(--muted)]">
                                     ({op.paragraphId})
                                   </span>
                                 </div>
                                 {op.ruleId && (
-                                  <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] text-indigo-800">
+                                  <span className="pb-badge">
                                     {op.ruleId}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="rounded bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-800">
+                              <div className="pb-diff-box">
                                 {op.op === "replace" && (
                                   <div>
-                                    <span className="line-through text-rose-700">{op.anchor}</span>
+                                    <span className="line-through text-[var(--status-err-fg)]">
+                                      {op.anchor}
+                                    </span>
                                     {" → "}
-                                    <span className="text-emerald-800 font-semibold">{op.newText}</span>
+                                    <span className="text-[var(--status-ok-fg)] font-semibold">
+                                      {op.newText}
+                                    </span>
                                   </div>
                                 )}
                                 {op.op === "insert" && (
                                   <div>
-                                    <span className="text-slate-600">After &ldquo;{op.anchor}&rdquo;: </span>
-                                    <span className="text-emerald-800 font-semibold">{op.newText}</span>
+                                    <span className="text-[var(--muted)]">
+                                      After &ldquo;{op.anchor}&rdquo;:{" "}
+                                    </span>
+                                    <span className="text-[var(--status-ok-fg)] font-semibold">
+                                      {op.newText}
+                                    </span>
                                   </div>
                                 )}
                                 {op.op === "delete" && (
-                                  <span className="line-through text-rose-700">{op.anchor}</span>
+                                  <span className="line-through text-[var(--status-err-fg)]">
+                                    {op.anchor}
+                                  </span>
                                 )}
                                 {op.op === "comment" && (
-                                  <span className="text-slate-700">On &ldquo;{op.anchor}&rdquo;</span>
+                                  <span className="text-[var(--ink)]">
+                                    On &ldquo;{op.anchor}&rdquo;
+                                  </span>
                                 )}
                               </div>
 
-                              <div className="rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-950">
-                                <span className="font-semibold uppercase tracking-wide text-[10px] text-amber-800 mr-1.5">
+                              <div className="pb-note-internal">
+                                <span className="pb-mono-label text-[10px] mr-2">
                                   Internal Attorney Note:
                                 </span>
                                 {op.internal_comment}
                               </div>
 
                               {op.comment_in_redline ? (
-                                <div className="rounded border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs text-emerald-950">
-                                  <span className="font-semibold uppercase tracking-wide text-[10px] text-emerald-800 mr-1.5">
+                                <div className="pb-note-external">
+                                  <span className="pb-mono-label text-[10px] mr-2">
                                     In Deliverable Redline DOCX:
                                   </span>
                                   {op.comment_in_redline}
                                 </div>
                               ) : (
-                                <div className="text-[11px] text-slate-500 italic">
+                                <div className="font-mono text-[11px] text-[var(--muted)]">
                                   Clean redline edit — no external margin comment added to deliverable DOCX.
                                 </div>
                               )}
@@ -542,35 +586,37 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                           );
                         })}
                       </ul>
-                    </div>
+                    </section>
                   )}
 
                   {selectedReview.skipped_ops.length > 0 && (
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-slate-900">
+                    <section className="space-y-2">
+                      <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                         Skipped Operations ({selectedReview.skipped_ops.length})
                       </h3>
-                      <ul className="space-y-1 text-xs text-slate-700">
+                      <ul className="space-y-1.5 m-0 p-0 list-none text-xs text-[var(--body-ink)]">
                         {selectedReview.skipped_ops.map((item, idx) => (
                           <li
                             key={`${item.op.paragraphId}-${idx}`}
-                            className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5"
+                            className="border border-[var(--faint)] bg-[var(--paper)] px-3 py-2"
                           >
-                            <span className="font-mono">{item.op.paragraphId}</span> (
-                            {item.op.op}): {item.reason}
+                            <span className="font-mono font-semibold text-[var(--ink)]">
+                              {item.op.paragraphId}
+                            </span>{" "}
+                            ({item.op.op}): {item.reason}
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </section>
                   )}
 
                   {selectedReview.status === "done" &&
                     selectedReview.outcome === "redlined" && (
-                      <div className="space-y-3 pt-2 border-t border-slate-200">
+                      <div className="space-y-4 pt-4 pb-rule-top-ink">
                         <div className="flex flex-wrap items-center gap-3">
                           <a
                             href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/docx`}
-                            className="inline-flex items-center rounded bg-indigo-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-800"
+                            className="demo-button demo-button-primary"
                           >
                             Download Redlined DOCX
                           </a>
@@ -578,7 +624,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                             href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center rounded border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                            className="demo-button"
                           >
                             Open PDF Preview
                           </a>
@@ -593,7 +639,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
                           <iframe
                             title={`PDF Preview for ${selectedReview.file_name}`}
                             src={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
-                            className="w-full h-[560px] rounded border border-slate-300 bg-white"
+                            className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
                           />
                         )}
                       </div>
@@ -603,7 +649,7 @@ export function ProcessorScreen({ onBack }: ProcessorScreenProps) {
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

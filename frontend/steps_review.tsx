@@ -201,9 +201,9 @@ function ReviewStep({
           </div>
         )}
         {session.intent_suggestion && session.intent_suggestion !== session.brief.intent && (
-          <div className="rounded border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 mb-3">
-            <strong>Intent suggestion:</strong>{" "}
-            {INTENT_LABEL[session.intent_suggestion] ?? session.intent_suggestion}
+          <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 text-sm text-[var(--ink)] mb-3">
+            <span className="pb-badge pb-badge-mark mr-2">Intent Suggestion</span>
+            <strong>{INTENT_LABEL[session.intent_suggestion] ?? session.intent_suggestion}</strong>
             {session.intent_suggestion_reason
               ? ` — ${session.intent_suggestion_reason}`
               : ""}
@@ -211,21 +211,21 @@ function ReviewStep({
         )}
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-700">
+          <span className="font-semibold text-[var(--ink)]">
             {selected} / {total} kept
           </span>
           {customizedCount > 0 && (
-            <span className="font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+            <span className="pb-badge pb-badge-mark">
               {customizedCount} customized by you
             </span>
           )}
-          <button type="button" className="underline text-slate-500" onClick={() => selectAll("selected")}>
+          <button type="button" className="underline text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => selectAll("selected")}>
             Keep all
           </button>
-          <button type="button" className="underline text-slate-500" onClick={() => selectAll("skipped")}>
+          <button type="button" className="underline text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => selectAll("skipped")}>
             Skip all
           </button>
-          <span className="text-slate-300">|</span>
+          <span className="text-[var(--faint)]">|</span>
           {(["all", "green", "yellow", "red", "customized"] as const).map((f) => (
             <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : f === "customized" ? "My edits" : f}
@@ -233,21 +233,21 @@ function ReviewStep({
           ))}
         </div>
         {!canReorder && (
-          <p className="mt-2 text-[11px] text-slate-400">
+          <p className="mt-2 text-[11px] text-[var(--muted)]">
             Reordering is available when the filter is set to “All”.
           </p>
         )}
       </Card>
 
       {linkingId && (
-        <div className="flex items-center justify-between gap-3 rounded border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
+        <div className="flex items-center justify-between gap-3 border border-[var(--ink)] bg-[var(--mark)] px-3 py-2 text-sm text-[var(--ink)]">
           <span>
             Linking <strong>{topicById[linkingId] ?? "this rule"}</strong> — click{" "}
             <em>Link to…</em> on a related card.
           </span>
           <button
             type="button"
-            className="underline shrink-0"
+            className="underline font-semibold shrink-0"
             onClick={() => setLinkingId(null)}
           >
             Done
@@ -445,9 +445,9 @@ function ElicitRuleCard({
       <Card
         className={
           skipped
-            ? "opacity-55 bg-slate-50 border-dashed"
+            ? "opacity-55 bg-[var(--paper)] border-dashed"
             : customized
-            ? "border-indigo-300 ring-1 ring-indigo-100"
+            ? "shadow-[4px_4px_0_var(--mark)]"
             : ""
         }
       >
@@ -466,7 +466,7 @@ function ElicitRuleCard({
                   ? "Drag to reorder priority"
                   : "Clear the filter to reorder"}
                 aria-label="Drag to reorder priority"
-                className={"select-none text-base leading-none text-slate-400 " +
+                className={"select-none text-base leading-none text-[var(--muted)] " +
                   (canReorder
                     ? "cursor-grab active:cursor-grabbing"
                     : "cursor-not-allowed opacity-40")}
@@ -474,49 +474,49 @@ function ElicitRuleCard({
                 ⠿
               </span>
               <span
-                className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                className="pb-badge"
                 title="Negotiation priority (drag to change)"
               >
                 #{priority}
               </span>
-              <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 pb-mono-label text-[11px] text-[var(--muted)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={!skipped}
                   onChange={onToggle}
                   aria-label={`Include ${rule.topic || "this rule"}`}
-                  className="h-4 w-4 accent-slate-900"
+                  className="h-4 w-4 accent-[var(--ink)]"
                 />
                 Include
               </label>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-slate-900 text-base">
+              <h3 className="font-semibold text-[var(--ink)] text-base">
                 {rule.topic || "Untitled topic"}
               </h3>
               <span
-                className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${riskColor(rule.risk)}`}
+                className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 border ${riskColor(rule.risk)}`}
               >
                 {rule.risk}
               </span>
               {customized && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
+                <span className="pb-badge pb-badge-mark">
                   Your edits
                 </span>
               )}
               {skipped && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-600">
+                <span className="pb-badge">
                   Skipped
                 </span>
               )}
             </div>
             {linkedTopics.length > 0 && (
-              <p className="text-xs text-indigo-700 mt-1">
-                🔗 Linked to: {linkedTopics.join(", ")}
+              <p className="text-xs text-[var(--ink)] mt-1">
+                Linked to: <strong>{linkedTopics.join(", ")}</strong>
               </p>
             )}
             {rule.rationale && (
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{rule.rationale}</p>
+              <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">{rule.rationale}</p>
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -524,7 +524,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 rounded border border-slate-300 text-slate-600 hover:border-indigo-400 hover:text-indigo-700"
+                className="pb-mono-label text-[10px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--mark)]"
               >
                 Link
               </button>
@@ -533,7 +533,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 rounded border border-indigo-500 bg-indigo-500 text-white"
+                className="pb-mono-label text-[10px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
               >
                 Linking… cancel
               </button>
@@ -542,10 +542,10 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onLinkWith}
-                className={"text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 rounded border " +
+                className={"pb-mono-label text-[10px] px-3 py-1.5 border " +
                   (linkedToSource
-                    ? "border-rose-300 text-rose-700 hover:bg-rose-50"
-                    : "border-indigo-400 text-indigo-700 hover:bg-indigo-50")}
+                    ? "border-[var(--status-err-border)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
+                    : "border-[var(--ink)] bg-[var(--mark)] text-[var(--ink)]")}
               >
                 {linkedToSource
                   ? `Unlink from "${linkSourceTopic.slice(0, 24)}"`
@@ -560,25 +560,25 @@ function ElicitRuleCard({
           {/* YOUR CHOICE strip — always visible so customization is obvious */}
           <div
             className={
-              "rounded-lg border px-3 py-2.5 mb-4 " +
+              "border px-3 py-2.5 mb-4 " +
               (customized || isCustomPreferred
-                ? "border-indigo-300 bg-indigo-50"
-                : "border-emerald-200 bg-emerald-50/60")
+                ? "border-[var(--ink)] bg-[var(--paper)]"
+                : "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)]")
             }
           >
-            <div className="text-[10px] font-semibold uppercase tracking-wider mb-1 text-slate-600">
+            <div className="pb-mono-label text-[10px] mb-1 text-[var(--muted)]">
               {customized || isCustomPreferred ? "Your preferred position" : "AI recommended (still yours until you change it)"}
             </div>
-            <div className="text-sm font-medium text-slate-900 whitespace-pre-wrap">
+            <div className="text-sm font-medium text-[var(--ink)] whitespace-pre-wrap">
               {selectedPreferred || (
-                <span className="text-slate-400 font-normal">Pick a chip below or write your own…</span>
+                <span className="text-[var(--muted)] font-normal">Pick a chip below or write your own…</span>
               )}
             </div>
           </div>
 
           {/* Elicitation: preferred alternatives as chips */}
           <div className="mb-4">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
+            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-2">
               Pick a preferred position
             </div>
             <div className="space-y-2">
@@ -590,17 +590,17 @@ function ElicitRuleCard({
                     type="button"
                     onClick={() => choosePreferred(c)}
                     className={
-                      "w-full text-left rounded-lg border px-3 py-2.5 text-sm transition " +
+                      "w-full text-left border px-3 py-2.5 text-sm transition " +
                       (active
-                        ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                        : "border-slate-200 bg-white hover:border-slate-400 text-slate-800")
+                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                        : "border-[var(--faint)] bg-[var(--surface)] hover:border-[var(--ink)] hover:bg-[var(--mark)] text-[var(--ink)]")
                     }
                   >
                     <div className="flex items-start gap-2">
                       <span
                         className={
-                          "mt-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded " +
-                          (active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")
+                          "mt-0.5 shrink-0 pb-mono-label text-[9px] px-1.5 py-0.5 " +
+                          (active ? "bg-[var(--mark)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--muted)] border border-[var(--faint)]")
                         }
                       >
                         {i === 0 ? "AI #1" : `Alt ${i}`}
@@ -616,7 +616,7 @@ function ElicitRuleCard({
               {!customOpen ? (
                 <button
                   type="button"
-                  className="text-xs text-indigo-700 hover:text-indigo-900 underline font-medium"
+                  className="pb-inline-link bg-transparent border-0 p-0 text-xs"
                   onClick={() => {
                     setCustomOpen(true);
                     setCustomText(isCustomPreferred ? selectedPreferred : "");
@@ -627,7 +627,7 @@ function ElicitRuleCard({
               ) : (
                 <div className="mt-2 space-y-2">
                   <textarea
-                    className="w-full border-2 border-dashed border-indigo-300 focus:border-indigo-500 rounded px-3 py-2 text-sm min-h-[72px] bg-indigo-50/30"
+                    className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm min-h-[72px] bg-[var(--paper)]"
                     placeholder="Your preferred negotiating position…"
                     value={customText}
                     onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setCustomText(e.currentTarget.value)}
@@ -866,14 +866,14 @@ function ConfirmStep({
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-slate-900">{r.topic}</span>
+                      <span className="font-medium text-[var(--ink)]">{r.topic}</span>
                       {wasEdited && (
-                        <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                        <span className="pb-badge pb-badge-mark">
                           Your edit
                         </span>
                       )}
                     </div>
-                    <div className="text-slate-700 text-xs mt-0.5 whitespace-pre-wrap">
+                    <div className="text-[var(--body-ink)] text-xs mt-0.5 whitespace-pre-wrap">
                       {r.preferred}
                     </div>
                   </div>
@@ -885,7 +885,8 @@ function ConfirmStep({
       </div>
 
       {session.family_id && (
-        <div className="mb-3 rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+        <div className="mb-3 border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-xs text-[var(--ink)]">
+          <span className="pb-badge pb-badge-mark mr-2">Lineage</span>
           Saving will create <strong>version {(session.saved_version ?? 0) + 1}</strong>{" "}
           of this playbook lineage.
         </div>

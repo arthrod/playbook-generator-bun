@@ -209,6 +209,16 @@ function App() {
         playbookName={counterRecord.name}
         partyVocabulary={counterRecord.party_vocabulary}
         onClose={() => setCounterRecord(null)}
+        onOpenBuilder={() => {
+          setCounterRecord(null);
+          setLibraryOpen(false);
+          setProcessorOpen(false);
+        }}
+        onOpenProcessor={() => {
+          setCounterRecord(null);
+          setLibraryOpen(false);
+          setProcessorOpen(true);
+        }}
       />
     );
   }
@@ -219,6 +229,10 @@ function App() {
         token={libraryToken}
         onTokenChange={setLibraryToken}
         onClose={() => setLibraryOpen(false)}
+        onOpenProcessor={() => {
+          setLibraryOpen(false);
+          setProcessorOpen(true);
+        }}
         onDuplicate={onDuplicate}
         onReviewCounter={(record) => setCounterRecord(record)}
       />
@@ -226,22 +240,38 @@ function App() {
   }
 
   if (processorOpen) {
-    return <ProcessorScreen onBack={() => setProcessorOpen(false)} />;
+    return (
+      <ProcessorScreen
+        onBack={() => setProcessorOpen(false)}
+        onOpenLibrary={() => {
+          setProcessorOpen(false);
+          setLibraryOpen(true);
+        }}
+      />
+    );
   }
 
   return (
-    <Shell stage={stage} onReset={onReset}>
+    <Shell
+      stage={stage}
+      onReset={onReset}
+      onOpenProcessor={() => setProcessorOpen(true)}
+      onOpenLibrary={() => setLibraryOpen(true)}
+    >
       <div className="mb-4 flex items-center justify-end gap-2">
         <GhostButton onClick={() => setProcessorOpen(true)}>
           Process &amp; Redline Agreement →
         </GhostButton>
       </div>
       {resumed && stage !== "intent" && stage !== "saved" && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
-          <span>Welcome back — we restored your draft from last time. Use “Start over” to discard it.</span>
+        <div className="mb-4 flex items-center justify-between gap-3 border border-[var(--ink)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink)]">
+          <span>
+            <span className="pb-badge pb-badge-mark mr-2">Restored</span>
+            Welcome back — we restored your draft from last time. Use “Start over” to discard it.
+          </span>
           <button
             type="button"
-            className="underline shrink-0"
+            className="pb-inline-link shrink-0 bg-transparent border-0 p-0 text-xs"
             onClick={() => setResumed(false)}
           >
             Dismiss

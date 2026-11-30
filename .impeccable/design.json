@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T09:58:00Z",
+  "title": "Design System: Playbook from Agreement",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Archival Paper",
+        "canonical": "#fafaf8",
+        "tonalRamp": ["#242422", "#3d3d3a", "#575753", "#73736e", "#94948f", "#b8b8b3", "#dcdcd7", "#fafaf8"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Brief Ink",
+        "canonical": "#0a0a0a",
+        "tonalRamp": ["#0a0a0a", "#1f1f1f", "#383838", "#525252", "#6b6b6b", "#8f8f8f", "#c2c2c2", "#ebebeb"]
+      },
+      "mark": {
+        "role": "primary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": ["#4d3f00", "#7a6400", "#a88a00", "#d4af00", "#ffd400", "#ffe047", "#ffec8a", "#fff7cc"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page hero H1 headlines with yellow highlighter mark." },
+      "headline": { "displayName": "Headline", "purpose": "Card and section headings." },
+      "title": { "displayName": "Title", "purpose": "Document names, panel titles, and clause headers." },
+      "body": { "displayName": "Body", "purpose": "Summaries, clause text, rationales, and attorney notes." },
+      "label": { "displayName": "Label / Mono", "purpose": "Uppercase controls, eyebrows, navigation, rule IDs, and status badges." }
+    },
+    "shadows": [
+      {
+        "name": "focus-mark-offset",
+        "value": "4px 4px 0 #ffd400",
+        "purpose": "Hard editorial offset shadow for focused inputs and active list selections."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-crisp",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "150ms button hover lift and state transitions; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "900px" },
+      { "name": "lg", "value": "1180px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button in ink fill with highlighter yellow hover.",
+      "html": "<button class=\"ds-btn-primary\">SUBMIT FOR PROCESSING</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--ink, #0a0a0a); border-radius: 0; padding: 13px 20px; font-family: var(--mono-font, 'Roboto Mono', monospace); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: var(--ink, #0a0a0a); color: var(--paper, #fafaf8); cursor: pointer; transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: var(--mark, #ffd400); color: var(--ink, #0a0a0a); transform: translateY(-2px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, #0a0a0a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action button with crisp 1px ink border on white surface.",
+      "html": "<button class=\"ds-btn-ghost\">OPEN PDF PREVIEW</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--ink, #0a0a0a); border-radius: 0; padding: 13px 20px; font-family: var(--mono-font, 'Roboto Mono', monospace); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: var(--surface, #ffffff); color: var(--ink, #0a0a0a); cursor: pointer; transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-ghost:hover { background: var(--mark, #ffd400); color: var(--ink, #0a0a0a); transform: translateY(-2px); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ink, #0a0a0a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Editorial Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat square container with 1px ink border and zero drop shadow.",
+      "html": "<div class=\"ds-card\"><h2>Process &amp; Redline Agreement</h2><p>Upload a DOCX or PDF for playbook review.</p></div>",
+      "css": ".ds-card { background: var(--surface, #ffffff); border: 1px solid var(--ink, #0a0a0a); border-radius: 0; padding: 24px; color: var(--ink, #0a0a0a); font-family: var(--body-font, 'Libre Franklin', sans-serif); } .ds-card h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; } .ds-card p { margin: 0; font-size: 14px; color: var(--muted, #6b6b6b); }"
+    },
+    {
+      "name": "Text Input & Select",
+      "kind": "input",
+      "description": "Square ink-bordered input with hard yellow offset focus shadow.",
+      "html": "<input class=\"ds-input\" type=\"text\" value=\"Auto-Detect (13-Way Decision Model)\" />",
+      "css": ".ds-input { width: 100%; background: var(--surface, #ffffff); color: var(--ink, #0a0a0a); border: 1px solid var(--ink, #0a0a0a); border-radius: 0; padding: 10px 12px; font-family: var(--body-font, 'Libre Franklin', sans-serif); font-size: 14px; } .ds-input:focus { outline: 0; box-shadow: 4px 4px 0 var(--mark, #ffd400); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "Square monospace status indicator for review outcomes and categories.",
+      "html": "<span class=\"ds-badge-ok\">REDLINED</span>",
+      "css": ".ds-badge-ok { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid #065f46; background: #ecfdf5; color: #065f46; font-family: var(--mono-font, 'Roboto Mono', monospace); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Highlighted Legal Brief",
+    "overview": "Playbook from Agreement adapts the Arthur Souza Rodrigues Contracts Playbook design archive into a unified editorial workbench across every surface: intake builder, document processing & redline dashboard, playbook library, and counterparty review. Every screen reads like a typeset legal memorandum—warm-neutral archival paper (#FAFAF8), crisp black ink (#0A0A0A), square 1px borders, monospace structural metadata, and a single surgical highlighter yellow (#FFD400) reserved for active focus, headlines, and deliberate emphasis.",
+    "keyCharacteristics": [
+      "Square geometry (0px radius) across every card, input, button, badge, and container.",
+      "Strictly flat resting elevation with 1px solid #0A0A0A primary boundaries and #E8E8E5 internal dividers.",
+      "Editorial typography pairing Libre Franklin for prose and headings with uppercase Roboto Mono for controls, eyebrows, and legal metadata.",
+      "Unified top navigation header (.app-header) across all workspaces.",
+      "Single-accent restraint: Highlighter Yellow (#FFD400) carries focus, hover, and active cues while semantic emerald/amber/rose remain strictly bound to legal review outcomes and diff states."
+    ],
+    "rules": [
+      {
+        "name": "The Zero-Blue Rule",
+        "body": "Blue, indigo, violet, purple, sky, and cyan hues—and all blue/indigo gradients—are strictly prohibited across every dashboard, button, badge, border, and link. Interactive affordances use Ink (#0A0A0A) and Highlighter Yellow (#FFD400).",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-Contrast Rule",
+        "body": "Never use pale gray text (#94A3B8 / text-slate-400) on white or paper surfaces. Secondary labels must use Editorial Muted (#6B6B6B) or darker so every label clears WCAG AA (>= 4.5:1).",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-Control Rule",
+        "body": "All buttons, step indicators, section eyebrows, and status tags render in uppercase Roboto Mono (10px-12px, 0.05em-0.06em tracking) so controls are immediately distinguishable from contract prose.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Zero diffuse drop shadows (shadow-sm, shadow-md, shadow-lg) on cards, buttons, or panels. If an element needs emphasis at rest, use a 1px #0A0A0A border; if it is focused or selected, use the hard 4px 4px 0 #FFD400 offset or inverted ink fill.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do wrap every workspace view (Playbook Builder, Process & Redline Dashboard, My Playbooks Library, Counterparty Review) in .playbook-theme with the shared .app-header.",
+      "Do use CSS custom properties (var(--paper), var(--ink), var(--surface), var(--muted), var(--faint), var(--mark)) and shared primitives across every screen.",
+      "Do enforce 0px border radius and 1px solid var(--ink) borders on all cards, buttons, inputs, and badges.",
+      "Do preserve prefers-reduced-motion: reduce on all hover lifts and transitions.",
+      "Do verify >= 4.5:1 contrast on all body text, metadata labels, and status badges."
+    ],
+    "donts": [
+      "Don't use blue, indigo, violet, purple, sky, or cyan colors or any blue/indigo gradients anywhere in the UI.",
+      "Don't use generic SaaS rounded cards (rounded-lg, rounded-xl, rounded-full) or soft drop shadows (shadow-sm, shadow-md).",
+      "Don't use colored side-stripe borders (border-l-4, border-left > 1px) on cards or callouts.",
+      "Don't ship detached dashboards that omit .app-header or invent a separate slate/indigo color system.",
+      "Don't use pale gray text (text-slate-400) that fails WCAG AA contrast on paper or white backgrounds."
+    ]
+  }
+}

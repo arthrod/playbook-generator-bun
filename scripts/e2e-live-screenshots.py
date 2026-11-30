@@ -225,11 +225,20 @@ def main() -> int:
             )
             print("[e2e] Saved 06-not-legal-rejected.png")
 
+            # 7. Switch to My Playbooks via shared editorial AppHeader
+            page.click("header.app-header button:has-text('My Playbooks')")
+            page.wait_for_selector("[data-testid='library-screen']", timeout=10000)
+            page.wait_for_timeout(500)
+            page.screenshot(
+                path=str(OUT_DIR / "07-library-view.png"), full_page=True
+            )
+            print("[e2e] Saved 07-library-view.png")
+
             browser.close()
 
         assert len(page_errors) == 0, f"Browser page errors: {page_errors}"
         assert len(console_errors) == 0, f"Browser console errors: {console_errors}"
-        print("[e2e] SUCCESS: All 6 screenshots captured with 0 page/console errors!")
+        print("[e2e] SUCCESS: All 7 screenshots captured with 0 page/console errors!")
         return 0
     finally:
         server.terminate()

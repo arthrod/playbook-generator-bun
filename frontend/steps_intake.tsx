@@ -196,22 +196,22 @@ function ElicitStep({
       <p className="text-sm text-slate-600 mb-4">{elicitation.intro}</p>
 
       <div className="flex flex-wrap gap-2 mb-5">
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-300 bg-white">
+        <span className="pb-badge">
           Detected: {elicitation.detected_agreement_type}
         </span>
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-600">
+        <span className="pb-badge">
           Parties: {elicitation.detected_parties}
         </span>
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-900">
+        <span className="pb-badge pb-badge-mark">
           Intent: {INTENT_LABEL[session.brief.intent] ?? session.brief.intent}
         </span>
       </div>
 
       {elicitation.intent_suggestion &&
         elicitation.intent_suggestion !== session.brief.intent && (
-        <div className="rounded border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 mb-4">
-          <strong>AI thinks intent should be:</strong>{" "}
-          {INTENT_LABEL[elicitation.intent_suggestion] ?? elicitation.intent_suggestion}
+        <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 text-sm text-[var(--ink)] mb-4">
+          <span className="pb-badge pb-badge-mark mr-2">Suggested Intent</span>
+          <strong>{INTENT_LABEL[elicitation.intent_suggestion] ?? elicitation.intent_suggestion}</strong>
           {elicitation.intent_suggestion_reason
             ? ` — ${elicitation.intent_suggestion_reason}`
             : ""}
@@ -227,25 +227,25 @@ function ElicitStep({
           const customVal = custom[f.id] ?? "";
           const display = customVal.trim() || picked;
           return (
-            <div key={f.id} className="border border-slate-200 rounded-lg p-4">
+            <div key={f.id} className="border border-[var(--ink)] p-4">
               <label className="block font-medium text-sm mb-0.5">
                 {f.label}
-                {f.required && <span className="text-rose-600"> *</span>}
+                {f.required && <span className="text-rose-700"> *</span>}
               </label>
               {f.help && (
-                <p className="text-xs text-slate-500 mb-2">{f.help}</p>
+                <p className="text-xs text-[var(--muted)] mb-2">{f.help}</p>
               )}
 
               {/* Your current answer */}
               <div
                 className={
-                  "mb-3 rounded border px-3 py-2 text-sm " +
+                  "mb-3 border px-3 py-2 text-sm " +
                   (display
-                    ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-                    : "border-slate-100 bg-slate-50 text-slate-400")
+                    ? "border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]"
+                    : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
                 }
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
+                <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
                   Your answer
                 </div>
                 {display || "Pick a suggestion or write your own…"}
@@ -267,7 +267,7 @@ function ElicitStep({
 
               {f.input_type === "textarea" ? (
                 <textarea
-                  className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm min-h-[72px] bg-slate-50"
+                  className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm min-h-[72px] bg-[var(--paper)]"
                   placeholder={
                     f.id === "our_side"
                       ? "Or type a custom role (e.g. guarantor, franchisee, target board…)"
@@ -291,7 +291,7 @@ function ElicitStep({
                 />
               ) : (
                 <input
-                  className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm bg-slate-50"
+                  className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm bg-[var(--paper)]"
                   placeholder={
                     f.id === "our_side"
                       ? "Or type a custom role (e.g. guarantor, mezz lender, JV partner…)"
@@ -318,21 +318,21 @@ function ElicitStep({
           );
         })}
 
-        <div className="border border-slate-200 rounded-lg p-4" data-testid="governing-law">
+        <div className="border border-[var(--ink)] p-4" data-testid="governing-law">
           <label className="block font-medium text-sm mb-0.5">Governing law (optional)</label>
-          <p className="text-xs text-slate-500 mb-2">
+          <p className="text-xs text-[var(--muted)] mb-2">
             Which law governs the deal? Steers jurisdiction-specific norms
             (non-compete, liability caps, penalty enforceability). Leave blank if unsure.
           </p>
           <div
             className={
-              "mb-3 rounded border px-3 py-2 text-sm " +
+              "mb-3 border px-3 py-2 text-sm " +
               ((govLawCustom.trim() || govLaw)
-                ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-                : "border-slate-100 bg-slate-50 text-slate-400")
+                ? "border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]"
+                : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
             }
           >
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
+            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
               Your answer
             </div>
             {govLawCustom.trim() || govLaw || "No jurisdiction selected"}
@@ -353,7 +353,7 @@ function ElicitStep({
           </div>
           <input
             data-testid="governing-law-custom"
-            className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm bg-slate-50"
+            className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm bg-[var(--paper)]"
             placeholder="Or type a jurisdiction (e.g. Singapore, Ontario, Germany)"
             value={govLawCustom}
             onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
@@ -575,24 +575,24 @@ function DocumentStep({
             browse
           </button>
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[var(--muted)]">
           .docx and PDF are read <strong>in your browser</strong> — nothing is
           uploaded. Scanned/image PDFs can't be read; paste those instead.
         </p>
         {extracting && (
           <p
             data-testid="extracting-indicator"
-            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-slate-700"
+            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--ink)]"
           >
-            <span className="h-3 w-3 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
+            <span className="h-3 w-3 border-2 border-[var(--faint)] border-t-[var(--ink)] animate-spin" />
             Extracting text from {filename ?? "your file"}…
           </p>
         )}
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-[var(--muted)]">
           No document handy?{" "}
           <button
             type="button"
-            className="underline font-medium text-indigo-700 hover:text-indigo-900"
+            className="pb-inline-link bg-transparent border-0 p-0 text-xs"
             onClick={() => {
               setText(SAMPLE_DOC);
               setFilename(null);

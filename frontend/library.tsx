@@ -5,7 +5,7 @@ import { relativeDate, summarizeDiff, versionLabel } from "../shared/library.ts"
 import { fetchDemoPlaybook, fetchFamilyVersions, fetchPlaybook, fetchPlaybooks, riskColor } from "./session.ts";
 import { downloadDocx, downloadMarkdown, toMarkdown } from "./exporters.ts";
 import { copyText } from "./clipboard.ts";
-import { Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
+import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
   FamilyVersionEntry,
   PlaybookRecord,
@@ -27,12 +27,14 @@ function LibraryScreen({
   token,
   onTokenChange,
   onClose,
+  onOpenProcessor,
   onDuplicate,
   onReviewCounter,
 }: {
   token: string;
   onTokenChange: (token: string) => void;
   onClose: () => void;
+  onOpenProcessor?: () => void;
   onDuplicate: (record: PlaybookRecord, familyId: string, version: number) => void;
   onReviewCounter: (record: PlaybookRecord) => void;
 }) {
@@ -49,32 +51,38 @@ function LibraryScreen({
   }, []);
 
   return (
-    <div className="playbook-theme max-w-3xl mx-auto px-4 py-8" data-testid="library-screen">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
-            Contracts playbook
+    <div className="playbook-theme" data-testid="library-screen">
+      <AppHeader
+        activeView="library"
+        onOpenBuilder={onClose}
+        onOpenProcessor={onOpenProcessor}
+        onOpenLibrary={() => {}}
+      />
+      <main className="app-content">
+        <section className="app-hero">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex-1 min-w-[280px]">
+              <p className="app-eyebrow">
+                / Contracts playbook <span>·</span> Saved positions &amp; lineage
+              </p>
+              <h1>
+                My <mark>playbooks</mark>.
+              </h1>
+              <p>
+                {mode === "demo"
+                  ? "A sample playbook stored in this val’s SQLite database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
+                  : "Every playbook you have saved, latest version first. Open one to read it, export it, duplicate it into a new draft, or browse its history."}
+              </p>
+            </div>
+            <div className="shrink-0">
+              <GhostButton onClick={onClose}>
+                <span data-testid="library-close">← Back to Builder</span>
+              </GhostButton>
+            </div>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            My playbooks
-          </h1>
-          <p className="text-slate-600 mt-2 text-sm leading-relaxed max-w-xl">
-            {mode === "demo"
-              ? "A sample playbook stored in this val’s SQLite database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
-              : "Every playbook you have saved, latest version first. Open one to read it, export it, duplicate it into a new draft, or browse its history."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          data-testid="library-close"
-          className="text-xs text-slate-500 hover:text-slate-900 underline shrink-0 mt-1"
-        >
-          Close
-        </button>
-      </header>
+        </section>
 
-      {mode === "loading" && <p role="status">Checking library availability…</p>}
+      {mode === "loading" && <p role="status" className="pb-mono-label text-[11px] text-[var(--muted)]">Checking library availability…</p>}
       {mode === "error" && <ErrorBox message="Could not check library availability. Close and reopen the library to retry." />}
       {mode === "demo" && (
         <DemoLibrary onDuplicate={onDuplicate} onReviewCounter={onReviewCounter} />
@@ -112,6 +120,7 @@ function LibraryScreen({
           onOpenVersion={(id) => setView({ kind: "detail", id })}
         />
       )}
+      </main>
     </div>
   );
 }
