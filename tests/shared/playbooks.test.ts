@@ -46,6 +46,18 @@ describe("playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)", () =>
     }
   });
 
+  it("limits the loan assignment consent exception to a continuing default", () => {
+    const loan = getCatalogPlaybookById("pb-loan-credit");
+    const assignment = loan?.record.rules.find((rule) => rule.id === "loan-assignment-dqs");
+
+    expect(assignment?.sample_language).toMatch(
+      /while no payment or bankruptcy event of default is continuing, lender shall not assign .* without borrower's prior written consent/i,
+    );
+    expect(assignment?.sample_language).toContain(
+      "Under no circumstances may Lender assign or sell a participation to any Disqualified Institution.",
+    );
+  });
+
   it("passes assertPlaybookRecord for all 11 playbooks with 6-8 substantive rules and zero SaaS leakage on non-SaaS agreements", () => {
     const all = getCatalogPlaybooks();
     for (const pb of all) {

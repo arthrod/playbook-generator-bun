@@ -157,7 +157,7 @@
         ],
         "avoid": "Unrestricted Lender assignment rights allowing competitors or hostile vulture funds to buy the debt and access Borrower's confidential financials.",
         "risk": "yellow",
-        "sample_language": "Prior to the occurrence of a payment or bankruptcy Event of Default, Lender shall not assign its Commitments or Loans without Borrower's prior written consent (not unreasonably withheld). Under no circumstances may Lender assign or sell a participation to any Disqualified Institution.",
+        "sample_language": "While no payment or bankruptcy Event of Default is continuing, Lender shall not assign its Commitments or Loans without Borrower's prior written consent (not unreasonably withheld). Under no circumstances may Lender assign or sell a participation to any Disqualified Institution.",
         "escalate_when": "Lender refuses a Disqualified Institution blacklist or insists on unrestricted assignment rights to non-bank funds.",
         "source_quote": "Lender may freely assign or participate all or any portion of the Loan to any entity at any time without notice to Borrower.",
         "raise_mode": "either",
