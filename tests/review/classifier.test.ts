@@ -103,22 +103,20 @@ describe("13-way Document Classification Model (src/review/classifier.ts)", () =
     expect(nonMatchedWithId.matched_playbook_id).toBeNull();
     expect(nonMatchedWithId.confidence).toBe(0);
     expect(() => assertClassification(nonMatchedWithId, VALID_IDS)).not.toThrow();
+  });
 
-    const badCategory = repairClassification(
-      {
-        category: "totally_made_up",
-        matched_playbook_id: null,
-        detected_document_type: "",
-        confidence: Number.NaN,
-        rationale: "",
-      },
-      VALID_IDS,
-    );
-    expect(badCategory.category).toBe("other_agreement");
-    expect(badCategory.confidence).toBe(0.5);
-    expect(badCategory.detected_document_type.length).toBeGreaterThan(0);
-    expect(badCategory.rationale.length).toBeGreaterThan(0);
-    expect(() => assertClassification(badCategory, VALID_IDS)).not.toThrow();
+  it("rejects a malformed category and preserves explicit universal routing", () => {
+    expect(() => repairClassification({
+      category: "not_a_legal_docment",
+      detected_document_type: "Recipe",
+    }, VALID_IDS)).toThrow("Invalid classification category");
+    expect(() => repairClassification({}, VALID_IDS)).toThrow("Invalid classification category");
+
+    const otherAgreement = repairClassification({ category: "other_agreement" }, VALID_IDS);
+    expect(otherAgreement.category).toBe("other_agreement");
+    expect(otherAgreement.matched_playbook_id).toBeNull();
+    expect(otherAgreement.confidence).toBe(0.5);
+    expect(() => assertClassification(otherAgreement, VALID_IDS)).not.toThrow();
   });
 
   it("assertClassification throws on every invariant violation", () => {
@@ -276,4 +274,30 @@ describe("13-way Document Classification Model (src/review/classifier.ts)", () =
       expect(result.matched_playbook_id).toBe(tc.expectedPlaybookId);
     }
   });
+});
+
+it("samples a non-overlapping closing tail from a single long paragraph", () => {
+  const opening = "Opening agreement terms.";
+  const closing = "IN WITNESS WHEREOF, the parties sign.";
+  const paragraph: Paragraph = {
+    id: "p1", index: 0, text: `${opening} ${"x".repeat(300)} ${closing}`, sectionPath: [],
+  };
+  const sample = extractClassificationSample([paragraph], 200);
+
+  expect(sample).toContain(opening);
+  expect(sample).toContain("=== CLOSING CLAUSES ===");
+  expect(sample.endsWith(closing)).toBe(true);
+  expect(sample.length).toBeLessThanOrEqual(200);
+  expect(sample.match(/x/g)?.length ?? 0).toBeLessThan(300);
+});
+
+it("describes the number of routing outcomes using the supplied catalog", () => {
+  const extended = [...CATALOG, {
+    id: "pb-franchise", title: "Franchise Agreement", description: "Franchisor and franchisee terms.",
+  }];
+  const { system } = buildClassificationPrompt("Example franchise", "sample.docx", extended);
+
+  expect(system).toContain('id="pb-franchise"');
+  expect(system).toContain("11 specific commercial agreement playbooks");
+  expect(system).toContain("14 mutually exclusive outcomes");
 });

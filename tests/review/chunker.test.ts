@@ -74,3 +74,15 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     expect(chunks.flat()).toEqual(paragraphs);
   });
 });
+
+it("budgets the rendered default section headers and paragraph separators", () => {
+  const paragraphs: Paragraph[] = [
+    { id: "p1", index: 0, text: "x", sectionPath: [] },
+    { id: "p2", index: 1, text: "y", sectionPath: [] },
+  ];
+  const block = "Section: Document\n[p1] x\nSection: Document\n[p2] y";
+  const budget = estimateTokens(block);
+  expect(estimateParagraphTokens(paragraphs[0])).toBe(estimateTokens(block.split("\nSection:")[0]));
+  expect(chunkParagraphs(paragraphs, budget - 1)).toEqual([[paragraphs[0]], [paragraphs[1]]]);
+  expect(chunkParagraphs(paragraphs, budget)).toEqual([paragraphs]);
+});

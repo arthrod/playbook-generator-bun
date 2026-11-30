@@ -6,6 +6,16 @@ import type {
   PriorDraftAssessment,
   SkippedOp,
 } from "../../shared/processing_types.ts";
+import { LlmApiError, LlmParseError } from "../llm/openai.ts";
+
+interface ChunkReviewProvider extends LlmProvider {
+  reviewChunk(
+    paragraphs: Paragraph[],
+    playbook: CatalogPlaybook,
+    priorDraft: PriorDraftAssessment,
+    rejectedOps?: readonly SkippedOp[],
+  ): Promise<EditOp[]>;
+}
 
 const VALID_OPS = new Set<string>(["replace", "insert", "delete", "comment"]);
 
@@ -131,19 +141,51 @@ function opDedupeKey(op: EditOp): string {
   return `${op.op}|${op.paragraphId}|${op.anchor}`;
 }
 
+function matchesRepair({ op, reason }: SkippedOp, repair: EditOp): boolean {
+  return (
+    (op.op === repair.op || reason.startsWith("invalid_op:")) &&
+    (op.paragraphId === repair.paragraphId || reason.startsWith("unknown_paragraph:")) &&
+    (op.anchor === repair.anchor || /^(?:empty_anchor|anchor_not_found|anchor_ambiguous):/.test(reason)) &&
+    (op.ruleId ?? null) === (repair.ruleId ?? null) &&
+    ((op.newText ?? null) === (repair.newText ?? null) || reason.startsWith("missing_new_text:")) &&
+    (op.comment_in_redline === repair.comment_in_redline || reason.startsWith("empty_comment_in_redline:"))
+  );
+}
+
+function skippedKey({ op, reason }: SkippedOp): string {
+  return JSON.stringify([
+    op.op, op.paragraphId, op.anchor, op.ruleId ?? null, op.newText ?? null,
+    op.comment_in_redline, op.internal_comment, reason,
+  ]);
+}
+
+function isRecoverableRepairError(error: unknown): boolean {
+  if (error instanceof LlmParseError) return true;
+  if (!(error instanceof LlmApiError)) return false;
+  const { status } = error;
+  return (
+    status === undefined ||
+    status === 408 ||
+    status === 409 ||
+    status === 429 ||
+    (status >= 500 && status < 600)
+  );
+}
+
 /**
  * Reviews a chunk using `provider.reviewChunk`, validating all returned ops.
  * - If all ops on attempt 1 are valid, returns immediately with `attempts: 1`.
  * - If any op on attempt 1 is invalid, retries ONCE (`attempts: 2`), preserving
  *   valid ops from attempt 1 merged/deduplicated with newly valid ops from attempt 2,
- *   and returning still-invalid ops from attempt 2 in `skipped`.
+ *   and reporting first-pass failures without a matching valid repair plus new failures.
+ * - Recoverable repair failures return the first result with `retryFailed: true`.
  */
 export async function reviewChunkWithRetry(
-  provider: LlmProvider,
+  provider: ChunkReviewProvider,
   paragraphs: Paragraph[],
   playbook: CatalogPlaybook,
   priorDraft: PriorDraftAssessment,
-): Promise<{ valid: EditOp[]; skipped: SkippedOp[]; attempts: number }> {
+): Promise<{ valid: EditOp[]; skipped: SkippedOp[]; attempts: number; retryFailed?: true }> {
   const firstOps = await provider.reviewChunk(paragraphs, playbook, priorDraft);
   const first = validateChunkOps(paragraphs, firstOps);
 
@@ -155,7 +197,13 @@ export async function reviewChunkWithRetry(
     };
   }
 
-  const retryOps = await provider.reviewChunk(paragraphs, playbook, priorDraft);
+  let retryOps: EditOp[];
+  try {
+    retryOps = await provider.reviewChunk(paragraphs, playbook, priorDraft, first.skipped);
+  } catch (error) {
+    if (!isRecoverableRepairError(error)) throw error;
+    return { ...first, attempts: 2, retryFailed: true };
+  }
   const second = validateChunkOps(paragraphs, retryOps);
 
   const mergedValid: EditOp[] = [];
@@ -168,17 +216,30 @@ export async function reviewChunkWithRetry(
       mergedValid.push(op);
     }
   }
+  const repairCandidates: EditOp[] = [];
   for (const op of second.valid) {
     const key = opDedupeKey(op);
     if (!seen.has(key)) {
       seen.add(key);
       mergedValid.push(op);
+      repairCandidates.push(op);
     }
   }
 
+  const originalFailures = new Set(first.skipped.map(skippedKey));
+  const unresolved = first.skipped.filter((failed) => {
+    const index = repairCandidates.findIndex((op) => matchesRepair(failed, op));
+    if (index === -1) return true;
+    repairCandidates.splice(index, 1);
+    return false;
+  });
+
   return {
     valid: mergedValid,
-    skipped: second.skipped,
+    skipped: [
+      ...unresolved,
+      ...second.skipped.filter((failed) => !originalFailures.has(skippedKey(failed))),
+    ],
     attempts: 2,
   };
 }

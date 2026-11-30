@@ -5,6 +5,8 @@ import type {
   Paragraph,
 } from "../../shared/processing_types.ts";
 
+export const CLASSIFICATION_OPENING_HEADER = "=== OPENING CLAUSES ===\n";
+
 const VALID_CATEGORIES: readonly DocumentCategory[] = [
   "matched_playbook",
   "other_agreement",
@@ -27,7 +29,7 @@ function formatParagraphForSample(p: Paragraph): string {
 
 /**
  * Extracts a representative sample (~6,000-8,000 chars by default) for the
- * 13-way Document Classification Model: opening clauses, deduplicated section
+ * document classification model: opening clauses, deduplicated section
  * headings / `sectionPath` outline, and closing clauses.
  * Returns the full formatted document without truncation if it fits in `maxChars`.
  */
@@ -52,6 +54,7 @@ export function extractClassificationSample(
   const openingLines: string[] = [];
   let openingChars = 0;
   let openingEndIdx = 0;
+  let openingPrefixLength = 0;
   for (let i = 0; i < formatted.length; i++) {
     const line = formatted[i];
     const addition = line.length + 1;
@@ -60,8 +63,8 @@ export function extractClassificationSample(
     }
     if (openingLines.length === 0 && line.length > openBudget) {
       openingLines.push(line.slice(0, openBudget));
-      openingChars = openBudget;
-      openingEndIdx = i + 1;
+      openingPrefixLength = openBudget;
+      openingEndIdx = i;
       break;
     }
     openingLines.push(line);
@@ -103,40 +106,35 @@ export function extractClassificationSample(
     }
   }
 
-  // 3. Closing clauses (from end, without overlapping opening)
-  const headerOverhead = 90;
-  const usedSoFar = openingChars + outlineChars + headerOverhead;
-  const closeBudget = Math.max(200, maxChars - usedSoFar);
-
-  const closingLinesReversed: string[] = [];
-  let closingChars = 0;
-  for (let i = formatted.length - 1; i >= openingEndIdx; i--) {
-    const line = formatted[i];
-    const addition = line.length + 1;
-    if (
-      closingLinesReversed.length > 0 &&
-      closingChars + addition > closeBudget
-    ) {
-      break;
-    }
-    if (closingLinesReversed.length === 0 && line.length > closeBudget) {
-      closingLinesReversed.push(line.slice(-closeBudget));
-      closingChars = closeBudget;
-      break;
-    }
-    closingLinesReversed.push(line);
-    closingChars += addition;
-  }
-  const closingLines = closingLinesReversed.reverse();
-
   const sections: string[] = [
-    `=== OPENING CLAUSES ===\n${openingLines.join("\n")}`,
+    CLASSIFICATION_OPENING_HEADER + openingLines.join("\n"),
   ];
   if (outlineLines.length > 0) {
     sections.push(`=== SECTION OUTLINE ===\n${outlineLines.join("\n")}`);
   }
-  if (closingLines.length > 0) {
-    sections.push(`=== CLOSING CLAUSES ===\n${closingLines.join("\n")}`);
+
+  // 3. Closing clauses (from end, without overlapping opening)
+  const closingHeader = "=== CLOSING CLAUSES ===\n";
+  const closeBudget = maxChars - sections.join("\n\n").length - 2 - closingHeader.length;
+  const closingLinesReversed: string[] = [];
+  let closingChars = 0;
+  for (let i = formatted.length - 1; i >= openingEndIdx; i--) {
+    const prefixLength = i === openingEndIdx ? openingPrefixLength : 0;
+    const line = formatted[i].slice(prefixLength);
+    const separatorLength = closingLinesReversed.length > 0 ? 1 : 0;
+    const remaining = closeBudget - closingChars - separatorLength;
+    if (remaining <= 0) break;
+    if (line.length > remaining) {
+      if (closingLinesReversed.length === 0 || prefixLength > 0) {
+        closingLinesReversed.push(line.slice(-remaining));
+      }
+      break;
+    }
+    closingLinesReversed.push(line);
+    closingChars += line.length + separatorLength;
+  }
+  if (closingLinesReversed.length > 0) {
+    sections.push(closingHeader + closingLinesReversed.reverse().join("\n"));
   }
 
   const combined = sections.join("\n\n");
@@ -144,8 +142,8 @@ export function extractClassificationSample(
 }
 
 /**
- * Builds the system and user prompts for the 13-way Document Classification Model:
- * all 10 specific catalog agreements + 3 explicit non-catalog buckets
+ * Builds the system and user prompts for the supplied decision catalog
+ * and three explicit non-catalog buckets
  * (`other_agreement`, `other_legal_document`, `not_a_legal_document`).
  */
 export function buildClassificationPrompt(
@@ -162,8 +160,8 @@ export function buildClassificationPrompt(
 
   const system = [
     "You are a legal document classification model for a contracts playbook processor.",
-    "Your task is to classify an incoming document into exactly ONE of 13 mutually exclusive outcomes:",
-    "10 specific commercial agreement playbooks (category: \"matched_playbook\") OR 3 non-catalog buckets.",
+    `Your task is to classify an incoming document into exactly ONE of ${catalog.length + 3} mutually exclusive outcomes:`,
+    `${catalog.length} specific commercial agreement playbooks (category: "matched_playbook") OR 3 non-catalog buckets.`,
     "",
     "# CATALOG PLAYBOOKS (use category: \"matched_playbook\" and set matched_playbook_id to the exact id)",
     catalogList,
@@ -219,9 +217,10 @@ export function repairClassification(
 
   const validSet = new Set(validPlaybookIds);
 
-  let category: DocumentCategory = isValidCategory(obj.category)
-    ? obj.category
-    : "other_agreement";
+  if (!isValidCategory(obj.category)) {
+    throw new Error("Invalid classification category");
+  }
+  let category = obj.category;
 
   let matchedPlaybookId: string | null =
     typeof obj.matched_playbook_id === "string" &&

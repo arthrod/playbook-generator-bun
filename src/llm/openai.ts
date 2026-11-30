@@ -7,6 +7,7 @@ import type {
   LlmProvider,
   Paragraph,
   PriorDraftAssessment,
+  SkippedOp,
 } from "../../shared/processing_types.ts";
 import {
   createOpenRouterClient,
@@ -311,8 +312,14 @@ export class OpenRouterLlmProvider implements LlmProvider {
     paragraphs: Paragraph[],
     playbook: CatalogPlaybook,
     priorDraft: PriorDraftAssessment,
+    rejectedOps?: readonly SkippedOp[],
   ): Promise<EditOp[]> {
-    const { system, user } = buildChunkPrompt(paragraphs, playbook, priorDraft);
+    const { system, user } = buildChunkPrompt(
+      paragraphs,
+      playbook,
+      priorDraft,
+      rejectedOps,
+    );
     return this.callStructured(
       system,
       user,

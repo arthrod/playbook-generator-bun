@@ -9,6 +9,7 @@ import {
   getDecisionCatalogSummaries,
 } from "../../playbooks/catalog.ts";
 import { FakeLlmProvider } from "../../src/llm/fake.ts";
+import { extractClassificationSample } from "../../src/review/classifier.ts";
 import { reviewChunkWithRetry } from "../../src/review/validate.ts";
 
 const NDA_PLAYBOOK = getCatalogPlaybookById("pb-mutual-nda")!;
@@ -73,7 +74,7 @@ const NDA_CLASSIFICATION: ClassificationResult = {
 
 describe("Instrumented FakeLlmProvider (src/llm/fake.ts)", () => {
   it("records calls[] with real prompts containing playbook id, version, and every rule id", async () => {
-    const fake = new FakeLlmProvider();
+    const fake = new FakeLlmProvider({ capturePrompts: true });
     const ops = await fake.reviewChunk(NDA_PARAGRAPHS, NDA_PLAYBOOK, CLEAN_DRAFT);
 
     expect(ops.length).toBe(3);
@@ -148,7 +149,7 @@ describe("Instrumented FakeLlmProvider (src/llm/fake.ts)", () => {
     expect(resAlways.skipped[0].reason).toContain("anchor_not_found");
   });
 
-  it("summarizes both empty and non-empty ops and includes global counterparty-turn assessment when applicable", async () => {
+  it("reports detected counterparty changes and comments without claiming to assess them", async () => {
     const fake = new FakeLlmProvider();
 
     const emptySummary = await fake.summarize(
@@ -169,7 +170,9 @@ describe("Instrumented FakeLlmProvider (src/llm/fake.ts)", () => {
     );
     expect(cpSummary).toContain("Global Counterparty-Turn Assessment");
     expect(cpSummary).toContain("Counterparty Counsel");
-    expect(cpSummary).toContain("ping-pong");
+    expect(cpSummary).toContain("Detected 2 existing tracked change(s) and 1 comment(s)");
+    expect(cpSummary).toContain("Their acceptability was not assessed in fake mode.");
+    expect(cpSummary).not.toContain("Acceptable counterparty edits");
   });
 
   it("classifies deterministically using only catalog IDs present in the passed catalog", async () => {
@@ -183,4 +186,96 @@ describe("Instrumented FakeLlmProvider (src/llm/fake.ts)", () => {
     expect(res.category).toBe("other_agreement");
     expect(res.matched_playbook_id).toBeNull();
   });
+});
+
+it("routes by document type when an NDA mentions a recipe or court order", async () => {
+  const fake = new FakeLlmProvider();
+  const title = "MUTUAL NON-DISCLOSURE AGREEMENT between Disclosing Party and Receiving Party.";
+  for (const clause of [
+    "Confidential Information includes the cake recipe.",
+    "Receiving Party may disclose Confidential Information under a court order.",
+  ]) {
+    const result = await fake.classifyDocument(`${title}\n${clause}`, "upload.docx", CATALOG);
+    expect(result.matched_playbook_id).toBe("pb-mutual-nda");
+  }
+
+  const orderParagraphs: Paragraph[] = [
+    { id: "p1", index: 0, text: "COURT ORDER", sectionPath: [] },
+    {
+      id: "p2", index: 1, sectionPath: [],
+      text: "The court orders production of the parties' non-disclosure agreement. ".repeat(8),
+    },
+  ];
+  for (const maxChars of [200, 7500]) {
+    const order = await fake.classifyDocument(
+      extractClassificationSample(orderParagraphs, maxChars),
+      "upload.docx",
+      CATALOG,
+    );
+    expect(order.category).toBe("other_legal_document");
+  }
+});
+
+it("uses NDA fixture edits only for the NDA playbook and matching clauses", async () => {
+  const fake = new FakeLlmProvider();
+  const lease = getCatalogPlaybookById("pb-commercial-lease")!;
+  const term: Paragraph = {
+    id: "p1",
+    index: 0,
+    text: "The initial term is five (5) years, with notice within ten (10) business days to an agent in the State of Delaware.",
+    sectionPath: ["Term"],
+  };
+
+  const leaseOps = await fake.reviewChunk([term], lease, CLEAN_DRAFT);
+  expect(leaseOps.map(({ op, ruleId }) => [op, ruleId])).toEqual([
+    ["comment", lease.record.rules[0].id],
+  ]);
+  const mixed = {
+    ...term,
+    text: "Confidentiality obligations shall survive for one year. " + term.text,
+  };
+  const ndaOps = await fake.reviewChunk([mixed], NDA_PLAYBOOK, CLEAN_DRAFT);
+  expect(ndaOps.map(({ op }) => op)).toEqual(["comment"]);
+  expect(ndaOps[0].anchor).not.toBe("State of Delaware");
+});
+
+it("records call metadata without retaining prompts by default", async () => {
+  const fake = new FakeLlmProvider();
+  await fake.classifyDocument("Private contract text", "private.docx", CATALOG);
+  const ops = await fake.reviewChunk(NDA_PARAGRAPHS, NDA_PLAYBOOK, CLEAN_DRAFT);
+  await fake.summarize(ops, NDA_PLAYBOOK, CLEAN_DRAFT, NDA_CLASSIFICATION);
+
+  expect(fake.calls.map(({ method }) => method)).toEqual([
+    "classifyDocument",
+    "reviewChunk",
+    "summarize",
+  ]);
+  expect(fake.calls.map(({ prompt }) => prompt)).toEqual([undefined, undefined, undefined]);
+});
+
+it("rejects reset while calls are pending and clears metrics once they settle", async () => {
+  const fake = new FakeLlmProvider({ delayMs: 10 });
+  const pending = fake.reviewChunk(NDA_PARAGRAPHS, NDA_PLAYBOOK, CLEAN_DRAFT);
+  const resetWhilePending = () => fake.reset();
+  try {
+    expect(resetWhilePending).toThrow("calls are pending");
+    expect(fake.inFlight).toBe(1);
+  } finally {
+    await pending;
+  }
+
+  expect(fake.inFlight).toBe(0);
+  fake.reset();
+  expect(fake.calls).toEqual([]);
+  expect(fake.maxInFlight).toBe(0);
+});
+
+it("retries independent chunks even when their paragraph IDs match", async () => {
+  const fake = new FakeLlmProvider({ badAnchorOnce: true });
+  for (const text of ["First independently reviewed clause.", "Second independently reviewed clause."]) {
+    const paragraphs: Paragraph[] = [{ id: "p1", index: 0, text, sectionPath: [] }];
+    const result = await reviewChunkWithRetry(fake, paragraphs, NDA_PLAYBOOK, CLEAN_DRAFT);
+    expect(result.attempts).toBe(2);
+    expect(result.valid).toHaveLength(1);
+  }
 });

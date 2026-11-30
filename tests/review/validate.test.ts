@@ -10,6 +10,7 @@ import {
   validateChunkOps,
 } from "../../src/review/validate.ts";
 import { FakeLlmProvider } from "../../src/llm/fake.ts";
+import { LlmApiError } from "../../src/llm/openai.ts";
 
 const PARAGRAPHS: Paragraph[] = [
   {
@@ -262,14 +263,14 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
             paragraphId: "p5",
             anchor: "prior written consent",
             internal_comment: "Op 4 fixed",
-            comment_in_redline: "Op 4 fixed external",
+            comment_in_redline: "Op 4 external",
           },
           {
             op: "comment",
             paragraphId: "p3",
             anchor: "Repeated token aaa",
             internal_comment: "Op 5 fixed",
-            comment_in_redline: "Op 5 fixed external",
+            comment_in_redline: "Op 5 external",
           },
         ];
       },
@@ -346,4 +347,58 @@ describe("Anchor validator & single-retry reviewer (src/review/validate.ts)", ()
     expect(result.skipped[0].reason).toContain("anchor_not_found");
     expect(result.skipped[1].reason).toContain("anchor_ambiguous");
   });
+});
+
+it("retains first-pass edits on transient repair failures and propagates authentication failures", async () => {
+  const nda = getCatalogPlaybookById("pb-mutual-nda")!;
+  const valid: EditOp = {
+    op: "replace", paragraphId: "p1", anchor: "five (5) years", newText: "three (3) years",
+    internal_comment: "Align survival term.", comment_in_redline: null,
+  };
+  const invalid = { ...valid, anchor: "missing anchor" };
+  const run = (status: number) => {
+    const provider = new FakeLlmProvider({
+      scriptedReviewOps: (_paragraphs, _playbook, attempt) => {
+        if (attempt === 2) throw new LlmApiError("Repair failed", { status });
+        return [valid, invalid];
+      },
+    });
+    return reviewChunkWithRetry(provider, PARAGRAPHS, nda, CLEAN_DRAFT);
+  };
+
+  const outcome = await run(503).catch((error: unknown) => error);
+  expect(outcome).toMatchObject({
+    valid: [valid],
+    skipped: [{ op: invalid, reason: expect.stringContaining("anchor_not_found") }],
+    attempts: 2,
+    retryFailed: true,
+  });
+  await expect(run(401)).rejects.toMatchObject({ status: 401 });
+  await expect(run(403)).rejects.toMatchObject({ status: 403 });
+});
+
+it("sends repair context and retains first-pass skips until a valid matching repair", async () => {
+  const nda = getCatalogPlaybookById("pb-mutual-nda")!;
+  const first: EditOp = {
+    op: "replace", paragraphId: "p1", anchor: "missing first anchor",
+    newText: "three (3) years", internal_comment: "Shorten survival.", comment_in_redline: null,
+  };
+  const second: EditOp = {
+    ...first, anchor: "missing second anchor", newText: "four (4) years",
+  };
+  const repaired = { ...first, anchor: "five (5) years" };
+  const unrelated = { ...repaired, anchor: "after expiration", newText: "after termination" };
+  for (const repairs of [[], [repaired, unrelated]]) {
+    const provider = new FakeLlmProvider({
+      capturePrompts: true,
+      scriptedReviewOps: (_paragraphs, _playbook, attempt) =>
+        attempt === 1 ? [first, second] : repairs,
+    });
+    const result = await reviewChunkWithRetry(provider, PARAGRAPHS, nda, CLEAN_DRAFT);
+    expect(result.valid).toEqual(repairs);
+    expect(result.skipped.map(({ op }) => op)).toEqual(repairs.length > 0 ? [second] : [first, second]);
+    expect(provider.calls[1].prompt).toContain("missing first anchor");
+    expect(provider.calls[1].prompt).toContain("missing second anchor");
+    expect(provider.calls[1].prompt).toContain("anchor_not_found");
+  }
 });

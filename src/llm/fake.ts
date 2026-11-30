@@ -6,16 +6,18 @@ import type {
   LlmProvider,
   Paragraph,
   PriorDraftAssessment,
+  SkippedOp,
 } from "../../shared/processing_types.ts";
 import {
   buildClassificationPrompt,
+  CLASSIFICATION_OPENING_HEADER,
   repairClassification,
 } from "../review/classifier.ts";
 import { buildChunkPrompt, buildSummaryPrompt } from "../review/prompt.ts";
 
 export interface FakeLlmCall {
   method: "classifyDocument" | "reviewChunk" | "summarize";
-  prompt: string;
+  prompt?: string;
   paragraphIds: string[];
   timestamp: number;
   chunkIndex?: number;
@@ -23,6 +25,7 @@ export interface FakeLlmCall {
 }
 
 export interface FakeLlmProviderOptions {
+  capturePrompts?: boolean;
   delayMs?: number;
   failChunkIndices?: number[] | Set<number>;
   badAnchorOnce?: boolean;
@@ -313,23 +316,15 @@ function deterministicClassify(
   const haystack = `${filename}\n${docSample}`.toLowerCase();
   const catalogIds = new Set(catalog.map((c) => c.id));
 
-  for (const cue of NON_LEGAL_CUES) {
-    if (haystack.includes(cue)) {
-      return repairClassification(
-        {
-          category: "not_a_legal_document",
-          matched_playbook_id: null,
-          detected_document_type: "Non-legal document",
-          confidence: 0.96,
-          rationale: `Document matches non-legal content indicator '${cue}' with no contractual obligations.`,
-        },
-        [...catalogIds],
-      );
-    }
-  }
+  const sample = docSample.trimStart();
+  const opening = sample.startsWith(CLASSIFICATION_OPENING_HEADER)
+    ? sample.slice(CLASSIFICATION_OPENING_HEADER.length)
+    : sample;
+  const lead = opening.split("\n", 1)[0].toLowerCase()
+    .replace(/^\[[^\]\n]+\]\s+(?:\([^\n]*?\)\s+)?/, "");
 
   for (const cue of NON_AGREEMENT_LEGAL_CUES) {
-    if (haystack.includes(cue)) {
+    if (lead.startsWith(cue) && !/\w/.test(lead[cue.length] ?? "")) {
       return repairClassification(
         {
           category: "other_legal_document",
@@ -388,10 +383,25 @@ function deterministicClassify(
         detected_document_type: "Other commercial agreement",
         confidence: 0.82,
         rationale:
-          "Document is a binding commercial agreement that does not match any of the 10 specialized playbooks; routing to universal rules.",
+          "Document is a binding commercial agreement that does not match a specialized playbook in the supplied catalog; routing to universal rules.",
       },
       [...catalogIds],
     );
+  }
+
+  for (const cue of NON_LEGAL_CUES) {
+    if (lead.includes(cue)) {
+      return repairClassification(
+        {
+          category: "not_a_legal_document",
+          matched_playbook_id: null,
+          detected_document_type: "Non-legal document",
+          confidence: 0.96,
+          rationale: `Document matches non-legal content indicator '${cue}' with no contractual obligations.`,
+        },
+        [...catalogIds],
+      );
+    }
   }
 
   return repairClassification(
@@ -415,8 +425,11 @@ function generateDeterministicOps(
   const defaultRuleId = playbook.record.rules[0]?.id;
 
   // Match fixtures/small.docx NDA clauses cleanly when present
-  for (const p of paragraphs) {
-    if (countOccurrences(p.text, "five (5) years") === 1) {
+  for (const p of playbook.id === "pb-mutual-nda" ? paragraphs : []) {
+    if (
+      /\bconfidentiality\b[^.\n]*\bsurvives?\s+for\s+five \(5\) years\b/i.test(p.text) &&
+      countOccurrences(p.text, "five (5) years") === 1
+    ) {
       ops.push({
         op: "replace",
         paragraphId: p.id,
@@ -428,7 +441,10 @@ function generateDeterministicOps(
         ruleId: "nda-term-survival",
       });
     }
-    if (countOccurrences(p.text, "ten (10) business days") === 1) {
+    if (
+      /\b(?:return|destroy|destruction)\b/i.test(p.text) &&
+      countOccurrences(p.text, "ten (10) business days") === 1
+    ) {
       ops.push({
         op: "insert",
         paragraphId: p.id,
@@ -440,7 +456,10 @@ function generateDeterministicOps(
         ruleId: "nda-return-destruction",
       });
     }
-    if (countOccurrences(p.text, "State of Delaware") === 1) {
+    if (
+      /\b(?:governed by|governing law)\b[^.\n]*State of Delaware\b/i.test(p.text) &&
+      countOccurrences(p.text, "State of Delaware") === 1
+    ) {
       ops.push({
         op: "comment",
         paragraphId: p.id,
@@ -483,6 +502,7 @@ export class FakeLlmProvider implements LlmProvider {
   public inFlight = 0;
   public maxInFlight = 0;
 
+  private readonly capturePrompts: boolean;
   private readonly delayMs: number;
   private readonly failChunkIndices: Set<number>;
   private readonly badAnchorOnce: boolean;
@@ -492,9 +512,11 @@ export class FakeLlmProvider implements LlmProvider {
   private readonly scriptedSummary?: FakeLlmProviderOptions["scriptedSummary"];
 
   private reviewChunkCounter = 0;
-  private readonly chunkAttempts = new Map<string, number>();
+  /** Retries reuse the same paragraph array. Independent chunks get new arrays. */
+  private chunkAttempts = new WeakMap<Paragraph[], number>();
 
   constructor(opts?: FakeLlmProviderOptions) {
+    this.capturePrompts = opts?.capturePrompts ?? false;
     this.delayMs = opts?.delayMs ?? 0;
     this.failChunkIndices = new Set(opts?.failChunkIndices ?? []);
     this.badAnchorOnce = opts?.badAnchorOnce ?? false;
@@ -505,11 +527,13 @@ export class FakeLlmProvider implements LlmProvider {
   }
 
   reset(): void {
+    if (this.inFlight > 0) {
+      throw new Error("Cannot reset while fake LLM calls are pending.");
+    }
     this.calls = [];
-    this.inFlight = 0;
     this.maxInFlight = 0;
     this.reviewChunkCounter = 0;
-    this.chunkAttempts.clear();
+    this.chunkAttempts = new WeakMap();
   }
 
   private async runWithInFlight<T>(work: () => T | Promise<T>): Promise<T> {
@@ -532,10 +556,12 @@ export class FakeLlmProvider implements LlmProvider {
     filename: string,
     catalog: DecisionCatalogSummary[],
   ): Promise<ClassificationResult> {
-    const built = buildClassificationPrompt(docSample, filename, catalog);
+    const built = this.capturePrompts
+      ? buildClassificationPrompt(docSample, filename, catalog)
+      : undefined;
     this.calls.push({
       method: "classifyDocument",
-      prompt: `${built.system}\n\n${built.user}`,
+      ...(built ? { prompt: `${built.system}\n\n${built.user}` } : {}),
       paragraphIds: [],
       timestamp: Date.now(),
     });
@@ -555,18 +581,19 @@ export class FakeLlmProvider implements LlmProvider {
     paragraphs: Paragraph[],
     playbook: CatalogPlaybook,
     priorDraft: PriorDraftAssessment,
+    rejectedOps?: readonly SkippedOp[],
   ): Promise<EditOp[]> {
     const chunkIndex = this.reviewChunkCounter;
     this.reviewChunkCounter += 1;
 
-    const chunkKey = paragraphs.map((p) => p.id).join(",");
-    const attempt = (this.chunkAttempts.get(chunkKey) ?? 0) + 1;
-    this.chunkAttempts.set(chunkKey, attempt);
+    const attempt = (this.chunkAttempts.get(paragraphs) ?? 0) + 1;
+    this.chunkAttempts.set(paragraphs, attempt);
 
-    const built = buildChunkPrompt(paragraphs, playbook, priorDraft);
     this.calls.push({
       method: "reviewChunk",
-      prompt: built.fullText,
+      ...(this.capturePrompts
+        ? { prompt: buildChunkPrompt(paragraphs, playbook, priorDraft, rejectedOps).fullText }
+        : {}),
       paragraphIds: paragraphs.map((p) => p.id),
       timestamp: Date.now(),
       chunkIndex,
@@ -608,10 +635,11 @@ export class FakeLlmProvider implements LlmProvider {
     priorDraft: PriorDraftAssessment,
     classification: ClassificationResult,
   ): Promise<string> {
-    const built = buildSummaryPrompt(ops, playbook, priorDraft, classification);
     this.calls.push({
       method: "summarize",
-      prompt: built.fullText,
+      ...(this.capturePrompts
+        ? { prompt: buildSummaryPrompt(ops, playbook, priorDraft, classification).fullText }
+        : {}),
       paragraphIds: [],
       timestamp: Date.now(),
       playbookId: playbook.id,
@@ -636,7 +664,8 @@ export class FakeLlmProvider implements LlmProvider {
           priorDraft.authors.length > 0
             ? priorDraft.authors.join(", ")
             : "counterparty";
-        return `${baseHeader} Global Counterparty-Turn Assessment: Evaluated ${priorDraft.changeCount} existing tracked change(s) and ${priorDraft.commentCount} comment(s) from ${authors} as a package. Acceptable counterparty edits within preferred or alternate positions were left intact to avoid a negotiation ping-pong loop. ${opsSummary}`;
+        const proposed = ops.length === 0 ? "No edit or comment operations were proposed." : opsSummary;
+        return `${baseHeader} Global Counterparty-Turn Assessment: Detected ${priorDraft.changeCount} existing tracked change(s) and ${priorDraft.commentCount} comment(s) from ${authors}. Their acceptability was not assessed in fake mode. ${proposed}`;
       }
 
       return `${baseHeader} ${opsSummary}`;
