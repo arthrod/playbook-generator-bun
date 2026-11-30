@@ -13,7 +13,7 @@ import {
 import type { ProcessingRepos } from "../db/repo/index.ts";
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
-const MULTIPART_OVERHEAD_BYTES = 64 * 1024; // headroom for Content-Length pre-check
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PLAYBOOK_ID_RE = /^[a-zA-Z0-9._-]{1,128}$/;
@@ -32,13 +32,17 @@ export interface ProcessingRoutesOptions {
 }
 
 function buildSafeRedlinedFilename(originalName: string): string {
-  const base = originalName
-    .split(/[\\/]/)
-    .pop()
-    ?.replace(/\.(docx|pdf)$/i, "")
-    .replace(/[^a-zA-Z0-9._-]/g, "_")
-    .replace(/^_+|_+$/g, "");
-  const stem = base && base.length > 0 ? base.slice(0, 120) : "document";
+  const base =
+    originalName
+      .split(/[\\/]/)
+      .pop()
+      ?.replace(/\.(docx|pdf)$/i, "")
+      .replace(/[^a-zA-Z0-9._-]/g, "_") ?? "";
+  let start = 0;
+  let end = base.length;
+  while (start < end && base[start] === "_") start++;
+  while (end > start && base[end - 1] === "_") end--;
+  const stem = base.slice(start, Math.min(end, start + 120)) || "document";
   return `${stem}-redlined.docx`;
 }
 
@@ -50,6 +54,10 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
 
   if (typeof o.id !== "string" || !PLAYBOOK_ID_RE.test(o.id.trim())) {
     return "id must be a non-empty string matching /^[a-zA-Z0-9._-]{1,128}$/";
+  }
+  const id = o.id.trim();
+  if (id === UNIVERSAL_PLAYBOOK_ALIAS) {
+    return `id is a reserved alias; use ${UNIVERSAL_PLAYBOOK_ID}`;
   }
   if (typeof o.title !== "string" || !o.title.trim()) {
     return "title must be a non-empty string";
@@ -75,7 +83,7 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
   }
 
   return {
-    id: o.id.trim(),
+    id,
     title: o.title.trim(),
     description: o.description.trim(),
     isUniversal: o.isUniversal,
@@ -87,6 +95,7 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
 export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
   const app = new Hono();
   const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
+  const maxBodyBytes = maxUploadBytes + MULTIPART_OVERHEAD_BYTES;
   const reposOption = options.repos;
   const getRepos: () => ProcessingRepos =
     typeof reposOption === "function" ? reposOption : () => reposOption;
@@ -94,21 +103,36 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
   // 1. POST /api/reviews — multipart upload (.docx / .pdf) + optional playbookId
   app.post("/api/reviews", async (c) => {
     const contentLengthHeader = c.req.header("content-length");
-    if (contentLengthHeader !== undefined) {
-      const contentLength = Number(contentLengthHeader);
-      if (
-        Number.isFinite(contentLength) &&
-        contentLength > maxUploadBytes + MULTIPART_OVERHEAD_BYTES
-      ) {
-        return c.json({ error: "uploaded file exceeds maximum size" }, 413);
-      }
+    if (Number(contentLengthHeader) > maxBodyBytes) {
+      return c.json({ error: "uploaded file exceeds maximum size" }, 413);
     }
 
+    const reader = c.req.raw.body?.getReader();
+    if (!reader) {
+      return c.json({ error: "expected multipart/form-data body" }, 400);
+    }
     let formData: FormData;
     try {
-      formData = await c.req.formData();
+      const body = new Bun.ArrayBufferSink();
+      body.start();
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > maxBodyBytes) {
+          void reader.cancel().catch(() => {});
+          return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+        }
+        body.write(value);
+      }
+      formData = await new Response(body.end(), {
+        headers: c.req.raw.headers,
+      }).formData();
     } catch {
       return c.json({ error: "expected multipart/form-data body" }, 400);
+    } finally {
+      reader.releaseLock();
     }
 
     const file = formData.get("file");

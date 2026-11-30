@@ -202,6 +202,30 @@ describe("Processing HTTP API — /api/reviews", () => {
     }
   });
 
+  it.each([undefined, "128"])("rejects oversized multipart fields regardless of Content-Length (%s)", async (contentLength) => {
+    const repos = createRepos(":memory:");
+    const api = createProcessingRoutes({ repos, maxUploadBytes: 1024 });
+    try {
+      const form = new FormData();
+      form.append("file", new File(["small"], "small.docx"));
+      form.append("notes", "x".repeat(66 * 1024));
+      const encoded = new Response(form);
+      const headers = new Headers(encoded.headers);
+      if (contentLength !== undefined) headers.set("Content-Length", contentLength);
+      const res = await api.request(new Request("http://localhost/api/reviews", {
+        method: "POST",
+        headers,
+        body: encoded.body,
+      }));
+
+      expect(res.status).toBe(413);
+      expect(repos.reviews.list()).toEqual([]);
+      expect(repos.jobs.list()).toEqual([]);
+    } finally {
+      repos.close();
+    }
+  });
+
   it("lists reviews newest-first and retrieves individual reviews (or 404)", async () => {
     const repos = createRepos(":memory:");
     const api = createProcessingRoutes({ repos });

@@ -50,7 +50,7 @@ export async function mapWithConcurrency<T, R>(
     while (true) {
       const idx = nextIndex++;
       if (idx >= items.length) return;
-      results[idx] = await worker(items[idx]!, idx);
+      results[idx] = await worker(items[idx], idx);
     }
   }
 
@@ -207,6 +207,7 @@ export function createReviewPipeline(
         `Unable to resolve playbook for review ${reviewId} (playbook_id=${String(review.playbook_id)})`,
       );
     }
+    const playbook = selectedPlaybook;
 
     // Persist resolved playbook & classification before chunk review
     deps.repos.reviews.updateStatus(reviewId, {
@@ -232,18 +233,17 @@ export function createReviewPipeline(
           const res = await reviewChunkWithRetry(
             deps.llm,
             chunk,
-            selectedPlaybook!,
+            playbook,
             priorDraft,
           );
           return { valid: res.valid, skipped: res.skipped };
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : String(err);
-          const status =
-            typeof (err as { status?: unknown })?.status === "number"
-              ? (err as { status: number }).status
-              : undefined;
+          const status = (err as { status?: unknown } | null)?.status;
           const fatalAuth =
-            status === 401 || status === 403 || /\b(401|403)\b/.test(msg);
+            typeof status === "number"
+              ? status === 401 || status === 403
+              : /^(?:(?:HTTP )?(?:401|403)(?:\s|$)|OpenRouter API error \(HTTP (?:401|403)\))/.test(msg);
           return { valid: [], skipped: [], error: msg, fatalAuth };
         }
       },
@@ -254,9 +254,8 @@ export function createReviewPipeline(
     let failedChunks = 0;
     let firstChunkError: string | null = null;
 
-    for (let i = 0; i < chunkResults.length; i++) {
-      const res = chunkResults[i]!;
-      if (res.error) {
+    for (const [i, res] of chunkResults.entries()) {
+      if (res.error !== undefined) {
         if (res.fatalAuth) {
           throw new Error(res.error);
         }

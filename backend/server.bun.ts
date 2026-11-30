@@ -10,6 +10,11 @@ import { createReviewPipeline } from "../src/pipeline/review-pipeline.ts";
 const port = Number(process.env.PORT || 3000);
 const llmMode = (process.env.LLM || "openrouter").trim().toLowerCase();
 
+function positiveEnvNumber(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 function createConfiguredLlmProvider(): LlmProvider {
   if (llmMode === "fake") {
     return new FakeLlmProvider();
@@ -34,9 +39,9 @@ const worker = new JobWorker({
   jobs: repos.jobs,
   reviews: repos.reviews,
   handler: (reviewId) => processReview(reviewId),
-  pollIntervalMs: Number(process.env.WORKER_POLL_MS || 150),
-  leaseMs: Number(process.env.WORKER_LEASE_MS || 60_000),
-  maxAttempts: Number(process.env.WORKER_MAX_ATTEMPTS || 3),
+  pollIntervalMs: positiveEnvNumber("WORKER_POLL_MS", 150),
+  leaseMs: positiveEnvNumber("WORKER_LEASE_MS", 60_000),
+  maxAttempts: positiveEnvNumber("WORKER_MAX_ATTEMPTS", 3),
   onError: (err, job) => {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(
@@ -58,14 +63,21 @@ console.log(
 
 let shuttingDown = false;
 async function shutdown(): Promise<void> {
-  if (shuttingDown) return;
+  if (shuttingDown) process.exit(0);
   shuttingDown = true;
   try {
-    server.stop(true);
+    void server.stop(true).catch(() => {});
   } catch {
     // ignore
   }
-  await worker.stop();
+  try {
+    await Promise.race([
+      worker.stop(),
+      new Promise<void>((resolve) => setTimeout(resolve, 15_000)),
+    ]);
+  } catch (error) {
+    console.error("[worker] shutdown failed:", error);
+  }
   try {
     repos.close();
   } catch {

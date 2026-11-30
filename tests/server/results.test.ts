@@ -12,6 +12,29 @@ const FAKE_PDF_BYTES = new TextEncoder().encode(
 );
 
 describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
+  it("sanitizes long redline filenames within the download time budget", async () => {
+    const repos = createRepos(":memory:");
+    const api = createProcessingRoutes({ repos });
+    try {
+      const review = repos.reviews.create({
+        file_name: `__A${"_".repeat(80_000)}Z__.docx`,
+        kind: "docx",
+      });
+      repos.blobs.put(review.id, "output", FAKE_OUTPUT_DOCX);
+      repos.reviews.markDone(review.id, { outcome: "redlined" });
+
+      const startedAt = performance.now();
+      const response = await api.request(`/api/reviews/${review.id}/docx`);
+      expect(performance.now() - startedAt).toBeLessThan(500);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-disposition")).toBe(
+        `attachment; filename="A${"_".repeat(119)}-redlined.docx"`,
+      );
+    } finally {
+      repos.close();
+    }
+  });
+
   it("serves DOCX and rendered PDF preview when review is done with an output blob", async () => {
     const repos = createRepos(":memory:");
     const receivedDocx: Uint8Array[] = [];

@@ -10,6 +10,31 @@ import { createRepos } from "../../src/db/repo/index.ts";
 import { createProcessingRoutes } from "../../src/server/processing-routes.ts";
 import { seedPlaybooks } from "../../scripts/seed-playbooks.ts";
 
+it("rejects the reserved catalog alias as a write ID", async () => {
+  const repos = createRepos(":memory:");
+  const api = createProcessingRoutes({ repos });
+  try {
+    repos.playbooks.seedCatalog();
+    const original = repos.playbooks.getById("pb-universal-other");
+    const response = await api.request("/api/processing/playbooks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...getCatalogPlaybooks()[0],
+        id: " default-best-practices ",
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(repos.playbooks.list().map((playbook) => playbook.id)).not.toContain(
+      "default-best-practices",
+    );
+    expect(repos.playbooks.getById("pb-universal-other")).toEqual(original);
+  } finally {
+    repos.close();
+  }
+});
+
 describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard", () => {
   let dir: string;
   let prevDbPath: string | undefined;
