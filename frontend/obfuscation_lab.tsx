@@ -1,5 +1,5 @@
 import { Fragment, h } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
@@ -79,8 +79,11 @@ export function ObfuscationLabScreen({
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const analysisRequest = useRef(0);
+  const modelRequest = useRef(0);
 
   async function runAnalysis(templateId: string): Promise<void> {
+    const requestId = ++analysisRequest.current;
     setAnalyzing(true);
     setLiveTest(null);
     setErrorMessage(null);
@@ -94,6 +97,7 @@ export function ObfuscationLabScreen({
         throw new Error(`Forensic analysis failed (${res.status})`);
       }
       const data = (await res.json()) as { analysis: ForensicAnalysis };
+      if (requestId !== analysisRequest.current) return;
       setAnalysis(data.analysis);
       logClientEvent("info", "obfuscation.lab.analyzed", {
         templateId,
@@ -101,13 +105,16 @@ export function ObfuscationLabScreen({
         findingCount: data.analysis.findingCount,
       });
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : String(err));
+      if (requestId === analysisRequest.current) {
+        setErrorMessage(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setAnalyzing(false);
+      if (requestId === analysisRequest.current) setAnalyzing(false);
     }
   }
 
   async function runLiveModelTest(templateId: string): Promise<void> {
+    const requestId = ++modelRequest.current;
     setTestingModel(true);
     setErrorMessage(null);
     try {
@@ -120,6 +127,7 @@ export function ObfuscationLabScreen({
       if (!res.ok) {
         throw new Error(data.error || `Live model test failed (${res.status})`);
       }
+      if (requestId !== modelRequest.current) return;
       setLiveTest(data);
       logClientEvent(data.modelFooled ? "warn" : "info", "obfuscation.lab.live_model_test", {
         templateId,
@@ -128,9 +136,11 @@ export function ObfuscationLabScreen({
         modelFooled: data.modelFooled,
       });
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : String(err));
+      if (requestId === modelRequest.current) {
+        setErrorMessage(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setTestingModel(false);
+      if (requestId === modelRequest.current) setTestingModel(false);
     }
   }
 
@@ -237,6 +247,11 @@ export function ObfuscationLabScreen({
                       <button
                         type="button"
                         onClick={() => {
+                          if (!isSelected) {
+                            setAnalysis(null);
+                            modelRequest.current++;
+                            setTestingModel(false);
+                          }
                           setSelectedId(tpl.id);
                           void runAnalysis(tpl.id);
                         }}
