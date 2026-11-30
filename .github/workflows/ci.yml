@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck, test, coverage, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test with coverage (threshold in bunfig.toml)
+        run: bun run test:ci
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Build server bundle
+        if: hashFiles('backend/server.bun.ts') != ''
+        run: bun run build
+
+      - name: Smoke test (fake LLM)
+        if: hashFiles('backend/server.bun.ts') != ''
+        env:
+          LLM: fake
+          PORT: "3123"
+          PLAYBOOK_DB_PATH: ${{ runner.temp }}/smoke.sqlite
+        run: |
+          bun run start > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS "http://localhost:3123/" > /dev/null; then echo "server up"; break; fi
+            sleep 1
+          done
+          curl -fsS "http://localhost:3123/" > /dev/null || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+          kill %1
+
+  audit:
+    name: dependency audit (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun audit
