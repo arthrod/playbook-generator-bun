@@ -19,8 +19,11 @@ function AppHeader({
   rightAction,
 }: {
   activeView: WorkspaceView;
+  /** Opens Playbook Builder from any workspace. Omit to hide its button. */
   onOpenBuilder?: () => void;
+  /** Opens Process & Redline from any workspace. Omit to hide its button. */
   onOpenProcessor?: () => void;
+  /** Opens My Playbooks from any workspace, including counter review. Omit to hide its button. */
   onOpenLibrary?: () => void;
   rightAction?: ComponentChildren;
 }) {

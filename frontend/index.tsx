@@ -1,5 +1,5 @@
 import { Fragment, h, render } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { applyElicitAnswers } from "../shared/catalog.ts";
 import { prepareElicitation } from "../shared/elicit_redaction.ts";
 import { type Redaction, redactSensitive } from "../shared/redact.ts";
@@ -57,6 +57,7 @@ function collectParties(session: ClientSession): string[] {
 
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
+  const builderOperation = useRef(0);
   // "My playbooks" library is a self-contained overlay, not a persisted stage.
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Document processing & redlining pipeline overlay.
@@ -91,12 +92,14 @@ function App() {
   }
 
   function onReset() {
+    builderOperation.current++;
     setSession(resetSession());
   }
 
   // Duplicate a saved playbook into a fresh, editable session (review stage),
   // threading family_id so a later Save continues that lineage as a new version.
   function onDuplicate(record: PlaybookRecord, familyId: string, version: number) {
+    builderOperation.current++;
     const lineage = familyId === DEMO_FAMILY_ID ? null : familyId;
     const next = sessionFromRecord(record, lineage, lineage ? version : null);
     setSession(next);
@@ -110,6 +113,7 @@ function App() {
     filename: string | null,
     redact?: boolean,
   ) {
+    const operation = ++builderOperation.current;
     const brief = { ...session.brief, name };
     update({
       brief,
@@ -125,6 +129,7 @@ function App() {
     try {
       const prepared = prepareElicitation(text, redact ?? session.redact_before_send, collectParties(session));
       const elicitation = prepared.restore(await callElicitBrief(brief, prepared.text));
+      if (operation !== builderOperation.current) return;
       const answers: Record<string, string> = {};
       for (const f of elicitation.fields) {
         answers[f.id] = f.recommended || "";
@@ -137,6 +142,7 @@ function App() {
         party_vocabulary: elicitation.detected_parties,
       });
     } catch (e: unknown) {
+      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -145,6 +151,7 @@ function App() {
   }
 
   async function runExtract(briefOverride?: PlaybookBrief) {
+    const operation = ++builderOperation.current;
     const brief = briefOverride ?? session.brief;
     const filename = session.source_filename;
     update({
@@ -165,6 +172,7 @@ function App() {
         redactions = out.redactions;
       }
       const res = restoreExtractResponse(await callExtract(brief, text, filename), redactions);
+      if (operation !== builderOperation.current) return;
       const rules = res.rules;
       const selections: Record<string, RuleSelection> = {};
       for (const r of rules) selections[r.id] = "selected";
@@ -181,6 +189,7 @@ function App() {
         intent_suggestion_reason: res.intent_suggestion_reason,
       });
     } catch (e: unknown) {
+      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -239,19 +248,7 @@ function App() {
     );
   }
 
-  if (processorOpen) {
-    return (
-      <ProcessorScreen
-        onBack={() => setProcessorOpen(false)}
-        onOpenLibrary={() => {
-          setProcessorOpen(false);
-          setLibraryOpen(true);
-        }}
-      />
-    );
-  }
-
-  return (
+  const builder = (
     <Shell
       stage={stage}
       onReset={onReset}
@@ -386,6 +383,23 @@ function App() {
       )}
     </Shell>
   );
+
+  return (
+    <>
+      <div hidden={processorOpen}>{builder}</div>
+      {processorOpen && (
+        <ProcessorScreen
+          onBack={() => setProcessorOpen(false)}
+          onOpenLibrary={() => {
+            setProcessorOpen(false);
+            setLibraryOpen(true);
+          }}
+        />
+      )}
+    </>
+  );
 }
 
-render(<App />, document.getElementById("root")!);
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing application root");
+render(<App />, root);

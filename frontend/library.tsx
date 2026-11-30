@@ -91,7 +91,7 @@ function LibraryScreen({
         <form onSubmit={(e) => { e.preventDefault(); if (enteredToken.trim()) { onTokenChange(enteredToken.trim()); setEnteredToken(""); } }}>
           <label htmlFor="library-token" className="block text-sm font-semibold mb-2">Admin access token</label>
           <p className="text-sm text-slate-600 mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
-          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onChange={(e) => setEnteredToken(e.target.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
+          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
           <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Open library</PrimaryButton>
         </form>
       </Card>}

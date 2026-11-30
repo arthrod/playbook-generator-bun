@@ -157,6 +157,8 @@ function ElicitStep({
     );
   }
 
+  const fields = elicitation.fields;
+
   function setAnswer(id: string, value: string) {
     setAnswers((prev) => ({ ...prev, [id]: value }));
     setCustom((prev) => ({ ...prev, [id]: "" }));
@@ -164,7 +166,7 @@ function ElicitStep({
 
   function submit() {
     const merged: Record<string, string> = { ...answers };
-    for (const f of elicitation!.fields) {
+    for (const f of fields) {
       const c = (custom[f.id] ?? "").trim();
       if (c) merged[f.id] = c;
     }
@@ -172,7 +174,7 @@ function ElicitStep({
     // Always convey it (even ""), so clearing the field actually clears it in
     // the brief rather than leaving the prior value stuck.
     merged.governing_law = govLawCustom.trim() || govLaw.trim();
-    for (const f of elicitation!.fields) {
+    for (const f of fields) {
       if (f.required && !(merged[f.id] ?? "").trim()) {
         setErr(`“${f.label}” is required — pick a chip or write your own.`);
         return;

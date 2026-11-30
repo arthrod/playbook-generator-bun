@@ -15,6 +15,7 @@ interface ProcessorScreenProps {
 }
 
 const POLL_INTERVAL_MS = 1200;
+const MAX_POLL_INTERVAL_MS = 9600;
 
 function formatCategoryLabel(category: DocumentCategory): string {
   switch (category) {
@@ -78,42 +79,57 @@ function formatStatusLabel(review: ReviewRecord): string {
 
 export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps) {
   const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [reviewSelection, setReviewSelection] = useState<{
+    id: string | null;
+    pendingIds: string[];
+  }>({ id: null, pendingIds: [] });
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const latestReviewsRequest = useRef(0);
 
   async function fetchPlaybooks(): Promise<void> {
+    setCatalogError(null);
     try {
       const res = await fetch("/api/processing/playbooks");
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPlaybook[];
-      if (Array.isArray(data)) {
-        setPlaybooks(data);
-      }
-    } catch {
-      // ignore transient load error
+      if (!Array.isArray(data)) throw new Error("Invalid response");
+      setPlaybooks(data);
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : String(err);
+      setCatalogError(`Could not load playbook catalog. ${detail}`);
     }
   }
 
-  async function fetchReviews(): Promise<void> {
+  async function fetchReviews(): Promise<boolean | undefined> {
+    const request = ++latestReviewsRequest.current;
     try {
       const res = await fetch("/api/reviews");
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as ReviewRecord[];
-      if (Array.isArray(data)) {
-        setReviews(data);
-        setSelectedReviewId((prev) => {
-          if (prev && data.some((r) => r.id === prev)) return prev;
-          return data.length > 0 ? data[0]!.id : null;
-        });
-      }
-    } catch {
-      // ignore transient poll error
+      if (request !== latestReviewsRequest.current) return;
+      if (!Array.isArray(data)) throw new Error("Invalid response");
+      const listedIds = new Set(data.map((review) => review.id));
+      setReviews(data);
+      setReviewSelection((prev) => {
+        const pendingIds = prev.pendingIds.filter((id) => !listedIds.has(id));
+        const keepSelection = prev.id !== null && (listedIds.has(prev.id) || pendingIds.includes(prev.id));
+        return { id: keepSelection ? prev.id : data[0]?.id ?? null, pendingIds };
+      });
+      setReviewsError(null);
+      return true;
+    } catch (err: unknown) {
+      if (request !== latestReviewsRequest.current) return;
+      const detail = err instanceof Error ? err.message : String(err);
+      setReviewsError(`Could not refresh reviews. ${detail}`);
+      return false;
     }
   }
 
@@ -122,17 +138,27 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
     void fetchReviews();
   }, []);
 
-  const hasActiveJobs = reviews.some(
+  const shouldPoll = reviewSelection.pendingIds.length > 0 || reviews.some(
     (r) => r.status === "queued" || r.status === "running",
   );
 
   useEffect(() => {
-    if (!hasActiveJobs) return;
-    const timer = window.setInterval(() => {
-      void fetchReviews();
-    }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [hasActiveJobs]);
+    if (!shouldPoll) return;
+    let stopped = false;
+    let delay = POLL_INTERVAL_MS;
+    async function poll() {
+      const refreshed = await fetchReviews();
+      if (stopped) return;
+      if (refreshed === true) delay = POLL_INTERVAL_MS;
+      if (refreshed === false) delay = Math.min(delay * 2, MAX_POLL_INTERVAL_MS);
+      timer = window.setTimeout(poll, delay);
+    }
+    let timer = window.setTimeout(poll, delay);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [shouldPoll]);
 
   async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
@@ -166,8 +192,11 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
         fileInputRef.current.value = "";
       }
       setShowPdfPreview(false);
-      await fetchReviews();
-      setSelectedReviewId(created.reviewId);
+      setReviewSelection((prev) => ({
+        id: created.reviewId,
+        pendingIds: [...prev.pendingIds, created.reviewId],
+      }));
+      void fetchReviews();
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : String(err));
     } finally {
@@ -176,7 +205,7 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
   }
 
   const selectedReview =
-    reviews.find((r) => r.id === selectedReviewId) ?? null;
+    reviews.find((r) => r.id === reviewSelection.id) ?? null;
 
   const playbookTitleById = new Map<string, string>();
   for (const pb of playbooks) {
@@ -228,9 +257,10 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
                     ref={fileInputRef}
                     type="file"
                     accept=".docx,.pdf"
+                    disabled={uploading}
                     onChange={(e) => {
                       const files = e.currentTarget.files;
-                      setSelectedFile(files && files.length > 0 ? files[0]! : null);
+                      setSelectedFile(files?.[0] ?? null);
                     }}
                     className="sr-only"
                   />
@@ -270,6 +300,12 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
                     </option>
                   ))}
                 </select>
+                {catalogError && (
+                  <div className="mt-2 space-y-2">
+                    <ErrorBox message={catalogError} />
+                    <GhostButton onClick={() => void fetchPlaybooks()}>Retry catalog</GhostButton>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -301,22 +337,28 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
               </button>
             </div>
 
-            {reviews.length === 0 ? (
+            {reviewsError && <ErrorBox message={reviewsError} />}
+            {reviewSelection.pendingIds.length > 0 && (
+              <p role="status" className="text-sm text-[var(--muted)]">Upload accepted. Waiting for the review to appear.</p>
+            )}
+
+            {reviews.length === 0 && reviewSelection.pendingIds.length === 0 && (
               <div className="border border-dashed border-[var(--faint)] bg-[var(--paper)] p-4">
                 <p className="text-sm text-[var(--muted)] m-0 leading-relaxed">
                   No documents processed yet. Upload a DOCX or PDF above to begin automated classification and redlining.
                 </p>
               </div>
-            ) : (
+            )}
+            {reviews.length > 0 && (
               <ul className="space-y-2.5 m-0 p-0 list-none" aria-live="polite">
                 {reviews.map((rev) => {
-                  const isSelected = rev.id === selectedReviewId;
+                  const isSelected = rev.id === reviewSelection.id;
                   return (
                     <li key={rev.id}>
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedReviewId(rev.id);
+                          setReviewSelection((prev) => ({ ...prev, id: rev.id }));
                           setShowPdfPreview(false);
                         }}
                         aria-current={isSelected ? "true" : undefined}
