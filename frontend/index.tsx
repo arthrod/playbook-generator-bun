@@ -63,7 +63,7 @@ function App() {
   // Document processing & redlining pipeline overlay.
   const [processorOpen, setProcessorOpen] = useState(false);
   // Access token stays only in component memory; it is never persisted with drafts.
-  const [libraryToken, setLibraryToken] = useState("");
+  const [adminToken, setAdminToken] = useState("");
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
   // against. Held transiently (not persisted) — it is a review tool, not a draft.
   const [counterRecord, setCounterRecord] = useState<PlaybookRecord | null>(null);
@@ -235,8 +235,8 @@ function App() {
   if (libraryOpen) {
     return (
       <LibraryScreen
-        token={libraryToken}
-        onTokenChange={setLibraryToken}
+        token={adminToken}
+        onTokenChange={setAdminToken}
         onClose={() => setLibraryOpen(false)}
         onOpenProcessor={() => {
           setLibraryOpen(false);
@@ -389,6 +389,8 @@ function App() {
       <div hidden={processorOpen}>{builder}</div>
       {processorOpen && (
         <ProcessorScreen
+          token={adminToken}
+          onTokenChange={setAdminToken}
           onBack={() => setProcessorOpen(false)}
           onOpenLibrary={() => {
             setProcessorOpen(false);

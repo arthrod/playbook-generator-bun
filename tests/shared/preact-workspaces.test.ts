@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { Window, type File, type HTMLButtonElement, type HTMLInputElement, type HTMLOptionElement } from "happy-dom";
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
@@ -29,7 +29,7 @@ const originalGlobals = {
 let win: Window;
 
 beforeEach(() => {
-  win = new Window({ url: "http://localhost/" });
+  win = new Window({ url: "http://localhost/", settings: { disableIframePageLoading: true } });
   Object.assign(globalThis, {
     document: win.document,
     window: win,
@@ -67,8 +67,9 @@ function settle() {
   return act(async () => { await Bun.sleep(0); });
 }
 
-function mountProcessor() {
-  return act(() => render(h(ProcessorScreen, { onBack: () => {} }), root()));
+function mountProcessor(token = "test-token") {
+  const props = { onBack: () => {}, token, onTokenChange: () => {} };
+  return act(() => render(h(ProcessorScreen, props), root()));
 }
 
 function processorFile() {
@@ -194,13 +195,18 @@ test.each(["succeeds", "fails"])("keeps the duplicated playbook when a stale ext
   expect(stored()).toMatchObject({ stage: "review", brief: { name: saved.name }, rules: saved.rules });
 });
 
-test("submits the typed library token before a change event", async () => {
+test("shares the typed library token with the processor", async () => {
   const authorizations: (string | null)[] = [];
   stubFetch(async (input, init) => {
     if (String(input) === "/api/mode") return Response.json({ demo: false });
     if (String(input).startsWith("/api/playbooks")) {
       authorizations.push(new Headers(init?.headers).get("authorization"));
       return Response.json({ playbooks: [] });
+    }
+    if (String(input) === "/api/processing/playbooks") return Response.json([]);
+    if (String(input) === "/api/reviews") {
+      authorizations.push(new Headers(init?.headers).get("authorization"));
+      return Response.json([]);
     }
     throw new Error(`Unexpected request ${input}`);
   });
@@ -220,6 +226,160 @@ test("submits the typed library token before a change event", async () => {
   expect(button("Open library").disabled).toBe(false);
   await act(() => button("Open library").click());
   expect(authorizations).toEqual(["Bearer typed-token"]);
+  await act(() => button("Process & Redline").click());
+  expect(authorizations).toEqual(["Bearer typed-token", "Bearer typed-token"]);
+});
+
+test("makes no processor requests until an admin token is submitted", async () => {
+  const requests: [string, string | null][] = [];
+  stubFetch(async (input, init) => {
+    if (String(input) === "/api/mode") return Response.json({ demo: false });
+    requests.push([String(input), new Headers(init?.headers).get("authorization")]);
+    return Response.json([]);
+  });
+  const entry = "../../frontend/index.tsx?processor-token";
+  await act(async () => { await import(entry); });
+  await act(() => button("Process & Redline").click());
+  expect(requests).toEqual([]);
+  expect(root().textContent).toContain("Admin access token");
+
+  const token = root().querySelector<HTMLInputElement>('#processor-token[type="password"]');
+  if (!token) throw new Error("Missing processor token field");
+  await act(() => {
+    token.value = " processor-secret ";
+    token.dispatchEvent(new win.Event("input", { bubbles: true }));
+  });
+  expect(requests).toEqual([]);
+  await act(() => button("Open processor").click());
+  expect(requests).toEqual([
+    ["/api/processing/playbooks", null],
+    ["/api/reviews", "Bearer processor-secret"],
+  ]);
+  expect(JSON.stringify(Object.values(win.localStorage))).not.toContain("processor-secret");
+  await act(() => button("Forget access token").click());
+  expect(requests).toHaveLength(2);
+  expect(root().textContent).toContain("Admin access token");
+});
+
+test.each([
+  [401, "Admin access token was rejected"],
+  [503, "Admin access is not configured"],
+])("explains a processor access failure with status %i", async (status, message) => {
+  stubFetch(async (input) => String(input) === "/api/reviews"
+    ? new Response(null, { status })
+    : Response.json([]));
+  await mountProcessor();
+  await settle();
+  expect(root().querySelector('[role="alert"]')?.textContent).toContain(message);
+});
+
+test("authorizes review listing, upload, and detail polling", async () => {
+  const detail = Promise.withResolvers<void>();
+  const requests: [string, string, string | null][] = [];
+  let uploaded = false;
+  stubFetch(async (input, init) => {
+    const path = String(input);
+    if (path === "/api/processing/playbooks") return Response.json([]);
+    requests.push([path, init?.method ?? "GET", new Headers(init?.headers).get("authorization")]);
+    if (path === "/api/reviews/review-1") {
+      detail.resolve();
+      return Response.json({ ...queuedReview, status: "done", outcome: "skipped_non_agreement" });
+    }
+    if (init?.method === "POST") {
+      uploaded = true;
+      return Response.json({ reviewId: queuedReview.id }, { status: 202 });
+    }
+    return Response.json(uploaded ? [queuedReview] : []);
+  });
+
+  await mountProcessor();
+  await act(() => chooseProcessorFile(queuedReview.file_name));
+  await act(() => button("Submit for Processing").click());
+  await settle();
+  expect(requests).toContainEqual(["/api/reviews", "GET", "Bearer test-token"]);
+  expect(requests).toContainEqual(["/api/reviews", "POST", "Bearer test-token"]);
+  await act(async () => {
+    await Promise.race([detail.promise, Bun.sleep(2000)]);
+    await Bun.sleep(0);
+  });
+  expect(requests).toContainEqual(["/api/reviews/review-1", "GET", "Bearer test-token"]);
+  expect(requests.every(([, , authorization]) => authorization === "Bearer test-token")).toBe(true);
+  expect(root().textContent).toContain("Skipped (Non-Agreement)");
+});
+
+test("uses authenticated object URLs for artifacts and revokes them on selection change and unmount", async () => {
+  const reviews: ReviewRecord[] = [
+    { ...queuedReview, status: "done", outcome: "redlined" },
+    { ...queuedReview, id: "review-2", file_name: "second.pdf", status: "done", outcome: "redlined" },
+  ];
+  const requests: [string, string | null][] = [];
+  stubFetch(async (input, init) => {
+    const path = String(input);
+    if (path === "/api/processing/playbooks") return Response.json([]);
+    if (path === "/api/reviews") return Response.json(reviews);
+    requests.push([path, new Headers(init?.headers).get("authorization")]);
+    const pdf = path.endsWith("/preview.pdf");
+    return new Response(path, { headers: { "content-type": pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } });
+  });
+
+  let nextUrl = 0;
+  const createUrl = spyOn(URL, "createObjectURL").mockImplementation(() => `blob:http://localhost/${++nextUrl}`);
+  const revokeUrl = spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const links = () => ({
+    docx: root().querySelector("a[download]")?.getAttribute("href") ?? "",
+    pdf: root().querySelector('a[target="_blank"]')?.getAttribute("href") ?? "",
+  });
+  try {
+    await mountProcessor();
+    await settle();
+    await settle();
+    expect(requests).toContainEqual(["/api/reviews/review-1/docx", "Bearer test-token"]);
+    expect(requests).toContainEqual(["/api/reviews/review-1/preview.pdf", "Bearer test-token"]);
+    const first = links();
+    expect(first.docx).toStartWith("blob:");
+    expect(first.pdf).toStartWith("blob:");
+    await act(() => button("Show Inline PDF").click());
+    expect(root().querySelector("iframe")?.getAttribute("src")).toBe(first.pdf);
+
+    const secondRow = root().querySelectorAll<HTMLButtonElement>(".pb-review-row")[1];
+    if (!secondRow) throw new Error("Missing second review");
+    await act(() => secondRow.click());
+    await settle();
+    expect(revokeUrl).toHaveBeenCalledWith(first.docx);
+    expect(revokeUrl).toHaveBeenCalledWith(first.pdf);
+    expect(root().querySelector("iframe")).toBeNull();
+    const second = links();
+    expect(second.docx).toStartWith("blob:");
+    expect(second.pdf).toStartWith("blob:");
+    expect(second).not.toEqual(first);
+    expect(requests).toContainEqual(["/api/reviews/review-2/docx", "Bearer test-token"]);
+    expect(requests).toContainEqual(["/api/reviews/review-2/preview.pdf", "Bearer test-token"]);
+
+    await act(() => render(null, root()));
+    expect(revokeUrl).toHaveBeenCalledWith(second.docx);
+    expect(revokeUrl).toHaveBeenCalledWith(second.pdf);
+    expect(revokeUrl).toHaveBeenCalledTimes(4);
+  } finally {
+    createUrl.mockRestore();
+    revokeUrl.mockRestore();
+  }
+});
+
+test("reports an unavailable PDF preview renderer", async () => {
+  stubFetch(async (input) => {
+    switch (String(input)) {
+      case "/api/reviews":
+        return Response.json([{ ...queuedReview, status: "done", outcome: "redlined" }]);
+      case "/api/reviews/review-1/preview.pdf":
+        return Response.json({ error: "preview renderer unavailable" }, { status: 503 });
+      default:
+        return Response.json([]);
+    }
+  });
+  await mountProcessor();
+  await settle();
+  await settle();
+  expect(root().querySelector('[role="alert"]')?.textContent).toContain("PDF preview renderer is unavailable");
 });
 
 test("reports catalog failures and retries without disabling auto-detect", async () => {
@@ -337,7 +497,7 @@ test("recovers an accepted upload when queue refreshes fail", async () => {
   expect(root().textContent).toContain("Could not refresh reviews");
   expect(root().textContent).toContain("Upload accepted");
 
-  await act(async () => { await retry.promise; });
+  await act(async () => { await retry.promise; await Bun.sleep(0); });
   expect(root().textContent).toContain("Network interrupted");
   await act(async () => { await recovery.promise; await Bun.sleep(0); });
   expect(root().textContent).not.toContain("Could not refresh reviews");

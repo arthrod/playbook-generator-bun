@@ -91,7 +91,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.textContent).toContain("Cancel");
       expect(root.textContent).toContain("Sample error");
 
-      render(h(ProcessorScreen, { onBack: () => {} }), root);
+      render(h(ProcessorScreen, { onBack: () => {}, token: "test-token", onTokenChange: () => {} }), root);
       await new Promise((r) => setTimeout(r, 20));
       expect(root.querySelector(".playbook-theme")).not.toBeNull();
       expect(root.querySelector("header.app-header")).not.toBeNull();

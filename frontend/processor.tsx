@@ -10,12 +10,32 @@ import type {
 } from "../shared/processing_types.ts";
 
 interface ProcessorScreenProps {
+  token: string;
+  onTokenChange: (token: string) => void;
   onBack: () => void;
   onOpenLibrary?: () => void;
 }
 
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_INTERVAL_MS = 9600;
+
+async function fetchReviewResponse(path: string, token: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(path, { ...init, headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 401) {
+    throw new Error("Admin access token was rejected. Forget it and enter the token for this deployment.");
+  }
+  if (res.status === 503) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error === "preview renderer unavailable"
+      ? "The PDF preview renderer is unavailable."
+      : "Admin access is not configured on this deployment.");
+  }
+  return res;
+}
+
+function isProcessing(review: ReviewRecord): boolean {
+  return review.status === "queued" || review.status === "running";
+}
 
 function formatCategoryLabel(category: DocumentCategory): string {
   switch (category) {
@@ -77,140 +97,8 @@ function formatStatusLabel(review: ReviewRecord): string {
   }
 }
 
-export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps) {
-  const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [reviewsError, setReviewsError] = useState<string | null>(null);
-  const [reviewSelection, setReviewSelection] = useState<{
-    id: string | null;
-    pendingIds: string[];
-  }>({ id: null, pendingIds: [] });
-  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showPdfPreview, setShowPdfPreview] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const latestReviewsRequest = useRef(0);
-
-  async function fetchPlaybooks(): Promise<void> {
-    setCatalogError(null);
-    try {
-      const res = await fetch("/api/processing/playbooks");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CatalogPlaybook[];
-      if (!Array.isArray(data)) throw new Error("Invalid response");
-      setPlaybooks(data);
-    } catch (err: unknown) {
-      const detail = err instanceof Error ? err.message : String(err);
-      setCatalogError(`Could not load playbook catalog. ${detail}`);
-    }
-  }
-
-  async function fetchReviews(): Promise<boolean | undefined> {
-    const request = ++latestReviewsRequest.current;
-    try {
-      const res = await fetch("/api/reviews");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as ReviewRecord[];
-      if (request !== latestReviewsRequest.current) return;
-      if (!Array.isArray(data)) throw new Error("Invalid response");
-      const listedIds = new Set(data.map((review) => review.id));
-      setReviews(data);
-      setReviewSelection((prev) => {
-        const pendingIds = prev.pendingIds.filter((id) => !listedIds.has(id));
-        const keepSelection = prev.id !== null && (listedIds.has(prev.id) || pendingIds.includes(prev.id));
-        return { id: keepSelection ? prev.id : data[0]?.id ?? null, pendingIds };
-      });
-      setReviewsError(null);
-      return true;
-    } catch (err: unknown) {
-      if (request !== latestReviewsRequest.current) return;
-      const detail = err instanceof Error ? err.message : String(err);
-      setReviewsError(`Could not refresh reviews. ${detail}`);
-      return false;
-    }
-  }
-
-  useEffect(() => {
-    void fetchPlaybooks();
-    void fetchReviews();
-  }, []);
-
-  const shouldPoll = reviewSelection.pendingIds.length > 0 || reviews.some(
-    (r) => r.status === "queued" || r.status === "running",
-  );
-
-  useEffect(() => {
-    if (!shouldPoll) return;
-    let stopped = false;
-    let delay = POLL_INTERVAL_MS;
-    async function poll() {
-      const refreshed = await fetchReviews();
-      if (stopped) return;
-      if (refreshed === true) delay = POLL_INTERVAL_MS;
-      if (refreshed === false) delay = Math.min(delay * 2, MAX_POLL_INTERVAL_MS);
-      timer = window.setTimeout(poll, delay);
-    }
-    let timer = window.setTimeout(poll, delay);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
-  }, [shouldPoll]);
-
-  async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
-    e.preventDefault();
-    setErrorMessage(null);
-    if (!selectedFile) {
-      setErrorMessage("Please select a .docx or .pdf file to process.");
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const form = new FormData();
-      form.append("file", selectedFile);
-      if (selectedPlaybookId.trim() !== "") {
-        form.append("playbookId", selectedPlaybookId.trim());
-      }
-
-      const res = await fetch("/api/reviews", {
-        method: "POST",
-        body: form,
-      });
-
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || `Upload failed (${res.status})`);
-      }
-
-      const created = (await res.json()) as CreateReviewResponse;
-      setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      setShowPdfPreview(false);
-      setReviewSelection((prev) => ({
-        id: created.reviewId,
-        pendingIds: [...prev.pendingIds, created.reviewId],
-      }));
-      void fetchReviews();
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : String(err));
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  const selectedReview =
-    reviews.find((r) => r.id === reviewSelection.id) ?? null;
-
-  const playbookTitleById = new Map<string, string>();
-  for (const pb of playbooks) {
-    playbookTitleById.set(pb.id, pb.title);
-  }
+export function ProcessorScreen({ token, onTokenChange, onBack, onOpenLibrary }: ProcessorScreenProps) {
+  const [enteredToken, setEnteredToken] = useState("");
 
   return (
     <div className="playbook-theme" data-testid="processor-screen">
@@ -241,6 +129,179 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
           </div>
         </section>
 
+        {token ? (
+          <>
+            <button type="button" onClick={() => onTokenChange("")} className="text-xs underline">Forget access token</button>
+            <ProcessorWorkspace key={token} token={token} />
+          </>
+        ) : (
+          <Card>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (enteredToken.trim()) {
+                onTokenChange(enteredToken.trim());
+                setEnteredToken("");
+              }
+            }}>
+              <label htmlFor="processor-token" className="block text-sm font-semibold mb-2">Admin access token</label>
+              <p className="text-sm text-slate-600 mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
+              <input id="processor-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
+              <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Open processor</PrimaryButton>
+            </form>
+          </Card>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ProcessorWorkspace({ token }: { token: string }) {
+  const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [reviewSelection, setReviewSelection] = useState<{
+    id: string | null;
+    pendingIds: string[];
+  }>({ id: null, pendingIds: [] });
+  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [requestController] = useState(() => new AbortController());
+  const { signal } = requestController;
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const latestReviewsRequest = useRef(0);
+
+  async function fetchPlaybooks(): Promise<void> {
+    setCatalogError(null);
+    try {
+      const res = await fetch("/api/processing/playbooks", { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as CatalogPlaybook[];
+      if (signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Invalid response");
+      setPlaybooks(data);
+    } catch (err: unknown) {
+      if (signal.aborted) return;
+      const detail = err instanceof Error ? err.message : String(err);
+      setCatalogError(`Could not load playbook catalog. ${detail}`);
+    }
+  }
+
+  async function fetchReviews(detailId?: string): Promise<boolean | undefined> {
+    const request = ++latestReviewsRequest.current;
+    const isCurrent = () => !signal.aborted && request === latestReviewsRequest.current;
+    try {
+      const res = await fetchReviewResponse("/api/reviews", token, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as ReviewRecord[];
+      if (!isCurrent()) return;
+      if (!Array.isArray(data)) throw new Error("Invalid response");
+      const listedIds = new Set(data.map((review) => review.id));
+      setReviews(data);
+      setReviewSelection((prev) => {
+        const pendingIds = prev.pendingIds.filter((id) => !listedIds.has(id));
+        const keepSelection = prev.id !== null && (listedIds.has(prev.id) || pendingIds.includes(prev.id));
+        return { id: keepSelection ? prev.id : data[0]?.id ?? null, pendingIds };
+      });
+      if (detailId && data.some((review) => review.id === detailId && isProcessing(review))) {
+        const detailRes = await fetchReviewResponse(`/api/reviews/${encodeURIComponent(detailId)}`, token, { signal });
+        if (!detailRes.ok) throw new Error(`HTTP ${detailRes.status}`);
+        const detail = (await detailRes.json()) as ReviewRecord;
+        if (!isCurrent()) return;
+        setReviews((prev) => prev.map((review) => review.id === detailId ? detail : review));
+      }
+      setReviewsError(null);
+      return true;
+    } catch (err: unknown) {
+      if (!isCurrent()) return;
+      const detail = err instanceof Error ? err.message : String(err);
+      setReviewsError(`Could not refresh reviews. ${detail}`);
+      return false;
+    }
+  }
+
+  useEffect(() => {
+    void fetchPlaybooks();
+    void fetchReviews();
+    return () => requestController.abort();
+  }, []);
+
+  const selectedReview = reviews.find((r) => r.id === reviewSelection.id) ?? null;
+  const activeReviewId = selectedReview && isProcessing(selectedReview) ? selectedReview.id : undefined;
+  const shouldPoll = reviewSelection.pendingIds.length > 0 || reviews.some(isProcessing);
+
+  useEffect(() => {
+    if (!shouldPoll) return;
+    let stopped = false;
+    let delay = POLL_INTERVAL_MS;
+    async function poll() {
+      const refreshed = await fetchReviews(activeReviewId);
+      if (stopped) return;
+      if (refreshed === true) delay = POLL_INTERVAL_MS;
+      if (refreshed === false) delay = Math.min(delay * 2, MAX_POLL_INTERVAL_MS);
+      timer = window.setTimeout(poll, delay);
+    }
+    let timer = window.setTimeout(poll, delay);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [shouldPoll, activeReviewId]);
+
+  async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
+    setErrorMessage(null);
+    if (!selectedFile) {
+      setErrorMessage("Please select a .docx or .pdf file to process.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
+      if (selectedPlaybookId.trim() !== "") {
+        form.append("playbookId", selectedPlaybookId.trim());
+      }
+
+      const res = await fetchReviewResponse("/api/reviews", token, {
+        method: "POST",
+        body: form,
+        signal,
+      });
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error || `Upload failed (${res.status})`);
+      }
+
+      const created = (await res.json()) as CreateReviewResponse;
+      if (signal.aborted) return;
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setReviewSelection((prev) => ({
+        id: created.reviewId,
+        pendingIds: [...prev.pendingIds, created.reviewId],
+      }));
+      void fetchReviews();
+    } catch (err: unknown) {
+      if (!signal.aborted) setErrorMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (!signal.aborted) setUploading(false);
+    }
+  }
+
+  const playbookTitleById = new Map<string, string>();
+  for (const pb of playbooks) {
+    playbookTitleById.set(pb.id, pb.title);
+  }
+
+  return (
+    <>
         <Card>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -357,10 +418,7 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
                     <li key={rev.id}>
                       <button
                         type="button"
-                        onClick={() => {
-                          setReviewSelection((prev) => ({ ...prev, id: rev.id }));
-                          setShowPdfPreview(false);
-                        }}
+                        onClick={() => setReviewSelection((prev) => ({ ...prev, id: rev.id }))}
                         aria-current={isSelected ? "true" : undefined}
                         className={`pb-review-row${isSelected ? " is-selected" : ""}`}
                       >
@@ -654,44 +712,85 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
 
                   {selectedReview.status === "done" &&
                     selectedReview.outcome === "redlined" && (
-                      <div className="space-y-4 pt-4 pb-rule-top-ink">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <a
-                            href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/docx`}
-                            className="demo-button demo-button-primary"
-                          >
-                            Download Redlined DOCX
-                          </a>
-                          <a
-                            href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="demo-button"
-                          >
-                            Open PDF Preview
-                          </a>
-                          <GhostButton
-                            onClick={() => setShowPdfPreview((prev) => !prev)}
-                          >
-                            {showPdfPreview ? "Hide Inline Preview" : "Show Inline PDF"}
-                          </GhostButton>
-                        </div>
-
-                        {showPdfPreview && (
-                          <iframe
-                            title={`PDF Preview for ${selectedReview.file_name}`}
-                            src={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
-                            className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
-                          />
-                        )}
-                      </div>
+                      <ReviewArtifacts key={selectedReview.id} review={selectedReview} token={token} />
                     )}
                 </div>
               </Card>
             )}
           </div>
         </div>
-      </main>
+    </>
+  );
+}
+
+function useReviewArtifact(path: string, token: string) {
+  const [artifact, setArtifact] = useState<{ url?: string; filename?: string; error?: string } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let url: string | undefined;
+
+    async function load() {
+      try {
+        const res = await fetchReviewResponse(path, token, { signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        const filename = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1];
+        setArtifact({ url, filename });
+      } catch (err: unknown) {
+        if (!signal.aborted) setArtifact({ error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+
+    void load();
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [path, token]);
+
+  return artifact;
+}
+
+function ReviewArtifacts({ review, token }: { review: ReviewRecord; token: string }) {
+  const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const path = `/api/reviews/${encodeURIComponent(review.id)}`;
+  const docx = useReviewArtifact(`${path}/docx`, token);
+  const pdf = useReviewArtifact(`${path}/preview.pdf`, token);
+
+  return (
+    <div className="space-y-4 pt-4 pb-rule-top-ink">
+      {(!docx || !pdf) && <p role="status" className="text-sm text-[var(--muted)]">Loading review files…</p>}
+      {docx?.error && <ErrorBox message={`Could not load redlined DOCX. ${docx.error}`} />}
+      {pdf?.error && <ErrorBox message={`Could not load PDF preview. ${pdf.error}`} />}
+      <div className="flex flex-wrap items-center gap-3">
+        {docx?.url && (
+          <a href={docx.url} download={docx.filename ?? "redlined.docx"} className="demo-button demo-button-primary">
+            Download Redlined DOCX
+          </a>
+        )}
+        {pdf?.url && (
+          <>
+            <a href={pdf.url} target="_blank" rel="noreferrer" className="demo-button">
+              Open PDF Preview
+            </a>
+            <GhostButton onClick={() => setShowPdfPreview((prev) => !prev)}>
+              {showPdfPreview ? "Hide Inline Preview" : "Show Inline PDF"}
+            </GhostButton>
+          </>
+        )}
+      </div>
+
+      {showPdfPreview && pdf?.url && (
+        <iframe
+          title={`PDF Preview for ${review.file_name}`}
+          src={pdf.url}
+          className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
+        />
+      )}
     </div>
   );
 }
