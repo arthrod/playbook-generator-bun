@@ -67,6 +67,15 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
     expect(cfg.fallbackModels).toEqual(OPENROUTER_FALLBACK_MODELS);
   });
 
+  it("ignores OPENAI_BASE_URL when creating the OpenRouter client", () => {
+    stashEnv();
+    delete process.env.OPENROUTER_BASE_URL;
+    process.env.OPENAI_BASE_URL = "https://proxy.example.com/v1";
+
+    const client = createOpenRouterClient({ apiKey: "dummy-test-key" });
+    expect(client.baseURL).toBe(DEFAULT_OPENROUTER_BASE_URL);
+  });
+
   it("parses OPENROUTER_API_KEY from a temporary .env file without leaking secrets", () => {
     stashEnv();
     for (const k of ENV_KEYS) delete process.env[k];
@@ -109,7 +118,18 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
       ok: true,
       n: 2,
     });
+    expect(parseJsonContent('```JSON\r\n\r\n{"ok":true}\r\n```')).toEqual({
+      ok: true,
+    });
     expect(() => parseJsonContent("not valid json")).toThrow();
+  });
+
+  it("rejects a long unclosed JSON fence promptly", () => {
+    const incomplete = "```json\n" + " \n".repeat(45_000) + "{";
+    const start = performance.now();
+
+    expect(() => parseJsonContent(incomplete)).toThrow(SyntaxError);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 
   it("routes backend/llm.ts calls through OpenRouter baseURL with required headers", async () => {
@@ -150,6 +170,8 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
       process.env.OPENROUTER_API_KEY = "sk-or-mock-key-for-local-server";
       process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${server.port}/v1`;
       process.env.OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free";
+      delete process.env.OPENROUTER_SITE_URL;
+      delete process.env.OPENROUTER_APP_TITLE;
 
       const answer = await explain(
         { name: "Test NDA", contract_type: "mutual NDA" },

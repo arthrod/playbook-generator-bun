@@ -116,7 +116,6 @@ export function getOpenRouterConfig(
   const baseURL =
     opts?.baseURL?.trim() ||
     process.env.OPENROUTER_BASE_URL?.trim() ||
-    process.env.OPENAI_BASE_URL?.trim() ||
     DEFAULT_OPENROUTER_BASE_URL;
   const model = getOpenRouterModel(opts?.model);
   const defaultHeaders: Record<string, string> = {
@@ -167,11 +166,13 @@ export function parseJsonContent(raw: string): unknown {
     return JSON.parse(raw);
   } catch (originalError) {
     const trimmed = raw.trim();
-    const fenceMatch = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(
-      trimmed,
-    );
-    if (fenceMatch) {
-      return JSON.parse(fenceMatch[1]);
+    if (trimmed.endsWith("\n```")) {
+      const closingLength = trimmed.endsWith("\r\n```") ? 5 : 4;
+      const content = trimmed.slice(0, -closingLength);
+      const openingFence = /^```(?:json)?\s*\n/i.exec(content);
+      if (openingFence) {
+        return JSON.parse(content.slice(openingFence[0].length));
+      }
     }
     throw originalError;
   }
