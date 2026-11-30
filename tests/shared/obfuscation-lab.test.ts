@@ -123,3 +123,14 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
     }
   });
 });
+
+describe("normalizeForForensics", () => {
+  test("strips markup tags in linear time even with many unclosed '<'", async () => {
+    const { normalizeForForensics } = await import("../../src/obfuscation/templates.ts");
+    expect(normalizeForForensics("a<b>c</b>d")).toBe("a c d");
+    const hostile = "<x".repeat(120_000);
+    const start = performance.now();
+    normalizeForForensics(hostile);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});

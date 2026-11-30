@@ -427,8 +427,8 @@ function decodeZwBinaryRun(run: string): string {
  * Strips invisible controls and decodes Unicode Tags, Variation Selectors,
  * Zero-Width Binary streams, PUA custom-font codepoints, and Cyrillic homoglyphs.
  */
-function normalizeForForensics(raw: string): string {
-  const out = raw.replace(/<[^>]+>/g, " ");
+export function normalizeForForensics(raw: string): string {
+  const out = raw.replace(/<[^<>]*>/g, " ");
   let rebuilt = "";
   let zwBitRun = "";
 
