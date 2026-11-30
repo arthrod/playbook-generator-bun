@@ -1,0 +1,169 @@
+{
+  "id": "pb-dpa",
+  "title": "Data Processing Agreement (DPA)",
+  "description": "Privacy and data protection addendum between a Data Controller and Data Processor governing personal data processing instructions, sub-processors, security measures, breach notice, and cross-border transfers.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Data Processing Agreement (DPA) Playbook",
+    "agreement_type": "data processing agreement",
+    "party_vocabulary": "Controller / Processor",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Ensure GDPR/UK GDPR/CCPA compliance, strict documented-instruction limits, sub-processor objection rights, 48-hour breach notice, and valid international transfer mechanisms.",
+      "name": "Data Processing Agreement (DPA) Playbook",
+      "audience": "legal",
+      "our_side": "controller / customer",
+      "contract_type": "data processing agreement",
+      "granularity": "default",
+      "notes": "Controller-side privacy playbook aligned with GDPR Art. 28, UK Addendum, and US state privacy laws.",
+      "governing_law": "England & Wales"
+    },
+    "summary": "Controller-side ACC playbook for Data Processing Agreements enforcing GDPR Article 28 mandates, rapid breach notification, sub-processor accountability, and lawful cross-border transfers.",
+    "ai_notes": "Use Controller/Processor terminology strictly; verify SCCs and sub-processor liability flow-down.",
+    "source_excerpt": "Data Processing Agreement baseline clauses covering processing scope, sub-processors, TOMs, personal data breach notice, data subject requests, international transfers, and audit/deletion rights.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "dpa-processing-scope",
+        "topic": "Processing Scope & Documented Instructions",
+        "preferred": "Require Processor to process Personal Data solely on Controller's documented instructions, prohibit any 'sale' or 'sharing' under CCPA/CPRA or secondary commercial use, and obligate Processor to notify Controller if an instruction violates applicable data protection law.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow Processor to process strictly anonymized statistical metrics that cannot reasonably be re-identified as Personal Data.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Permitting Processor to combine Personal Data with third-party datasets, act as an independent Controller for its own analytics, or sell/share Personal Data.",
+        "risk": "red",
+        "sample_language": "Processor shall process Personal Data solely on documented instructions from Controller and shall not retain, use, sell, share, or disclose Personal Data for any purpose other than performing the contracted services. Processor shall immediately inform Controller if, in its opinion, an instruction infringes applicable Data Protection Laws.",
+        "escalate_when": "Processor insists on independent Controller rights over Controller's Personal Data or refuses CCPA service-provider prohibitions.",
+        "source_quote": "Processor may process Personal Data for its own legitimate business and product analytics purposes.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "GDPR Article 28(3)(a) and CCPA service-provider status both fail if Processor can repurpose Personal Data for its own benefit."
+      },
+      {
+        "id": "dpa-subprocessors",
+        "topic": "Sub-processor Prior Notice & Objection Right",
+        "preferred": "Require at least thirty (30) days' prior written notice before adding or replacing any Sub-processor, grant Controller a reasonable right to object (with penalty-free termination and pro-rata refund if unresolved), and hold Processor fully liable for Sub-processor acts and omissions.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept fifteen (15) days' advance email/portal subscription notice for new Sub-processors if Processor remains strictly liable and provides an objection termination right.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "General authorization of Sub-processors with no advance notice, no objection remedy, or disclaimer of Processor liability for Sub-processor breaches.",
+        "risk": "yellow",
+        "sample_language": "Processor shall provide Controller at least thirty (30) days' prior written notice of any intended addition or replacement of a Sub-processor. If Controller objects on reasonable data protection grounds and Processor cannot provide a workaround, Controller may terminate the affected services without penalty and receive a pro-rata refund. Processor remains fully liable for all Sub-processor obligations.",
+        "escalate_when": "Processor disclaims vicarious liability for Sub-processors or refuses advance notice of Sub-processor changes.",
+        "source_quote": "Processor may engage sub-processors at its discretion without notice and is not liable for their actions.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "GDPR Article 28(2) and 28(4) mandate prior notice/objection mechanics and full downstream Processor accountability."
+      },
+      {
+        "id": "dpa-toms",
+        "topic": "Technical & Organizational Security Measures (TOMs)",
+        "preferred": "Attach a concrete Annex detailing Technical and Organizational Measures (encryption in transit/at rest, RBAC, MFA, logging, vulnerability management) and prohibit Processor from materially degrading overall security posture during the term.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Reference Processor's published security exhibit by URL only if Processor commits not to materially reduce security protections and provides versioned archives.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Leaving the TOMs Annex blank or permitting Processor to unilaterally weaken security controls without notice.",
+        "risk": "green",
+        "sample_language": "Processor shall implement and maintain the Technical and Organizational Measures set forth in Annex II, including encryption in transit and at rest, role-based access controls, and annual penetration testing, and shall not materially decrease overall security during the term.",
+        "escalate_when": "Processor refuses to attach concrete TOMs or insists on unilateral rights to reduce security controls.",
+        "source_quote": "Processor will apply such security measures as it deems appropriate from time to time.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "GDPR Article 32 requires documented, verifiable technical and organizational security safeguards."
+      },
+      {
+        "id": "dpa-breach-notice",
+        "topic": "Personal Data Breach Notification (≤48 Hours)",
+        "preferred": "Require Processor to notify Controller without undue delay and in any event within forty-eight (48) hours after becoming aware of a Personal Data Breach, provide ongoing forensic updates, and refrain from notifying regulators or data subjects without Controller's prior written approval unless legally mandated.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept forty-eight (48) hours from confirmation of a breach affecting Controller's Personal Data if Processor commits to immediate good-faith investigation.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "72-hour or open-ended 'commercially reasonable' notice periods that leave Controller unable to meet its own 72-hour GDPR Article 33 supervisory authority deadline.",
+        "risk": "red",
+        "sample_language": "Processor shall notify Controller in writing without undue delay and no later than forty-eight (48) hours after becoming aware of a Personal Data Breach, detailing affected data categories, root cause, and remediation steps. Processor shall not notify any regulator or data subject on Controller's behalf without Controller's prior written consent.",
+        "escalate_when": "Processor insists on 72+ hours or refuses to coordinate public/regulatory breach communications with Controller.",
+        "source_quote": "Processor will notify Controller of confirmed security breaches within a commercially reasonable time.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Controllers face a strict 72-hour statutory notification clock under GDPR Article 33 and need upstream notice within 48 hours."
+      },
+      {
+        "id": "dpa-dsr-dpia",
+        "topic": "Data Subject Rights & DPIA Assistance",
+        "preferred": "Obligate Processor to promptly notify Controller (within 2 business days) of any direct Data Subject Request, never respond directly unless instructed, and provide reasonable assistance with DSRs, DPIAs, and supervisory authority consultations at no additional charge for standard requests.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow Processor to charge reasonable documented time-and-materials fees solely for bespoke DPIA or regulatory consulting exceeding standard documentation.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Allowing Processor to respond directly to data subjects without authorization or charging punitive fees for basic access/deletion assistance.",
+        "risk": "green",
+        "sample_language": "Processor shall notify Controller within two (2) business days of receiving any Data Subject Request and shall not respond directly without Controller's written instruction. Processor shall provide reasonable assistance to enable Controller to fulfill DSRs, DPIAs, and regulatory consultations.",
+        "escalate_when": "Processor refuses to forward Data Subject Requests promptly or refuses DPIA assistance.",
+        "source_quote": "Processor has no obligation to assist with data subject requests or privacy impact assessments.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Controllers bear strict statutory deadlines (typically 30 days) for fulfilling access, rectification, and erasure requests."
+      },
+      {
+        "id": "dpa-international-transfers",
+        "topic": "International Transfers & Standard Contractual Clauses",
+        "preferred": "Prohibit cross-border transfers of EEA, UK, or Swiss Personal Data to non-adequate countries without an approved transfer mechanism, automatically incorporating the 2021 EU Standard Contractual Clauses (Module Two/Three), UK IDTA/Addendum, and Swiss Addendum.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Rely on EU-US Data Privacy Framework certification for US transfers paired with the 2021 EU SCCs as an automatic fallback if DPF lapses or is invalidated.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Permitting unrestricted global transfers without SCCs, UK Addendum, or Transfer Impact Assessment cooperation.",
+        "risk": "red",
+        "sample_language": "Processor shall not transfer EEA, UK, or Swiss Personal Data to a non-adequate third country without implementing a lawful transfer mechanism. Where applicable, the 2021 EU Standard Contractual Clauses (Module Two), the UK International Data Transfer Addendum, and the Swiss FADP Addendum are hereby incorporated by reference.",
+        "escalate_when": "Processor refuses to sign the 2021 EU SCCs / UK Addendum or declines to disclose data hosting locations.",
+        "source_quote": "Processor may transfer and store Personal Data in any jurisdiction worldwide without restriction.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Unlawful cross-border transfers carry maximum-tier GDPR fines and immediate processing suspension orders."
+      },
+      {
+        "id": "dpa-audit-deletion",
+        "topic": "Audit Rights & Post-Termination Deletion",
+        "preferred": "Provide Controller annual access to independent third-party audit reports plus an on-site audit right upon reasonable notice (or immediately following a Personal Data Breach), and mandate deletion or return of all Personal Data with written certification within thirty (30) days of termination.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Satisfy routine annual audits first via independent ISO 27001 / SOC 2 Type II reports and security questionnaires, reserving on-site audits for unresolved gaps, breaches, or regulatory requests.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Waiving Controller's GDPR Article 28(3)(h) audit right entirely or allowing Processor to retain Personal Data indefinitely after contract termination.",
+        "risk": "yellow",
+        "sample_language": "Processor shall make available independent third-party audit reports annually and permit on-site audits by Controller or its auditor upon reasonable notice, or promptly following a Personal Data Breach or regulatory directive. Within thirty (30) days after termination, Processor shall delete or return all Personal Data and certify deletion in writing.",
+        "escalate_when": "Processor refuses regulatory/for-cause on-site audits or declines certified post-termination deletion.",
+        "source_quote": "Controller waives all audit rights and Processor may retain backup data indefinitely.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Verifiable audit rights and certified deletion are non-negotiable statutory requirements under GDPR Article 28."
+      }
+    ]
+  }
+}
