@@ -43,7 +43,9 @@ export function normalizeExtractedPdfTextToMarkdown(text: string): string {
   const lines = cleaned
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+    .filter((line) => line.length > 0)
+    // CommonMark backslash escapes keep ASCII punctuation literal, including CriticMarkup delimiters.
+    .map((line) => line.replace(/[!-\/:-@\[-`{-~]/g, "\\$&"));
 
   return lines.join("\n\n");
 }

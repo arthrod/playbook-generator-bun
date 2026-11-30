@@ -27,6 +27,23 @@ describe("PDF Ingest", () => {
     expect(md).toBe("TITLE\n\nFirst line\n\nSecond page line\n\nThird line");
   });
 
+  it("preserves literal Markdown and CriticMarkup in reconstructed DOCX text", async () => {
+    const lines = [
+      "# Contract terms",
+      "Use code *X* verbatim. {++Added++} {--Removed--} {==Marked==}{>>note<<}",
+      "[reference](https://example.test) \\ path &copy;",
+    ];
+    const ingest = createPdfIngest(docxEngine, {
+      primary: async () => lines.join("\n"),
+    });
+
+    const { docx } = await ingest.pdfToDocx(TEXT_PDF);
+    const paragraphs = await docxEngine.readParagraphs(docx);
+    expect(paragraphs.map((p) => p.text)).toEqual(lines);
+    expect(await docxEngine.listChanges(docx)).toEqual([]);
+    expect(await docxEngine.listComments(docx)).toEqual([]);
+  });
+
   it("reconstructs fixtures/text.pdf into a valid DOCX with expected NDA text and reconstructed warning", async () => {
     const { docx, warnings } = await pdfIngest.pdfToDocx(TEXT_PDF);
 

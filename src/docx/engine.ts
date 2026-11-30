@@ -221,11 +221,10 @@ export class JubarteDocxEngine implements DocxEngine {
       const level = parseHeadingLevel(p.style);
       const trimmedText = p.text.trim();
       if (level !== null && trimmedText.length > 0) {
-        while (
-          headingStack.length > 0 &&
-          headingStack[headingStack.length - 1]!.level >= level
-        ) {
+        let lastHeading = headingStack.at(-1);
+        while (lastHeading && lastHeading.level >= level) {
           headingStack.pop();
+          lastHeading = headingStack.at(-1);
         }
         headingStack.push({ level, title: trimmedText });
       }
@@ -238,6 +237,11 @@ export class JubarteDocxEngine implements DocxEngine {
     });
   }
 
+  /**
+   * Validates each anchor as an exact, unique match in its paragraph of the
+   * input DOCX before delegating edits to Jubarte with the revision policy.
+   * Throws AnchorError for a missing paragraph or a missing or ambiguous anchor.
+   */
   async applyPlan(
     bytes: Uint8Array,
     ops: EditOp[],
@@ -249,8 +253,7 @@ export class JubarteDocxEngine implements DocxEngine {
       paragraphById.set(para.id, para);
     }
 
-    for (let i = 0; i < ops.length; i += 1) {
-      const op = ops[i]!;
+    for (const [i, op] of ops.entries()) {
       const target = paragraphById.get(op.paragraphId);
       if (!target) {
         throw new AnchorError("PARAGRAPH_NOT_FOUND", op, i, 0);
@@ -276,7 +279,12 @@ export class JubarteDocxEngine implements DocxEngine {
     }
 
     const trimmedGeneralComment = opts.generalComment?.trim() ?? "";
-    if (ops.length === 0 && trimmedGeneralComment.length === 0) {
+    const existingRevisions = opts.existingRevisions ?? "keep";
+    if (
+      ops.length === 0 &&
+      trimmedGeneralComment.length === 0 &&
+      existingRevisions === "keep"
+    ) {
       return new Uint8Array(bytes);
     }
 
@@ -300,7 +308,7 @@ export class JubarteDocxEngine implements DocxEngine {
     const plan: JubartePlan = {
       schema_version: 1,
       author: opts.author,
-      existing_revisions: opts.existingRevisions ?? "keep",
+      existing_revisions: existingRevisions,
       operations,
     };
 

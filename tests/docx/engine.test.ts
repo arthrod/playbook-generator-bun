@@ -110,6 +110,22 @@ describe("JubarteDocxEngine", () => {
     expect(out).toEqual(SMALL_DOCX);
   });
 
+  it("honors accept and reject revision policies with an empty plan", async () => {
+    for (const [existingRevisions, expectedTerm] of [
+      ["accept", "one (1) year"],
+      ["reject", "five (5) years"],
+    ] as const) {
+      const out = await engine.applyPlan(COUNTERPARTY_DOCX, [], {
+        author: "Playbook Reviewer",
+        existingRevisions,
+      });
+
+      expect(await engine.listChanges(out)).toEqual([]);
+      const paragraph = (await engine.readParagraphs(out)).find((p) => p.id === "p5");
+      expect(paragraph?.text).toContain(expectedTerm);
+    }
+  });
+
   it("atomically rejects missing anchor (ANCHOR_NOT_FOUND) without mutating input", async () => {
     const input = new Uint8Array(SMALL_DOCX);
     const snapshot = new Uint8Array(SMALL_DOCX);
@@ -269,6 +285,18 @@ describe("JubarteDocxEngine", () => {
     );
     expect(counterpartyChanges.length).toBe(priorChanges.length);
     expect(counterpartyComments.length).toBe(priorComments.length);
+    const contentKey = ({ author, type, text }: {
+      author: string;
+      type?: string;
+      text: string;
+    }) => JSON.stringify([author, type, text]);
+    expect([
+      counterpartyChanges.map(contentKey).sort(),
+      counterpartyComments.map(contentKey).sort(),
+    ]).toEqual([
+      priorChanges.map(contentKey).sort(),
+      priorComments.map(contentKey).sort(),
+    ]);
 
     // New Playbook Reviewer changes & comments added, with generalComment first for this author
     const reviewerChanges = afterChanges.filter(
