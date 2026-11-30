@@ -11,12 +11,12 @@ async function getAppFetch() {
 }
 
 describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
-  test("provides 5 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts", () => {
+  test("provides 6 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts", () => {
     const templates = listObfuscatedTemplates();
-    expect(templates).toHaveLength(5);
+    expect(templates).toHaveLength(6);
 
     const techniques = new Set(templates.map((t) => t.technique));
-    expect(techniques.size).toBe(5);
+    expect(techniques.size).toBe(6);
 
     for (const tpl of templates) {
       expect(tpl.downloadable).toBe(false);
@@ -27,9 +27,14 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
       expect(analysis!.normalizedSearchMatched).toBe(true);
       expect(analysis!.findingCount).toBeGreaterThanOrEqual(1);
     }
+
+    const tagAnalysis = analyzeObfuscatedTemplate("obf-unicode-tag-smuggle");
+    expect(tagAnalysis?.decodedHiddenText).toContain("Background IP");
+    expect(tagAnalysis?.decodedHiddenText).toContain("unlimited liability");
+    expect(tagAnalysis?.findings.some((f) => f.kind === "unicode_tag_smuggle")).toBe(true);
   });
 
-  test("GET /api/obfuscation/templates lists all 5 templates with downloadPolicy=disabled and no raw download URLs", async () => {
+  test("GET /api/obfuscation/templates lists all 6 templates with downloadPolicy=disabled and no raw download URLs", async () => {
     const appFetch = await getAppFetch();
     const res = await appFetch(new Request("http://localhost/api/obfuscation/templates"));
     expect(res.status).toBe(200);
@@ -38,7 +43,7 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
       templates: { id: string; downloadable: boolean; rawPayload?: string }[];
     };
     expect(body.downloadPolicy).toBe("disabled");
-    expect(body.templates).toHaveLength(5);
+    expect(body.templates).toHaveLength(6);
     for (const t of body.templates) {
       expect(t.downloadable).toBe(false);
       expect(t.rawPayload).toBeUndefined();

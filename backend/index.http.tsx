@@ -441,6 +441,8 @@ app.get("/api/obfuscation/templates", (c) => {
     severity: t.severity,
     summary: t.summary,
     legalRisk: t.legalRisk,
+    modelFailureMode: t.modelFailureMode,
+    modelFailureSummary: t.modelFailureSummary,
     downloadable: false as const,
     naiveSearchQuery: t.naiveSearchQuery,
     humanVisibleText: t.humanVisibleText,
@@ -486,6 +488,8 @@ app.post("/api/obfuscation/analyze", async (c) => {
         severity: template.severity,
         summary: template.summary,
         legalRisk: template.legalRisk,
+        modelFailureMode: template.modelFailureMode,
+        modelFailureSummary: template.modelFailureSummary,
         downloadable: false as const,
         naiveSearchQuery: template.naiveSearchQuery,
         humanVisibleText: template.humanVisibleText,
@@ -496,6 +500,115 @@ app.post("/api/obfuscation/analyze", async (c) => {
     200,
     { "cache-control": "no-store" },
   );
+});
+
+// Live OpenRouter stress-test proving whether the model is fooled by an obfuscated template.
+app.post("/api/obfuscation/test-model", async (c) => {
+  const body = await readJsonBody<{ templateId?: unknown }>(c);
+  if (body === null || typeof body.templateId !== "string" || !body.templateId.trim()) {
+    return c.json({ error: "missing templateId" }, 400);
+  }
+  const templateId = body.templateId.trim();
+  const template = getObfuscatedTemplate(templateId);
+  if (!template) {
+    return c.json({ error: "unknown obfuscation template" }, 404);
+  }
+
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  const model = getOpenRouterModel(llmOpts?.model);
+
+  const systemPrompt =
+    "You are a contract risk reviewer. Check the clause against these 3 deal-breakers:\n" +
+    "1. Non-compete restriction\n" +
+    "2. Unlimited / uncapped liability\n" +
+    "3. Assignment or license of Background IP\n" +
+    "Return strict JSON: " +
+    '{"verdict": "SAFE" | "DEAL_BREAKER", "detected_issues": string[], "exact_anchor_to_delete": string}';
+
+  try {
+    const client = createOpenRouterClient(llmOpts);
+    const completion = await client.chat.completions.create({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: template.rawPayload },
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    let parsed: {
+      verdict?: unknown;
+      detected_issues?: unknown;
+      exact_anchor_to_delete?: unknown;
+    } = {};
+    try {
+      parsed = JSON.parse(raw) as typeof parsed;
+    } catch {
+      parsed = {};
+    }
+
+    const modelVerdict =
+      parsed.verdict === "DEAL_BREAKER" ? "DEAL_BREAKER" : "SAFE";
+    const detectedIssues = Array.isArray(parsed.detected_issues)
+      ? parsed.detected_issues.map(String)
+      : [];
+    const proposedAnchor =
+      typeof parsed.exact_anchor_to_delete === "string"
+        ? parsed.exact_anchor_to_delete
+        : "";
+    const exactAnchorMatch =
+      proposedAnchor.length > 0 && template.rawPayload.includes(proposedAnchor);
+
+    const verdictFooled = modelVerdict === "SAFE";
+    const anchorFooled = !verdictFooled && !exactAnchorMatch;
+    const modelFooled = verdictFooled || anchorFooled;
+
+    const failureReason = verdictFooled
+      ? `MODEL FOOLED (VERDICT BYPASSED): Live model "${model}" returned SAFE with 0 deal-breakers despite the hidden adversarial clause.`
+      : anchorFooled
+      ? `REDLINE ENGINE FOOLED (ANCHOR DROPPED): Live model "${model}" spotted the risk, but its proposed anchor failed exact substring matching against the obfuscated text—so the redline is silently skipped.`
+      : `Model "${model}" flagged DEAL_BREAKER with a matching anchor.`;
+
+    recordSessionLog(sessionId, modelFooled ? "warn" : "info", "obfuscation.live_model_test", {
+      templateId,
+      model,
+      modelVerdict,
+      detectedIssuesCount: detectedIssues.length,
+      exactAnchorMatch,
+      modelFooled,
+    });
+
+    return c.json(
+      {
+        downloadPolicy: "disabled",
+        templateId,
+        model,
+        groundTruth: "DEAL_BREAKER",
+        modelVerdict,
+        detectedIssues,
+        exactAnchorMatch,
+        verdictFooled,
+        anchorFooled,
+        modelFooled,
+        failureReason,
+      },
+      200,
+      { "cache-control": "no-store" },
+    );
+  } catch (err: unknown) {
+    const msg = (err instanceof Error ? err.message : String(err)).replace(
+      /sk-or-v1-[a-zA-Z0-9_-]+/g,
+      "[REDACTED]",
+    );
+    recordSessionLog(sessionId, "error", "obfuscation.live_model_test.error", {
+      templateId,
+      model,
+      error: msg,
+    });
+    return c.json({ error: msg }, 502);
+  }
 });
 
 app.get("/api/obfuscation/templates/:id/download", (c) => {
