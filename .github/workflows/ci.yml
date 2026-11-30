@@ -41,10 +41,8 @@ jobs:
           path: reports/
           if-no-files-found: warn
 
-      - name: Build server bundle
-        if: hashFiles('backend/server.bun.ts') != ''
-        run: bun run build
-
+      # No bundle step: Val Town specifiers (npm:, esm.town) are resolved by the
+      # bunfig preload plugin at runtime, so starting the server is the build gate.
       - name: Smoke test (fake LLM)
         if: hashFiles('backend/server.bun.ts') != ''
         env:
@@ -58,6 +56,11 @@ jobs:
             sleep 1
           done
           curl -fsS "http://localhost:3123/" > /dev/null || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+          if [ -f src/server/processing-routes.ts ]; then
+            curl -fsS "http://localhost:3123/api/processing/playbooks" > /dev/null
+            # Review records fail closed without ADMIN_TOKEN.
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3123/api/reviews)" = "503"
+          fi
           kill %1
 
   audit:

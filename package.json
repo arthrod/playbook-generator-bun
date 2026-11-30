@@ -3,7 +3,6 @@
     "start": "bun run backend/server.bun.ts",
     "typecheck": "bun x tsc --noEmit",
     "test": "bun test tests/",
-    "build": "bun build backend/server.bun.ts --target=bun --outdir=dist",
     "test:coverage": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage && bun scripts/coverage-gate.ts reports/coverage/lcov.info",
     "test:ci": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage --reporter=junit --reporter-outfile=reports/junit.xml && bun scripts/coverage-gate.ts reports/coverage/lcov.info"
   },

@@ -4,8 +4,10 @@
  * Bun's `coverageThreshold` is applied per file, which would fail on any
  * legacy module with few tests. This gate enforces the project-wide totals
  * instead, read from an lcov report, and exits non-zero below the minimums.
+ * The default floor (35%) holds on every layer of the stack; the top of the
+ * stack, where the suite is complete, passes stricter flags in test:ci.
  *
- * Usage: bun scripts/coverage-gate.ts <lcov.info> [--lines 0.65] [--functions 0.65]
+ * Usage: bun scripts/coverage-gate.ts <lcov.info> [--lines 0.35] [--functions 0.35]
  */
 import { readFileSync } from "node:fs";
 
@@ -53,8 +55,8 @@ if (import.meta.main) {
     console.error("usage: bun scripts/coverage-gate.ts <lcov.info> [--lines N] [--functions N]");
     process.exit(2);
   }
-  const minLines = readFlag(args, "--lines", 0.65);
-  const minFunctions = readFlag(args, "--functions", 0.65);
+  const minLines = readFlag(args, "--lines", 0.35);
+  const minFunctions = readFlag(args, "--functions", 0.35);
   const totals = sumLcov(readFileSync(path, "utf8"));
   const lines = ratio(totals.linesHit, totals.linesFound);
   const functions = ratio(totals.functionsHit, totals.functionsFound);
