@@ -1,6 +1,9 @@
 import { Fragment, h, type TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
+import { buildSessionHeaders } from "./session_config.ts";
+import { logClientEvent } from "./session_logs.ts";
+import type { DemoFixtureName } from "./demo_hub.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -11,7 +14,10 @@ import type {
 
 interface ProcessorScreenProps {
   onBack: () => void;
+  onOpenHub?: () => void;
   onOpenLibrary?: () => void;
+  onOpenSettings?: () => void;
+  initialFixture?: DemoFixtureName | null;
 }
 
 const POLL_INTERVAL_MS = 1200;
@@ -76,20 +82,52 @@ function formatStatusLabel(review: ReviewRecord): string {
   }
 }
 
-export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps) {
+export function ProcessorScreen({
+  onBack,
+  onOpenHub,
+  onOpenLibrary,
+  onOpenSettings,
+  initialFixture,
+}: ProcessorScreenProps) {
   const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [loadingFixture, setLoadingFixture] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  async function loadSampleFixture(name: DemoFixtureName): Promise<void> {
+    setErrorMessage(null);
+    setLoadingFixture(name);
+    try {
+      const res = await fetch(`/api/demo/fixtures/${encodeURIComponent(name)}`, {
+        headers: buildSessionHeaders(),
+      });
+      if (!res.ok) {
+        throw new Error(`Could not load sample fixture ${name} (${res.status})`);
+      }
+      const blob = await res.blob();
+      const file = new File([blob], name, {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+      setSelectedFile(file);
+      logClientEvent("info", "processor.sample_loaded", { fixture: name, bytes: file.size });
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingFixture(null);
+    }
+  }
+
   async function fetchPlaybooks(): Promise<void> {
     try {
-      const res = await fetch("/api/processing/playbooks");
+      const res = await fetch("/api/processing/playbooks", {
+        headers: buildSessionHeaders(),
+      });
       if (!res.ok) return;
       const data = (await res.json()) as CatalogPlaybook[];
       if (Array.isArray(data)) {
@@ -102,7 +140,9 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
 
   async function fetchReviews(): Promise<void> {
     try {
-      const res = await fetch("/api/reviews");
+      const res = await fetch("/api/reviews", {
+        headers: buildSessionHeaders(),
+      });
       if (!res.ok) return;
       const data = (await res.json()) as ReviewRecord[];
       if (Array.isArray(data)) {
@@ -121,6 +161,12 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
     void fetchPlaybooks();
     void fetchReviews();
   }, []);
+
+  useEffect(() => {
+    if (initialFixture) {
+      void loadSampleFixture(initialFixture);
+    }
+  }, [initialFixture]);
 
   const hasActiveJobs = reviews.some(
     (r) => r.status === "queued" || r.status === "running",
@@ -150,17 +196,27 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
         form.append("playbookId", selectedPlaybookId.trim());
       }
 
+      logClientEvent("info", "processor.upload.start", {
+        fileName: selectedFile.name,
+        bytes: selectedFile.size,
+        playbookId: selectedPlaybookId.trim() || "auto",
+      });
+
       const res = await fetch("/api/reviews", {
         method: "POST",
+        headers: buildSessionHeaders(),
         body: form,
       });
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || `Upload failed (${res.status})`);
+        const msg = body?.error || `Upload failed (${res.status})`;
+        logClientEvent("error", "processor.upload.error", { status: res.status, error: msg });
+        throw new Error(msg);
       }
 
       const created = (await res.json()) as CreateReviewResponse;
+      logClientEvent("info", "processor.upload.queued", { reviewId: created.reviewId });
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
@@ -187,9 +243,11 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
     <div className="playbook-theme" data-testid="processor-screen">
       <AppHeader
         activeView="processor"
+        onOpenHub={onOpenHub}
         onOpenBuilder={onBack}
         onOpenProcessor={() => {}}
         onOpenLibrary={onOpenLibrary}
+        onOpenSettings={onOpenSettings}
       />
 
       <main className="app-content-wide space-y-6">
@@ -274,6 +332,38 @@ export function ProcessorScreen({ onBack, onOpenLibrary }: ProcessorScreenProps)
             </div>
 
             {errorMessage && <ErrorBox message={errorMessage} />}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                Quick demo files:
+              </span>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("small.docx")}
+                className="pb-badge hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "small.docx" ? "Loading…" : "Clean NDA (small.docx)"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("counterparty-redlined.docx")}
+                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "counterparty-redlined.docx"
+                  ? "Loading…"
+                  : "Counterparty Turn"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("not-legal.docx")}
+                className="pb-badge pb-badge-err hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "not-legal.docx" ? "Loading…" : "Non-Legal Recipe"}
+              </button>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
               <span className="pb-mono-label text-[11px] text-[var(--muted)]">

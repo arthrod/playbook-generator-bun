@@ -1,4 +1,6 @@
-import { Hono } from "npm:hono";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Hono, type Context } from "npm:hono";
 import { readFile, serveFile } from "https://esm.town/v/std/utils/index.ts";
 import { getPlaybook, listFamilyVersions, listPlaybooks, savePlaybook } from "./db.ts";
 import { ensureDemoPlaybook } from "./seed.ts";
@@ -32,8 +34,43 @@ import {
   createProcessingRoutes,
   type PreviewRenderer,
 } from "../src/server/processing-routes.ts";
+import {
+  createOpenRouterClient,
+  DEFAULT_OPENROUTER_MODEL,
+  getOpenRouterModel,
+  OPENROUTER_FALLBACK_MODELS,
+  type OpenRouterClientOptions,
+  resolveOpenRouterApiKey,
+} from "../src/llm/client.ts";
+import {
+  clearSessionLogs,
+  getSessionLogs,
+  normalizeSessionId,
+  recordSessionLog,
+} from "../src/server/session-logs.ts";
 
 const app = new Hono();
+
+const REPO_ROOT = join(import.meta.dir, "..");
+const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
+  "small.docx": "small.docx",
+  "counterparty-redlined.docx": "counterparty-redlined.docx",
+  "not-legal.docx": "not-legal.docx",
+};
+
+function extractSessionId(c: Context): string | null {
+  return normalizeSessionId(c.req.header("x-session-id"));
+}
+
+function extractLlmOverrides(c: Context): OpenRouterClientOptions | undefined {
+  const apiKey = c.req.header("x-openrouter-api-key")?.trim();
+  const model = c.req.header("x-openrouter-model")?.trim();
+  if (!apiKey && !model) return undefined;
+  return {
+    ...(apiKey ? { apiKey } : {}),
+    ...(model ? { model } : {}),
+  };
+}
 
 app.onError((err, _c) => {
   throw err;
@@ -138,7 +175,20 @@ app.post("/api/elicit-brief", async (c) => {
     text.length,
   );
 
-  const elicitation = await elicitBrief(briefOrErr, text);
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  recordSessionLog(sessionId, "info", "api.elicit_brief.start", {
+    intent: briefOrErr.intent,
+    chars: text.length,
+    usingByokKey: Boolean(llmOpts?.apiKey),
+    model: llmOpts?.model ?? getOpenRouterModel(),
+  });
+
+  const elicitation = await elicitBrief(briefOrErr, text, llmOpts);
+  recordSessionLog(sessionId, "info", "api.elicit_brief.done", {
+    detectedType: elicitation.detected_agreement_type,
+    fields: elicitation.fields.length,
+  });
   const response: ElicitBriefResponse = { elicitation };
   return c.json(response);
 });
@@ -179,13 +229,27 @@ app.post("/api/extract", async (c) => {
     briefOrErr.granularity,
   );
 
-  const result = await extractPlaybook(briefOrErr, text);
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  recordSessionLog(sessionId, "info", "api.extract.start", {
+    intent: briefOrErr.intent,
+    chars: text.length,
+    granularity: briefOrErr.granularity,
+    usingByokKey: Boolean(llmOpts?.apiKey),
+    model: llmOpts?.model ?? getOpenRouterModel(),
+  });
+
+  const result = await extractPlaybook(briefOrErr, text, llmOpts);
   console.log(
     "[extract] rules=",
     result.rules.length,
     "type=",
     result.agreement_type,
   );
+  recordSessionLog(sessionId, "info", "api.extract.done", {
+    rules: result.rules.length,
+    agreementType: result.agreement_type,
+  });
 
   const response: ExtractResponse = result;
   return c.json(response);
@@ -230,11 +294,23 @@ app.post("/api/review-counter", async (c) => {
     text.length,
   );
 
-  const result = await reviewCounter(rules, text, partyVocab);
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  recordSessionLog(sessionId, "info", "api.review_counter.start", {
+    rules: rules.length,
+    chars: text.length,
+    usingByokKey: Boolean(llmOpts?.apiKey),
+    model: llmOpts?.model ?? getOpenRouterModel(),
+  });
+
+  const result = await reviewCounter(rules, text, partyVocab, llmOpts);
   console.log(
     "[review-counter] assessments=",
     result.assessments.length,
   );
+  recordSessionLog(sessionId, "info", "api.review_counter.done", {
+    assessments: result.assessments.length,
+  });
   const response: CounterReviewResponse = result;
   return c.json(response);
 });
@@ -246,6 +322,104 @@ app.get("/api/mode", (c) => c.json({ demo: !persistenceEnabled(() => Deno.env.ge
 app.get("/api/demo-playbook", async (c) => {
   const row = await ensureDemoPlaybook();
   return c.json({ playbook: row });
+});
+
+// Safe inference settings status (never returns any API key).
+app.get("/api/settings/status", (c) => {
+  const serverKeyConfigured = Boolean(resolveOpenRouterApiKey());
+  return c.json({
+    serverKeyConfigured,
+    defaultModel: getOpenRouterModel() || DEFAULT_OPENROUTER_MODEL,
+    fallbackModels: [...OPENROUTER_FALLBACK_MODELS],
+  });
+});
+
+// Validate a BYOK OpenRouter key (from X-OpenRouter-Api-Key) or the server default key.
+app.post("/api/settings/test", async (c) => {
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  const mode = llmOpts?.apiKey ? "byok" : "server";
+  const model = getOpenRouterModel(llmOpts?.model);
+
+  try {
+    const client = createOpenRouterClient({ ...llmOpts, timeoutMs: 15_000, maxRetries: 0 });
+    const models = await client.models.list();
+    const count = Array.isArray(models.data) ? models.data.length : 0;
+    recordSessionLog(sessionId, "info", "settings.test.ok", {
+      mode,
+      model,
+      availableModels: count,
+    });
+    return c.json({ ok: true, mode, model, availableModels: count });
+  } catch (err: unknown) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    recordSessionLog(sessionId, "warn", "settings.test.failed", {
+      mode,
+      model,
+      error: rawMsg,
+    });
+    return c.json(
+      {
+        ok: false,
+        mode,
+        model,
+        error: rawMsg.replace(/sk-or-v1-[a-zA-Z0-9_-]+/g, "[REDACTED]"),
+      },
+      400,
+    );
+  }
+});
+
+// Strictly session-exclusive server logs (Session A can never read Session B).
+app.get("/api/session/logs", (c) => {
+  const sessionId = extractSessionId(c);
+  if (!sessionId) {
+    return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
+  }
+  const entries = getSessionLogs(sessionId);
+  return c.json({
+    sessionId,
+    count: entries.length,
+    entries,
+  });
+});
+
+app.delete("/api/session/logs", (c) => {
+  const sessionId = extractSessionId(c);
+  if (!sessionId) {
+    return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
+  }
+  clearSessionLogs(sessionId);
+  return c.json({ ok: true, sessionId });
+});
+
+// Whitelisted bundled demo DOCX fixtures for 1-click Cloudflare demo runs.
+app.get("/api/demo/fixtures/:name", (c) => {
+  const name = c.req.param("name");
+  const safeFile = ALLOWED_DEMO_FIXTURES[name];
+  if (!safeFile) {
+    return c.json({ error: "unknown demo fixture" }, 404);
+  }
+  const fullPath = join(REPO_ROOT, "fixtures", safeFile);
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(fullPath);
+  } catch {
+    return c.json({ error: "demo fixture unavailable" }, 404);
+  }
+  const body = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type":
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "content-disposition": `inline; filename="${safeFile}"`,
+      "cache-control": "public, max-age=300",
+    },
+  });
 });
 
 app.post("/api/submit", async (c) => {
@@ -267,6 +441,11 @@ app.post("/api/submit", async (c) => {
     return c.json({ error: (e instanceof Error ? e.message : String(e)) }, 400);
   }
   const saved = await savePlaybook(playbook, familyId);
+  recordSessionLog(extractSessionId(c), "info", "api.submit.saved", {
+    playbookId: saved.id,
+    familyId: saved.family_id,
+    version: saved.version,
+  });
   const response: SubmitResponse = {
     ok: true,
     playbook_id: saved.id,
@@ -282,7 +461,13 @@ app.post("/api/help", async (c) => {
   if (!body?.question || typeof body.question !== "string" || !body.question.trim()) {
     return c.json({ error: "missing question" }, 400);
   }
-  const explanation = await explain(body.brief ?? {}, body.question.trim());
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  recordSessionLog(sessionId, "info", "api.help.start", {
+    usingByokKey: Boolean(llmOpts?.apiKey),
+    model: llmOpts?.model ?? getOpenRouterModel(),
+  });
+  const explanation = await explain(body.brief ?? {}, body.question.trim(), llmOpts);
   const response: HelpResponse = { explanation };
   return c.json(response);
 });

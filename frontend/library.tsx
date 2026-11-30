@@ -27,14 +27,18 @@ function LibraryScreen({
   token,
   onTokenChange,
   onClose,
+  onOpenHub,
   onOpenProcessor,
+  onOpenSettings,
   onDuplicate,
   onReviewCounter,
 }: {
   token: string;
   onTokenChange: (token: string) => void;
   onClose: () => void;
+  onOpenHub?: () => void;
   onOpenProcessor?: () => void;
+  onOpenSettings?: () => void;
   onDuplicate: (record: PlaybookRecord, familyId: string, version: number) => void;
   onReviewCounter: (record: PlaybookRecord) => void;
 }) {
@@ -54,9 +58,11 @@ function LibraryScreen({
     <div className="playbook-theme" data-testid="library-screen">
       <AppHeader
         activeView="library"
+        onOpenHub={onOpenHub}
         onOpenBuilder={onClose}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={() => {}}
+        onOpenSettings={onOpenSettings}
       />
       <main className="app-content">
         <section className="app-hero">

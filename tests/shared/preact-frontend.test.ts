@@ -4,6 +4,8 @@ import { Window } from "happy-dom";
 import { h, render } from "preact";
 import { Card, ErrorBox, GhostButton, PrimaryButton } from "../../frontend/ui.tsx";
 import { ProcessorScreen } from "../../frontend/processor.tsx";
+import { DemoHubScreen } from "../../frontend/demo_hub.tsx";
+import { SettingsScreen } from "../../frontend/settings.tsx";
 
 async function getAppFetch() {
   const mod = await import("../../backend/index.http.tsx");
@@ -18,6 +20,8 @@ const FRONTEND_TSX_FILES = [
   "/frontend/library.tsx",
   "/frontend/counter.tsx",
   "/frontend/processor.tsx",
+  "/frontend/demo_hub.tsx",
+  "/frontend/settings.tsx",
 ];
 
 describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
@@ -34,7 +38,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
     );
   });
 
-  test("all 7 frontend .tsx files transpile on the fly to clean Preact browser ESM without React or broken jsxDEV", async () => {
+  test("all 9 frontend .tsx files transpile on the fly to clean Preact browser ESM without React, jsxDEV, or blue/gradient classes", async () => {
     const appFetch = await getAppFetch();
     for (const path of FRONTEND_TSX_FILES) {
       const res = await appFetch(new Request(`http://localhost${path}`));
@@ -50,7 +54,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
     }
   });
 
-  test("Preact components (Card, buttons, ErrorBox, ProcessorScreen) mount and render into happy-dom", async () => {
+  test("Preact components (Card, buttons, ErrorBox, DemoHubScreen, SettingsScreen, ProcessorScreen) mount and render into happy-dom", async () => {
     const win = new Window({ url: "http://localhost/" });
     const origDocument = globalThis.document;
     const origWindow = globalThis.window;
@@ -61,11 +65,21 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       (globalThis as unknown as { window: unknown }).window = win;
       (globalThis as unknown as { fetch: unknown }).fetch = async (input: string | URL) => {
         const url = String(input);
-        if (url.includes("/api/processing/playbooks")) {
-          return new Response(JSON.stringify([]), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
+        if (url.includes("/api/settings/status")) {
+          return new Response(
+            JSON.stringify({
+              serverKeyConfigured: true,
+              defaultModel: "openrouter/free",
+              fallbackModels: [],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (url.includes("/api/session/logs")) {
+          return new Response(
+            JSON.stringify({ sessionId: "test-sess", count: 0, entries: [] }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
         }
         return new Response(JSON.stringify([]), {
           status: 200,
@@ -90,6 +104,35 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.textContent).toContain("Go");
       expect(root.textContent).toContain("Cancel");
       expect(root.textContent).toContain("Sample error");
+
+      render(
+        h(DemoHubScreen, {
+          onOpenBuilder: () => {},
+          onOpenProcessor: () => {},
+          onOpenCounterDemo: () => {},
+          onOpenLibrary: () => {},
+          onOpenSettings: () => {},
+        }),
+        root,
+      );
+      await new Promise((r) => setTimeout(r, 20));
+      expect(root.querySelector(".playbook-theme")).not.toBeNull();
+      expect(root.querySelector("header.app-header")).not.toBeNull();
+      expect(root.textContent).toContain("Contracts Playbook & Redline Suite");
+      expect(root.textContent).toContain("1-Click Sample Pipeline Demos");
+
+      render(
+        h(SettingsScreen, {
+          onOpenHub: () => {},
+          onOpenBuilder: () => {},
+          onOpenProcessor: () => {},
+          onOpenLibrary: () => {},
+        }),
+        root,
+      );
+      await new Promise((r) => setTimeout(r, 20));
+      expect(root.querySelector("[data-testid='settings-openrouter-key']")).not.toBeNull();
+      expect(root.textContent).toContain("Download Session Logs");
 
       render(h(ProcessorScreen, { onBack: () => {} }), root);
       await new Promise((r) => setTimeout(r, 20));

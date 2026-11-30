@@ -9,28 +9,60 @@ import { useState } from "preact/hooks";
 import { callHelp } from "./session.ts";
 import type { PlaybookBrief, Stage } from "../shared/types.ts";
 
-export type WorkspaceView = "builder" | "processor" | "library" | "counter";
+import { downloadSessionLogs } from "./session_logs.ts";
+
+export type WorkspaceView =
+  | "hub"
+  | "builder"
+  | "processor"
+  | "library"
+  | "counter"
+  | "settings";
 
 function AppHeader({
   activeView,
+  onOpenHub,
   onOpenBuilder,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenSettings,
   rightAction,
 }: {
   activeView: WorkspaceView;
+  onOpenHub?: () => void;
   onOpenBuilder?: () => void;
   onOpenProcessor?: () => void;
   onOpenLibrary?: () => void;
+  onOpenSettings?: () => void;
   rightAction?: ComponentChildren;
 }) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <a className="app-brand" href="https://arthur.law/">
-          ARTHUR<span>.</span>SOUZA<span>.</span>RODRIGUES <span>/</span> <b>PLAYBOOK</b>
-        </a>
+        {onOpenHub ? (
+          <button
+            type="button"
+            onClick={onOpenHub}
+            className="app-brand bg-transparent border-0 p-0 text-left"
+          >
+            ARTHUR<span>.</span>SOUZA<span>.</span>RODRIGUES <span>/</span> <b>PLAYBOOK</b>
+          </button>
+        ) : (
+          <a className="app-brand" href="https://arthur.law/">
+            ARTHUR<span>.</span>SOUZA<span>.</span>RODRIGUES <span>/</span> <b>PLAYBOOK</b>
+          </a>
+        )}
         <nav className="app-nav" aria-label="Workspace navigation">
+          {onOpenHub && (
+            <button
+              type="button"
+              onClick={onOpenHub}
+              className={`app-nav-link${activeView === "hub" ? " is-active" : ""}`}
+              aria-current={activeView === "hub" ? "page" : undefined}
+            >
+              Demo Hub
+            </button>
+          )}
           {onOpenBuilder && (
             <button
               type="button"
@@ -61,6 +93,25 @@ function AppHeader({
               My Playbooks
             </button>
           )}
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className={`app-nav-link${activeView === "settings" ? " is-active" : ""}`}
+              aria-current={activeView === "settings" ? "page" : undefined}
+            >
+              Settings
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void downloadSessionLogs()}
+            className="app-reset"
+            title="Download diagnostic logs exclusively for this browser session"
+            data-testid="header-download-logs"
+          >
+            Download Logs
+          </button>
           {rightAction}
         </nav>
       </div>
@@ -72,14 +123,18 @@ function Shell({
   stage,
   children,
   onReset,
+  onOpenHub,
   onOpenProcessor,
   onOpenLibrary,
+  onOpenSettings,
 }: {
   stage: Stage;
   children: ComponentChildren;
   onReset: () => void;
+  onOpenHub?: () => void;
   onOpenProcessor?: () => void;
   onOpenLibrary?: () => void;
+  onOpenSettings?: () => void;
 }) {
   const steps: { id: Stage; label: string }[] = [
     { id: "intent", label: "1. Intent" },
@@ -106,9 +161,11 @@ function Shell({
     <div className="playbook-theme">
       <AppHeader
         activeView="builder"
+        onOpenHub={onOpenHub}
         onOpenBuilder={() => {}}
         onOpenProcessor={onOpenProcessor}
         onOpenLibrary={onOpenLibrary}
+        onOpenSettings={onOpenSettings}
         rightAction={
           stage !== "intent" && stage !== "saved" ? (
             <button type="button" onClick={onReset} className="app-reset">

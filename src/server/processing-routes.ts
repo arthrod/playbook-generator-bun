@@ -11,6 +11,8 @@ import {
   UNIVERSAL_PLAYBOOK_ID,
 } from "../../playbooks/catalog.ts";
 import type { ProcessingRepos } from "../db/repo/index.ts";
+import { setReviewRuntimeContext } from "./runtime-context.ts";
+import { recordSessionLog } from "./session-logs.ts";
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024; // headroom for Content-Length pre-check
@@ -185,6 +187,24 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
       },
       bytes,
     );
+
+    const sessionId = c.req.header("x-session-id")?.trim() || undefined;
+    const byokApiKey = c.req.header("x-openrouter-api-key")?.trim() || undefined;
+    const byokModel = c.req.header("x-openrouter-model")?.trim() || undefined;
+    setReviewRuntimeContext(review.id, {
+      sessionId,
+      apiKey: byokApiKey,
+      model: byokModel,
+    });
+    recordSessionLog(sessionId, "info", "review.queued", {
+      reviewId: review.id,
+      fileName,
+      kind,
+      selectionMode,
+      playbookId: resolvedPlaybookId,
+      usingByokKey: Boolean(byokApiKey),
+      modelOverride: byokModel ?? null,
+    });
 
     const response: CreateReviewResponse = {
       reviewId: review.id,
