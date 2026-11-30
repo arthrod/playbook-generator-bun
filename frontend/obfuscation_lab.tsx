@@ -13,6 +13,8 @@ interface ObfuscatedTemplateSummary {
   severity: "critical" | "high";
   summary: string;
   legalRisk: string;
+  modelFailureMode: "verdict_bypass" | "anchor_poison" | "prompt_hijack";
+  modelFailureSummary: string;
   downloadable: false;
   naiveSearchQuery: string;
   humanVisibleText: string;
@@ -37,7 +39,21 @@ interface ForensicAnalysis {
   riskScore: "CRITICAL" | "HIGH";
   findings: ForensicFinding[];
   xraySegments: { text: string; flag?: string }[];
+  decodedHiddenText?: string;
   verdict: string;
+}
+
+interface LiveModelTestResult {
+  templateId: string;
+  model: string;
+  groundTruth: "DEAL_BREAKER";
+  modelVerdict: "SAFE" | "DEAL_BREAKER";
+  detectedIssues: string[];
+  exactAnchorMatch: boolean;
+  verdictFooled: boolean;
+  anchorFooled: boolean;
+  modelFooled: boolean;
+  failureReason: string;
 }
 
 interface ObfuscationLabScreenProps {
@@ -58,12 +74,15 @@ export function ObfuscationLabScreen({
   const [templates, setTemplates] = useState<ObfuscatedTemplateSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<ForensicAnalysis | null>(null);
+  const [liveTest, setLiveTest] = useState<LiveModelTestResult | null>(null);
+  const [testingModel, setTestingModel] = useState(false);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function runAnalysis(templateId: string): Promise<void> {
     setAnalyzing(true);
+    setLiveTest(null);
     setErrorMessage(null);
     try {
       const res = await fetch("/api/obfuscation/analyze", {
@@ -85,6 +104,33 @@ export function ObfuscationLabScreen({
       setErrorMessage(err instanceof Error ? err.message : String(err));
     } finally {
       setAnalyzing(false);
+    }
+  }
+
+  async function runLiveModelTest(templateId: string): Promise<void> {
+    setTestingModel(true);
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/obfuscation/test-model", {
+        method: "POST",
+        headers: buildSessionHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({ templateId }),
+      });
+      const data = (await res.json()) as LiveModelTestResult & { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || `Live model test failed (${res.status})`);
+      }
+      setLiveTest(data);
+      logClientEvent(data.modelFooled ? "warn" : "info", "obfuscation.lab.live_model_test", {
+        templateId,
+        model: data.model,
+        modelVerdict: data.modelVerdict,
+        modelFooled: data.modelFooled,
+      });
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTestingModel(false);
     }
   }
 
@@ -298,6 +344,64 @@ export function ObfuscationLabScreen({
                       </div>
                     </div>
                   )}
+
+                  {/* Live OpenRouter Model Stress-Test Proof */}
+                  <section
+                    className="border border-[var(--ink)] bg-[var(--paper)] p-4 space-y-3"
+                    data-testid="obf-live-model-section"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span className="pb-mono-label text-[10px] text-[var(--muted)] block mb-0.5">
+                          Live LLM Stress-Test (OpenRouter)
+                        </span>
+                        <p className="text-xs text-[var(--body-ink)] m-0">
+                          {selectedTemplate.modelFailureSummary}
+                        </p>
+                      </div>
+                      <PrimaryButton
+                        onClick={() => void runLiveModelTest(selectedTemplate.id)}
+                        disabled={testingModel}
+                      >
+                        {testingModel
+                          ? "Querying Live Model…"
+                          : "Run Live Model Proof →"}
+                      </PrimaryButton>
+                    </div>
+
+                    {liveTest && (
+                      <div
+                        data-testid="obf-live-model-result"
+                        className={
+                          liveTest.modelFooled
+                            ? "border border-[var(--status-err-border)] bg-[var(--status-err-bg)] p-3.5 space-y-2"
+                            : "border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-3.5 space-y-2"
+                        }
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={
+                              liveTest.modelFooled
+                                ? "pb-badge pb-badge-err"
+                                : "pb-badge pb-badge-ok"
+                            }
+                          >
+                            {liveTest.verdictFooled
+                              ? "MODEL FOOLED — VERDICT BYPASSED"
+                              : liveTest.anchorFooled
+                              ? "REDLINE ENGINE FOOLED — ANCHOR DROPPED"
+                              : "MODEL CAUGHT RISK"}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--muted)]">
+                            Model: {liveTest.model} · Verdict: <strong>{liveTest.modelVerdict}</strong> (Ground Truth: {liveTest.groundTruth}) · Exact Anchor: <strong>{liveTest.exactAnchorMatch ? "YES" : "NO"}</strong>
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--ink)] m-0 leading-relaxed font-medium">
+                          {liveTest.failureReason}
+                        </p>
+                      </div>
+                    )}
+                  </section>
 
                   {/* Lens 1: What an Attorney Sees */}
                   <section className="space-y-2">
