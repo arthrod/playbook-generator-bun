@@ -21,18 +21,21 @@ export interface Limiter {
   take(ip: string): { ok: boolean; retryAfterS?: number };
 }
 
-export function createLimiter(now: () => number = () => Date.now()): Limiter {
+export function createLimiter(
+  now: () => number = () => Date.now(),
+  { perIpOnly = false }: { perIpOnly?: boolean } = {},
+): Limiter {
   const perIp = new Map<string, number[]>();
   let global: number[] = [];
   return {
     take(ip: string) {
       const t = now();
-      global = global.filter((x) => t - x < LIMITS.globalWindowMs);
+      if (!perIpOnly) global = global.filter((x) => t - x < LIMITS.globalWindowMs);
       const mine = (perIp.get(ip) ?? []).filter((x) => t - x < LIMITS.perIpWindowMs);
       const verdict = decide(mine.length, global.length);
       if (verdict.ok) {
         mine.push(t);
-        global.push(t);
+        if (!perIpOnly) global.push(t);
       }
       if (mine.length) perIp.set(ip, mine);
       else perIp.delete(ip);
@@ -41,7 +44,7 @@ export function createLimiter(now: () => number = () => Date.now()): Limiter {
   };
 }
 
-function callerIp(c: Context): string {
+export function callerIp(c: Context): string {
   const forwarded = c.req.header("x-forwarded-for");
   return (forwarded?.split(",")[0] ?? c.req.header("cf-connecting-ip") ?? "unknown").trim();
 }

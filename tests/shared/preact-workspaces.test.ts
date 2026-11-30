@@ -234,7 +234,7 @@ test("shares the typed library token with the processor", async () => {
   expect(authorizations).toEqual(["Bearer typed-token", "Bearer typed-token"]);
 });
 
-test("makes no processor requests until an admin token is submitted", async () => {
+test("opens in visitor mode and switches to admin access only when an optional token is submitted", async () => {
   const requests: [string, string | null][] = [];
   stubFetch(async (input, init) => {
     if (String(input) === "/api/mode") return Response.json({ demo: false });
@@ -245,8 +245,12 @@ test("makes no processor requests until an admin token is submitted", async () =
   const entry = "../../frontend/index.tsx?processor-token";
   await act(async () => { await import(entry); });
   await act(() => button("Process & Redline").click());
-  expect(requests).toEqual([]);
-  expect(root().textContent).toContain("Admin access token");
+  expect(requests).toEqual([
+    ["/api/processing/playbooks", null],
+    ["/api/reviews", null],
+  ]);
+  expect(root().textContent).toContain("Showing your uploads only");
+  expect(root().textContent).toContain("Admin token (optional) - shows all reviews");
 
   const token = root().querySelector<HTMLInputElement>('#processor-token[type="password"]');
   if (!token) throw new Error("Missing processor token field");
@@ -254,19 +258,23 @@ test("makes no processor requests until an admin token is submitted", async () =
     token.value = " processor-secret ";
     token.dispatchEvent(new win.Event("input", { bubbles: true }));
   });
-  expect(requests).toEqual([]);
-  await act(() => button("Open processor").click());
-  expect(requests).toEqual([
+  expect(requests).toHaveLength(2);
+  await act(() => button("Enable admin access").click());
+  expect(requests.slice(2)).toEqual([
     ["/api/processing/playbooks", null],
     ["/api/reviews", "Bearer processor-secret"],
   ]);
+  expect(root().textContent).toContain("Admin: all reviews");
   expect(JSON.stringify(Object.values(win.localStorage))).not.toContain("processor-secret");
   await act(() => button("Forget access token").click());
-  expect(requests).toHaveLength(2);
-  expect(root().textContent).toContain("Admin access token");
+  expect(requests.slice(4)).toEqual([
+    ["/api/processing/playbooks", null],
+    ["/api/reviews", null],
+  ]);
+  expect(root().textContent).toContain("Showing your uploads only");
 });
 
-test("loads a Demo Hub fixture before authentication and uploads it with session and admin headers", async () => {
+test("loads a Demo Hub fixture in visitor mode and uploads it with session and admin headers", async () => {
   const settings = saveOpenRouterSettings({ apiKey: "test-key", model: "test-model" });
   const requests: { path: string; init?: RequestInit }[] = [];
   stubFetch(async (input, init) => {
@@ -282,9 +290,11 @@ test("loads a Demo Hub fixture before authentication and uploads it with session
   await act(async () => { await import(entry); });
   await act(() => button("Load Clean NDA →").click());
   await settle();
-  expect(requests.map(({ path }) => path)).toEqual(["/api/demo/fixtures/small.docx"]);
-  expect(new Headers(requests[0]?.init?.headers).get("authorization")).toBeNull();
-  expect(root().textContent).toContain("Sample ready: small.docx");
+  const fixture = requests.find(({ path }) => path === "/api/demo/fixtures/small.docx");
+  expect(fixture).toBeDefined();
+  expect(new Headers(fixture?.init?.headers).get("authorization")).toBeNull();
+  expect(root().textContent).toContain("small.docx");
+  expect(requests.some(({ path }) => path === "/api/reviews")).toBe(true);
 
   const token = root().querySelector<HTMLInputElement>("#processor-token");
   if (!token) throw new Error("Missing processor token field");
@@ -292,7 +302,7 @@ test("loads a Demo Hub fixture before authentication and uploads it with session
     token.value = "test-admin";
     token.dispatchEvent(new win.Event("input", { bubbles: true }));
   });
-  await act(() => button("Open processor").click());
+  await act(() => button("Enable admin access").click());
   await act(() => button("Submit for Processing").click());
   await settle();
 
@@ -307,16 +317,43 @@ test("loads a Demo Hub fixture before authentication and uploads it with session
   expect(getClientLogs().map(({ event }) => event)).toContain("processor.upload.queued");
 });
 
-test.each([
-  [401, "Admin access token was rejected"],
-  [503, "Admin access is not configured"],
-])("explains a processor access failure with status %i", async (status, message) => {
+test("explains a rejected admin token", async () => {
   stubFetch(async (input) => String(input) === "/api/reviews"
-    ? new Response(null, { status })
+    ? new Response(null, { status: 401 })
     : Response.json([]));
   await mountProcessor();
   await settle();
-  expect(root().querySelector('[role="alert"]')?.textContent).toContain(message);
+  expect(root().querySelector('[role="alert"]')?.textContent).toContain("Admin access token was rejected");
+});
+
+test("lists and uploads reviews without a token after the initial request establishes the visitor session", async () => {
+  const firstList = Promise.withResolvers<Response>();
+  const requests: [string, string | null, string | null][] = [];
+  stubFetch(async (input, init) => {
+    if (String(input) !== "/api/reviews") return Response.json([]);
+    const headers = new Headers(init?.headers);
+    requests.push([init?.method ?? "GET", headers.get("authorization"), headers.get("x-session-id")]);
+    if (requests.length === 1) return firstList.promise;
+    if (init?.method === "POST") return Response.json({ reviewId: queuedReview.id }, { status: 202 });
+    return Response.json([{ ...queuedReview, status: "done", outcome: "skipped_non_agreement" }]);
+  });
+
+  await mountProcessor("");
+  const session = getSessionId();
+  expect(requests).toEqual([["GET", null, session]]);
+  await act(() => chooseProcessorFile(queuedReview.file_name));
+  expect(button("Submit for Processing").disabled).toBe(true);
+  expect(button("Refresh").disabled).toBe(true);
+  await act(async () => {
+    firstList.resolve(Response.json([]));
+    await Bun.sleep(0);
+  });
+
+  await act(() => button("Submit for Processing").click());
+  await settle();
+  expect(requests).toEqual([["GET", null, session], ["POST", null, session], ["GET", null, session]]);
+  expect(root().textContent).toContain(queuedReview.file_name);
+  expect(root().textContent).toContain("Skipped (Non-Agreement)");
 });
 
 test("authorizes review listing, upload, and detail polling", async () => {

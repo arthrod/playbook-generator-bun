@@ -789,6 +789,7 @@ async function getDefaultPreviewRenderer(): Promise<PreviewRenderer> {
 const processingRoutes = createProcessingRoutes({
   repos: getDefaultProcessingRepos,
   docxEngine: getDefaultPreviewRenderer,
+  getAdminToken,
 });
 app.route("/", processingRoutes);
 

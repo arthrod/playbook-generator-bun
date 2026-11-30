@@ -38,6 +38,11 @@ function buildMultipartRequest(
   return new Request(url, { method: "POST", body: form, headers });
 }
 
+function createDisposableRepos() {
+  const repos = createRepos(":memory:");
+  return { ...repos, [Symbol.dispose]: repos.close };
+}
+
 describe("Processing HTTP API — /api/reviews", () => {
   it("accepts DOCX upload in auto mode and persists review, job, and exact input blob", async () => {
     const repos = createRepos(":memory:");
@@ -232,32 +237,34 @@ describe("Processing HTTP API — /api/reviews", () => {
     const api = createProcessingRoutes({ repos });
 
     try {
-      const r1 = (await (
-        await api.request(
-          buildMultipartRequest("http://localhost/api/reviews", {
-            bytes: SMALL_DOCX,
-            name: "first.docx",
-          }),
-        )
-      ).json()) as CreateReviewResponse;
+      const first = await api.request(
+        buildMultipartRequest("http://localhost/api/reviews", {
+          bytes: SMALL_DOCX,
+          name: "first.docx",
+        }),
+      );
+      const r1 = (await first.json()) as CreateReviewResponse;
+      const cookie = first.headers.get("set-cookie")?.split(";")[0];
+      expect(cookie ?? "").toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+      const headers = { Cookie: cookie! };
 
       const r2 = (await (
         await api.request(
           buildMultipartRequest("http://localhost/api/reviews", {
             bytes: SMALL_DOCX,
             name: "second.docx",
-          }),
+          }, undefined, headers),
         )
       ).json()) as CreateReviewResponse;
 
-      const listRes = await api.request("/api/reviews");
+      const listRes = await api.request("/api/reviews", { headers });
       expect(listRes.status).toBe(200);
       const list = (await listRes.json()) as ReviewRecord[];
       expect(list.length).toBe(2);
       expect(list[0].id).toBe(r2.reviewId);
       expect(list[1].id).toBe(r1.reviewId);
 
-      const getRes = await api.request(`/api/reviews/${r1.reviewId}`);
+      const getRes = await api.request(`/api/reviews/${r1.reviewId}`, { headers });
       expect(getRes.status).toBe(200);
       const fetched = (await getRes.json()) as ReviewRecord;
       expect(fetched.id).toBe(r1.reviewId);
@@ -268,6 +275,88 @@ describe("Processing HTTP API — /api/reviews", () => {
     } finally {
       repos.close();
     }
+  });
+
+  it.each([
+    ["http://localhost", undefined, false],
+    ["https://localhost", undefined, true],
+    ["http://localhost", "https", true],
+    ["http://localhost", "http", false],
+  ] as const)("sets visitor cookie attributes for %s with forwarded protocol %s", async (origin, forwarded, secure) => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    const headers = forwarded ? { "X-Forwarded-Proto": forwarded } : undefined;
+    const res = await api.request(`${origin}/api/reviews`, { headers });
+    expect(res.status).toBe(200);
+    const parts = res.headers.get("set-cookie")?.split("; ").sort();
+    expect(parts).toEqual([
+      "HttpOnly", "Max-Age=2592000", "Path=/", "SameSite=Strict",
+      ...(secure ? ["Secure"] : []),
+      expect.stringMatching(/^pg_sid=[A-Za-z0-9_-]{43}$/),
+    ]);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it.each([
+    "short", "A".repeat(42) + "+", "A".repeat(43) + "=", "%41" + "A".repeat(42),
+  ])("replaces malformed visitor cookie %s", async (malformed) => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    const res = await api.request("/api/reviews/missing", {
+      headers: { Cookie: `other=keep; pg_sid=${malformed}` },
+    });
+    expect(res.status).toBe(404);
+    const cookie = res.headers.get("set-cookie")?.split(";")[0];
+    expect(cookie ?? "").toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+    const next = await api.request("/api/reviews", { headers: { Cookie: cookie! } });
+    expect(next.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("stores the SHA-256 cookie hash with the review and rolls back if ownership cannot be saved", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    api.onError(() => new Response(null, { status: 500 }));
+    const file = { bytes: SMALL_DOCX, name: "owned.docx" };
+    const url = "http://localhost/api/reviews";
+    const upload = await api.request(buildMultipartRequest(url, file));
+    expect(upload.status).toBe(202);
+    const cookie = upload.headers.get("set-cookie")?.match(/^pg_sid=([^;]+)/)?.[1];
+    expect(cookie ?? "").toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const { reviewId } = (await upload.json()) as CreateReviewResponse;
+    const stored = repos.db.query("SELECT owner_hash FROM review_owners WHERE review_id = ?").get(reviewId);
+    expect(stored).toEqual({ owner_hash: new Bun.CryptoHasher("sha256").update(cookie!).digest("hex") });
+
+    repos.db.exec(`CREATE TRIGGER reject_owner BEFORE INSERT ON review_owners
+      BEGIN SELECT RAISE(ABORT, 'owner insert rejected'); END`);
+    expect((await api.request(buildMultipartRequest(url, file))).status).toBe(500);
+    expect(repos.reviews.list().map(({ id }) => id)).toEqual([reviewId]);
+    expect(repos.jobs.list()).toHaveLength(1);
+    expect(repos.db.query("SELECT review_id FROM blobs").all()).toEqual([{ review_id: reviewId }]);
+
+    repos.reviews.delete(reviewId);
+    expect(repos.db.query("SELECT review_id FROM review_owners").all()).toEqual([]);
+  });
+
+  it("limits visitor uploads per IP while allowing admin uploads from the same IP", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos, getAdminToken: () => "admin-token" });
+    const upload = (ip: string, authorization?: string) => api.request(buildMultipartRequest(
+      "http://localhost/api/reviews",
+      { bytes: SMALL_DOCX, name: "rate-limited.docx" },
+      undefined,
+      { "X-Forwarded-For": ip, ...(authorization ? { Authorization: authorization } : {}) },
+    ));
+    for (let i = 0; i < 8; i++) {
+      expect((await upload("192.0.2.1")).status).toBe(202);
+    }
+    const limited = await upload("192.0.2.1");
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await upload("192.0.2.2")).status).toBe(202);
+    for (let i = 0; i < 9; i++) {
+      expect((await upload("192.0.2.1", "Bearer admin-token")).status).toBe(202);
+    }
+    expect(repos.reviews.list()).toHaveLength(18);
   });
 
   describe("mounted backend/index.http.tsx integration", () => {
@@ -310,19 +399,90 @@ describe("Processing HTTP API — /api/reviews", () => {
       ["GET", "/api/reviews/unknown-id/preview.pdf", 404],
       ["HEAD", "/api/reviews/unknown-id/docx", 404],
       ["POST", "/api/reviews/unknown-id/preview.pdf", 404],
-    ] as const)("gates %s %s with ADMIN_TOKEN", async (method, path, handlerStatus) => {
+    ] as const)("lets visitors reach %s %s and rejects wrong bearer credentials", async (method, path, handlerStatus) => {
       delete process.env.ADMIN_TOKEN;
       try {
-        expect((await fullApp.request(path, { method, headers })).status).toBe(503);
+        expect((await fullApp.request(path, { method })).status).toBe(handlerStatus);
+        expect((await fullApp.request(path, { method, headers })).status).toBe(401);
       } finally {
         process.env.ADMIN_TOKEN = token;
       }
-      expect((await fullApp.request(path, { method })).status).toBe(401);
+      expect((await fullApp.request(path, { method })).status).toBe(handlerStatus);
       expect((await fullApp.request(path, {
         method,
         headers: { Authorization: "Bearer wrong-token" },
       })).status).toBe(401);
       expect((await fullApp.request(path, { method, headers })).status).toBe(handlerStatus);
+    });
+
+    it("isolates visitor uploads, including artifacts, while admin can access either review", async () => {
+      const { getDefaultProcessingRepos } = await import("../../backend/index.http.tsx");
+      const repos = getDefaultProcessingRepos();
+      const url = "http://localhost/api/reviews";
+      const sessionHeader = { "X-Session-Id": crypto.randomUUID() };
+      const aUpload = await fullApp.request(buildMultipartRequest(
+        url, { bytes: SMALL_DOCX, name: "visitor-a.docx" }, undefined, sessionHeader,
+      ));
+      expect(aUpload.status).toBe(202);
+      const a = (await aUpload.json()) as CreateReviewResponse;
+      const cookieA = aUpload.headers.get("set-cookie")?.split(";")[0];
+      expect(cookieA).toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+      const visitorA = { Cookie: cookieA! };
+
+      const bList = await fullApp.request(url, { headers: sessionHeader });
+      expect(bList.status).toBe(200);
+      expect(await bList.json()).toEqual([]);
+      const cookieB = bList.headers.get("set-cookie")?.split(";")[0];
+      expect(cookieB).toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+      expect(cookieB).not.toBe(cookieA);
+      const visitorB = { ...sessionHeader, Cookie: cookieB! };
+
+      repos.blobs.put(a.reviewId, "output", SMALL_DOCX);
+      repos.reviews.markDone(a.reviewId, { outcome: "redlined" });
+      for (const suffix of ["", "/docx", "/preview.pdf"]) {
+        const path = `/api/reviews/${a.reviewId}${suffix}`;
+        const denied = await fullApp.request(path, { headers: visitorB });
+        const unknown = await fullApp.request(`/api/reviews/unknown-id${suffix}`, { headers: visitorB });
+        expect(denied.status).toBe(404);
+        expect(await denied.json()).toEqual(await unknown.json());
+        expect((await fullApp.request(path, { headers: visitorA })).status).toBe(200);
+        expect((await fullApp.request(path, { headers })).status).toBe(200);
+      }
+
+      const bUpload = await fullApp.request(buildMultipartRequest(
+        url, { bytes: SMALL_DOCX, name: "visitor-b.docx" }, undefined, visitorB,
+      ));
+      expect(bUpload.status).toBe(202);
+      const b = (await bUpload.json()) as CreateReviewResponse;
+      const ids = async (requestHeaders: HeadersInit) => {
+        const response = await fullApp.request(url, { headers: requestHeaders });
+        expect(response.status).toBe(200);
+        return ((await response.json()) as ReviewRecord[]).map(({ id }) => id);
+      };
+      expect(await ids(visitorA)).toEqual([a.reviewId]);
+      expect(await ids(visitorB)).toEqual([b.reviewId]);
+      expect(await ids(headers)).toEqual([b.reviewId, a.reviewId]);
+    });
+
+    it("accepts and lists owned uploads with ADMIN_TOKEN unset", async () => {
+      delete process.env.ADMIN_TOKEN;
+      try {
+        const upload = await fullApp.request(buildMultipartRequest(
+          "http://localhost/api/reviews",
+          { bytes: SMALL_DOCX, name: "public-demo.docx" },
+          undefined,
+          { "X-Forwarded-For": "192.0.2.3" },
+        ));
+        expect(upload.status).toBe(202);
+        const { reviewId } = (await upload.json()) as CreateReviewResponse;
+        const cookie = upload.headers.get("set-cookie")?.split(";")[0];
+        expect(cookie).toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+        const list = await fullApp.request("/api/reviews", { headers: { Cookie: cookie! } });
+        expect(list.status).toBe(200);
+        expect(await list.json()).toMatchObject([{ id: reviewId }]);
+      } finally {
+        process.env.ADMIN_TOKEN = token;
+      }
     });
 
     it("never accepts the admin token from the query string", async () => {
@@ -338,13 +498,15 @@ describe("Processing HTTP API — /api/reviews", () => {
 
       const detail = `/api/reviews/${id}`;
       const query = `?token=${encodeURIComponent(token)}`;
-      expect((await fullApp.request(`/api/reviews${query}`)).status).toBe(401);
-      expect((await fullApp.request(detail + query)).status).toBe(401);
+      const list = await fullApp.request(`/api/reviews${query}`);
+      expect(list.status).toBe(200);
+      expect(await list.json()).toEqual([]);
+      expect((await fullApp.request(detail + query)).status).toBe(404);
       for (const path of [`${detail}/docx`, `${detail}/preview.pdf`]) {
-        expect((await fullApp.request(path + "?token=wrong")).status).toBe(401);
-        expect((await fullApp.request(path + query, { method: "HEAD" })).status).toBe(401);
-        expect((await fullApp.request(path + query, { method: "POST" })).status).toBe(401);
-        expect((await fullApp.request(path + query)).status).toBe(401);
+        expect((await fullApp.request(path + "?token=wrong")).status).toBe(404);
+        expect((await fullApp.request(path + query, { method: "HEAD" })).status).toBe(404);
+        expect((await fullApp.request(path + query, { method: "POST" })).status).toBe(404);
+        expect((await fullApp.request(path + query)).status).toBe(404);
         expect((await fullApp.request(path, { headers })).status).toBe(200);
       }
     });

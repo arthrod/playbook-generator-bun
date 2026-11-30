@@ -44,6 +44,11 @@ CREATE TABLE IF NOT EXISTS jobs (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS review_owners (
+  review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+  owner_hash TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS blobs (
   review_id TEXT NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK(role IN ('input', 'output')),
@@ -55,4 +60,5 @@ CREATE INDEX IF NOT EXISTS idx_jobs_status_lease ON jobs(status, lease_until);
 CREATE INDEX IF NOT EXISTS idx_jobs_review_id ON jobs(review_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_created_at ON reviews(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
+CREATE INDEX IF NOT EXISTS idx_review_owners_hash ON review_owners(owner_hash);
 CREATE INDEX IF NOT EXISTS idx_processing_playbooks_universal ON processing_playbooks(is_universal);

@@ -30,7 +30,7 @@ async function fetchReviewResponse(path: string, token: string, init?: RequestIn
   const res = await fetch(path, {
     ...init,
     headers: buildSessionHeaders(
-      { Authorization: `Bearer ${token}` },
+      token ? { Authorization: `Bearer ${token}` } : undefined,
       { withLlmCredentials: path === "/api/reviews" && init?.method === "POST" },
     ),
   });
@@ -42,13 +42,9 @@ async function fetchReviewResponse(path: string, token: string, init?: RequestIn
     message = "Admin access token was rejected. Forget it and enter the token for this deployment.";
   } else {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    if (res.status === 503) {
-      message = body?.error === "preview renderer unavailable"
-        ? "The PDF preview renderer is unavailable."
-        : "Admin access is not configured on this deployment.";
-    } else {
-      message = body?.error || `Upload failed (${res.status})`;
-    }
+    message = body?.error === "preview renderer unavailable"
+      ? "The PDF preview renderer is unavailable."
+      : body?.error || (isUpload ? `Upload failed (${res.status})` : `HTTP ${res.status}`);
   }
   if (isUpload) {
     logClientEvent("error", "processor.upload.error", { status: res.status, error: message });
@@ -214,25 +210,13 @@ export function ProcessorScreen({
           </div>
         </section>
 
+        <p className="text-sm text-[var(--muted)]">
+          {token ? "Admin: all reviews" : "Showing your uploads only"}
+        </p>
         {token ? (
-          <>
-            <button type="button" onClick={forgetToken} className="text-xs underline">Forget access token</button>
-            <ProcessorWorkspace
-              key={token}
-              token={token}
-              selectedFile={selectedFile}
-              onFileChange={setSelectedFile}
-              loadingFixture={loadingFixture}
-              onLoadFixture={loadSampleFixture}
-              errorMessage={errorMessage}
-              onError={setErrorMessage}
-            />
-          </>
+          <button type="button" onClick={forgetToken} className="text-xs underline">Forget access token</button>
         ) : (
           <Card>
-            {errorMessage && <ErrorBox message={errorMessage} />}
-            {loadingFixture && <p className="text-sm text-slate-600 mb-3">Loading {loadingFixture}…</p>}
-            {selectedFile && <p className="text-sm text-slate-600 mb-3">Sample ready: {selectedFile.name}</p>}
             <form onSubmit={(e) => {
               e.preventDefault();
               if (enteredToken.trim()) {
@@ -240,13 +224,22 @@ export function ProcessorScreen({
                 setEnteredToken("");
               }
             }}>
-              <label htmlFor="processor-token" className="block text-sm font-semibold mb-2">Admin access token</label>
-              <p className="text-sm text-slate-600 mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
+              <label htmlFor="processor-token" className="block text-sm font-semibold mb-2">Admin token (optional) - shows all reviews</label>
               <input id="processor-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
-              <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Open processor</PrimaryButton>
+              <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Enable admin access</PrimaryButton>
             </form>
           </Card>
         )}
+        <ProcessorWorkspace
+          key={token}
+          token={token}
+          selectedFile={selectedFile}
+          onFileChange={setSelectedFile}
+          loadingFixture={loadingFixture}
+          onLoadFixture={loadSampleFixture}
+          errorMessage={errorMessage}
+          onError={setErrorMessage}
+        />
       </main>
     </div>
   );
@@ -281,6 +274,7 @@ function ProcessorWorkspace({
   }>({ id: null, pendingIds: [] });
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
   const [uploading, setUploading] = useState(false);
+  const [visitorSessionReady, setVisitorSessionReady] = useState(Boolean(token));
   const [requestController] = useState(() => new AbortController());
   const { signal } = requestController;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -340,7 +334,10 @@ function ProcessorWorkspace({
 
   useEffect(() => {
     void fetchPlaybooks();
-    void fetchReviews();
+    // Let the initial response establish the cookie before another visitor request.
+    void fetchReviews().then(() => {
+      if (!signal.aborted) setVisitorSessionReady(true);
+    });
     return () => requestController.abort();
   }, []);
 
@@ -368,7 +365,7 @@ function ProcessorWorkspace({
 
   async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    if (uploading || loadingFixture !== null) return;
+    if (!visitorSessionReady || uploading || loadingFixture !== null) return;
     onError(null);
     if (!selectedFile) {
       onError("Please select a .docx or .pdf file to process.");
@@ -527,7 +524,7 @@ function ProcessorWorkspace({
               <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 {playbooks.length} playbooks loaded in catalog
               </span>
-              <PrimaryButton type="submit" disabled={uploading || loadingFixture !== null || !selectedFile}>
+              <PrimaryButton type="submit" disabled={!visitorSessionReady || uploading || loadingFixture !== null || !selectedFile}>
                 {uploading ? "Uploading…" : "Submit for Processing"}
               </PrimaryButton>
             </div>
@@ -542,6 +539,7 @@ function ProcessorWorkspace({
               </h2>
               <button
                 type="button"
+                disabled={!visitorSessionReady}
                 onClick={() => void fetchReviews()}
                 className="pb-mono-label text-[11px] text-[var(--ink)] pb-inline-link bg-transparent border-0 p-0"
               >

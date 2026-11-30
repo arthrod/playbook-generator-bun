@@ -66,6 +66,27 @@ describe("Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)", () => {
     mock?.stop();
   });
 
+  test("isolates a processed visitor upload from a second browser session", async () => {
+    const url = `${server.baseUrl}/api/reviews`;
+    const form = new FormData();
+    form.append("file", new Blob([generateCleanNdaDocx().slice()]), "visitor-nda.docx");
+    const upload = await fetch(url, { method: "POST", body: form });
+    expect(upload.status).toBe(202);
+    const { reviewId } = (await upload.json()) as { reviewId: string };
+    const ownerCookie = upload.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(ownerCookie).toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+    expect((await waitForReview(server, reviewId)).outcome).toBe("redlined");
+
+    const otherList = await fetch(url);
+    expect(otherList.status).toBe(200);
+    expect(await otherList.json()).toEqual([]);
+    const otherCookie = otherList.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(otherCookie).toMatch(/^pg_sid=[A-Za-z0-9_-]{43}$/);
+    const docx = `${url}/${reviewId}/docx`;
+    expect((await fetch(docx, { headers: { Cookie: otherCookie } })).status).toBe(404);
+    expect((await fetch(docx, { headers: { Cookie: ownerCookie } })).status).toBe(200);
+  });
+
   test("T1.1 (F1): OpenRouter SDK wire protocol sends Bearer key, configured model, and strict JSON schema", async () => {
     const upload = await uploadReview(server, {
       fileName: "small-nda.docx",

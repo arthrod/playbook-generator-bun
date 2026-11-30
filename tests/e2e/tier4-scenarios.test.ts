@@ -215,7 +215,13 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
     expect(playbooks.length).toBeGreaterThanOrEqual(11);
 
     const reviewsUrl = `${server.baseUrl}/api/reviews`;
-    expect((await fetch(reviewsUrl)).status).toBe(401);
+    // Anonymous visitors get a scoped (empty) list and a session cookie;
+    // a wrong bearer token is rejected rather than downgraded to visitor.
+    const visitorRes = await fetch(reviewsUrl);
+    expect(visitorRes.status).toBe(200);
+    expect(await visitorRes.json()).toEqual([]);
+    expect(visitorRes.headers.get("set-cookie") ?? "").toContain("pg_sid=");
+    expect((await fetch(reviewsUrl, { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
     const revRes = await fetch(reviewsUrl, { headers: server.adminHeaders() });
     expect(revRes.status).toBe(200);
     const reviews = (await revRes.json()) as ReviewRecord[];

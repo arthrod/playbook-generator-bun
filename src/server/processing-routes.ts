@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { callerIp, createLimiter } from "../../backend/ratelimit.ts";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -12,6 +13,7 @@ import {
 } from "../../playbooks/catalog.ts";
 import type { ProcessingRepos } from "../db/repo/index.ts";
 import { setReviewRuntimeContext } from "./runtime-context.ts";
+import { reviewAccess, type ReviewAccessEnv } from "./review-access.ts";
 import { recordSessionLog } from "./session-logs.ts";
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -31,6 +33,8 @@ export interface ProcessingRoutesOptions {
     | (() => Promise<PreviewRenderer | null> | PreviewRenderer | null);
   /** Max uploaded file size in bytes (default 25 MB). */
   maxUploadBytes?: number;
+  /** Reads the configured admin token at request time. */
+  getAdminToken?: () => string | undefined;
 }
 
 function buildSafeRedlinedFilename(originalName: string): string {
@@ -94,16 +98,33 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
   };
 }
 
-export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
-  const app = new Hono();
+export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<ReviewAccessEnv> {
+  const app = new Hono<ReviewAccessEnv>();
   const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
   const maxBodyBytes = maxUploadBytes + MULTIPART_OVERHEAD_BYTES;
+  const uploadLimiter = createLimiter(Date.now, { perIpOnly: true });
   const reposOption = options.repos;
   const getRepos: () => ProcessingRepos =
     typeof reposOption === "function" ? reposOption : () => reposOption;
 
+  app.use("/api/reviews/*", reviewAccess(options.getAdminToken));
+
+  function getAccessibleReview(repos: ProcessingRepos, id: string, ownerHash: string | null) {
+    if (ownerHash !== null && repos.reviews.getOwner(id) !== ownerHash) return null;
+    return repos.reviews.getById(id);
+  }
+
   // 1. POST /api/reviews — multipart upload (.docx / .pdf) + optional playbookId
   app.post("/api/reviews", async (c) => {
+    const ownerHash = c.get("reviewOwnerHash");
+    if (ownerHash !== null) {
+      const verdict = uploadLimiter.take(callerIp(c));
+      if (!verdict.ok) {
+        c.header("Retry-After", String(verdict.retryAfterS ?? 60));
+        return c.json({ error: "Too many uploads. Try again later." }, 429);
+      }
+    }
+
     const contentLengthHeader = c.req.header("content-length");
     if (Number(contentLengthHeader) > maxBodyBytes) {
       return c.json({ error: "uploaded file exceeds maximum size" }, 413);
@@ -210,6 +231,8 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
         status: "queued",
       },
       bytes,
+      undefined,
+      ownerHash ?? undefined,
     );
 
     const sessionId = c.req.header("x-session-id")?.trim() || undefined;
@@ -240,14 +263,15 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
   // 2. GET /api/reviews — list reviews newest first
   app.get("/api/reviews", (c) => {
     const repos = getRepos();
-    const list = repos.reviews.list();
+    const ownerHash = c.get("reviewOwnerHash");
+    const list = ownerHash === null ? repos.reviews.list() : repos.reviews.listByOwner(ownerHash);
     return c.json(list, 200);
   });
 
   // 3. GET /api/reviews/:id — fetch single review
   app.get("/api/reviews/:id", (c) => {
     const repos = getRepos();
-    const review = repos.reviews.getById(c.req.param("id"));
+    const review = getAccessibleReview(repos, c.req.param("id"), c.get("reviewOwnerHash"));
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }
@@ -258,7 +282,7 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
   app.get("/api/reviews/:id/docx", (c) => {
     const repos = getRepos();
     const id = c.req.param("id");
-    const review = repos.reviews.getById(id);
+    const review = getAccessibleReview(repos, id, c.get("reviewOwnerHash"));
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }
@@ -293,7 +317,7 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
   app.get("/api/reviews/:id/preview.pdf", async (c) => {
     const repos = getRepos();
     const id = c.req.param("id");
-    const review = repos.reviews.getById(id);
+    const review = getAccessibleReview(repos, id, c.get("reviewOwnerHash"));
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }
