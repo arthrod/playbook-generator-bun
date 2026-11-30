@@ -1,4 +1,8 @@
-import { OpenAI } from "https://esm.town/v/std/openai";
+import {
+  createOpenRouterClient,
+  getOpenRouterModel,
+  parseJsonContent,
+} from "../src/llm/client.ts";
 import {
   assertExtract,
   buildElicitBriefPrompt,
@@ -25,10 +29,6 @@ import type {
   PlaybookRule,
 } from "../shared/types.ts";
 
-// Free Val Town OpenAI proxy — no API key required.
-const MODEL = "gpt-5-nano";
-const openai = new OpenAI();
-
 /**
  * Document + intent → AI elicits context fields (our_side, audience, …)
  * with ≥2 suggestions each. User confirms before extract.
@@ -44,6 +44,8 @@ export async function elicitBrief(
     );
   }
 
+  const openai = createOpenRouterClient();
+  const model = getOpenRouterModel();
   const system = buildElicitBriefPrompt(brief);
   const user =
     `Playbook name: ${brief.name || "(untitled)"}\n` +
@@ -53,7 +55,7 @@ export async function elicitBrief(
     "Return JSON matching BriefElicitation. Propose alternatives for each field.";
 
   const completion = await openai.chat.completions.create({
-    model: MODEL,
+    model,
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -66,7 +68,7 @@ export async function elicitBrief(
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = parseJsonContent(raw);
   } catch (e) {
     throw new Error(
       `elicit: invalid JSON (${raw.length} chars): ${(e as Error).message}`,
@@ -90,6 +92,8 @@ export async function extractPlaybook(
     );
   }
 
+  const openai = createOpenRouterClient();
+  const model = getOpenRouterModel();
   const system = buildExtractPrompt(brief);
   const user =
     `Playbook name (user-facing title): ${brief.name || "(untitled)"}\n` +
@@ -98,7 +102,7 @@ export async function extractPlaybook(
     "Return JSON matching the PlaybookExtract schema.";
 
   const completion = await openai.chat.completions.create({
-    model: MODEL,
+    model,
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -111,7 +115,7 @@ export async function extractPlaybook(
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = parseJsonContent(raw);
   } catch (e) {
     throw new Error(
       `extract: invalid JSON from model (${raw.length} chars): ${(e as Error).message}`,
@@ -124,7 +128,7 @@ export async function extractPlaybook(
   } catch (e) {
     console.warn("extract assert failed, retrying:", (e as Error).message);
     const retry = await openai.chat.completions.create({
-      model: MODEL,
+      model,
       messages: [
         { role: "system", content: system },
         {
@@ -143,7 +147,7 @@ export async function extractPlaybook(
     if (!raw2) throw new Error("extract retry: no content");
     let parsed2: unknown;
     try {
-      parsed2 = JSON.parse(raw2);
+      parsed2 = parseJsonContent(raw2);
     } catch (e2) {
       throw new Error(
         `extract retry: invalid JSON from model (${raw2.length} chars): ${(e2 as Error).message}`,
@@ -188,6 +192,8 @@ export async function reviewCounter(
     throw new Error("No playbook rules to review against.");
   }
 
+  const openai = createOpenRouterClient();
+  const model = getOpenRouterModel();
   const system = buildCounterPrompt(rules, partyVocab);
   const user =
     `Review the following counterparty draft against the ${rules.length} ` +
@@ -196,7 +202,7 @@ export async function reviewCounter(
     "Return JSON matching the CounterReview schema. One assessment per rule.";
 
   const completion = await openai.chat.completions.create({
-    model: MODEL,
+    model,
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -209,7 +215,7 @@ export async function reviewCounter(
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = parseJsonContent(raw);
   } catch (e) {
     throw new Error(
       `review-counter: invalid JSON from model (${raw.length} chars): ${(e as Error).message}`,
@@ -222,7 +228,7 @@ export async function reviewCounter(
   } catch (e) {
     console.warn("review-counter assert failed, retrying:", (e as Error).message);
     const retry = await openai.chat.completions.create({
-      model: MODEL,
+      model,
       messages: [
         { role: "system", content: system },
         {
@@ -241,7 +247,7 @@ export async function reviewCounter(
     if (!raw2) throw new Error("review-counter retry: no content");
     let parsed2: unknown;
     try {
-      parsed2 = JSON.parse(raw2);
+      parsed2 = parseJsonContent(raw2);
     } catch (e2) {
       throw new Error(
         `review-counter retry: invalid JSON from model (${raw2.length} chars): ${(e2 as Error).message}`,
@@ -259,9 +265,11 @@ export async function explain(
   brief: Partial<PlaybookBrief>,
   question: string,
 ): Promise<string> {
+  const openai = createOpenRouterClient();
+  const model = getOpenRouterModel();
   const { system, user } = buildHelpPrompt(brief, question);
   const completion = await openai.chat.completions.create({
-    model: MODEL,
+    model,
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
