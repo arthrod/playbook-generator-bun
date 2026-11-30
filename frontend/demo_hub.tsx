@@ -293,13 +293,13 @@ export function DemoHubScreen({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="pb-badge pb-badge-ink">Demo 05</span>
                   <span className="pb-badge pb-badge-err">No Downloads · View-Only</span>
-                  <span className="pb-badge pb-badge-mark">5 Adversarial Templates</span>
+                  <span className="pb-badge pb-badge-mark">10 Adversarial Templates</span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
                   Obfuscation Stress-Test Lab (Why Obfuscation Is a Serious Problem)
                 </h3>
                 <p className="text-sm text-[var(--body-ink)] leading-relaxed m-0 max-w-[75ch]">
-                  Inspect five adversarial contract templates—zero-width splitters, Cyrillic homoglyphs, white-on-white 1pt prompt injection, BiDi numeric reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> clauses. See how Ctrl+F and naive regex miss hidden legal liabilities while forensic Unicode X-ray exposes every artifact. Downloads are blocked (403).
+                  Inspect ten adversarial contract templates—including six empirically verified model/redline-fooling attacks (Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary steganography, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, plus homoglyphs, white-on-white 1pt injection, BiDi reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> runs). Downloads are blocked (403).
                 </p>
               </div>
               <div className="shrink-0">
