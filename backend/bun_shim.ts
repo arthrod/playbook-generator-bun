@@ -135,7 +135,7 @@ const utilsShim = {
     try {
       if (ext === ".ts" || ext === ".tsx") {
         const src = await fsReadFile(fullPath, "utf-8");
-        const js = transpiler.transformSync(src);
+        const js = transpiler.transformSync(src, ext === ".ts" ? "ts" : "tsx");
         return new Response(js, {
           headers: { "content-type": contentType },
         });
@@ -147,8 +147,12 @@ const utilsShim = {
       return new Response(file, {
         headers: { "content-type": contentType },
       });
-    } catch {
-      return new Response("Not Found", { status: 404 });
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+        return new Response("Not Found", { status: 404 });
+      }
+      console.error(`Failed to serve ${clean}:`, error);
+      return new Response("Internal Server Error", { status: 500 });
     }
   },
 };
