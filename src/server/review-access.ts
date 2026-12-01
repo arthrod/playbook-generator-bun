@@ -9,9 +9,18 @@ const PG_SID_RE = /(?:^|;\s*)pg_sid=([A-Za-z0-9_-]{43})(?=;|$)/;
  * request has none (or a malformed one), a fresh 256-bit value is minted and
  * set on the response. The browser cannot read or choose it.
  */
+const resolvedSessions = new WeakMap<Request, string>();
+
 export function visitorSession(c: Context): string {
+  // Resolve once per request: middleware and handlers both ask, and a second
+  // mint would set a second cookie and orphan whatever the first one owns.
+  const cached = resolvedSessions.get(c.req.raw);
+  if (cached) return cached;
   const existing = c.req.header("cookie")?.match(PG_SID_RE)?.[1];
-  if (existing) return existing;
+  if (existing) {
+    resolvedSessions.set(c.req.raw, existing);
+    return existing;
+  }
   const minted = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
   const secure = new URL(c.req.url).protocol === "https:" ||
     c.req.header("x-forwarded-proto") === "https";
@@ -20,6 +29,7 @@ export function visitorSession(c: Context): string {
     `pg_sid=${minted}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000${secure ? "; Secure" : ""}`,
     { append: true },
   );
+  resolvedSessions.set(c.req.raw, minted);
   return minted;
 }
 

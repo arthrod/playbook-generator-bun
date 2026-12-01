@@ -404,6 +404,24 @@ describe("Processing HTTP API — /api/reviews", () => {
     });
   });
 
+  it("a cookieless upload sets exactly one pg_sid, and that cookie owns the review", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    const res = await api.request(buildMultipartRequest(
+      "http://localhost/api/reviews",
+      { bytes: SMALL_DOCX, name: "own.docx" },
+      undefined,
+      { "X-Session-Id": "tab_session_0001" },
+    ));
+    expect(res.status).toBe(202);
+    const cookies = res.headers.getSetCookie().filter((c) => c.startsWith("pg_sid="));
+    expect(cookies).toHaveLength(1);
+    const cookie = cookies[0]!.split(";")[0]!;
+    const { reviewId } = (await res.json()) as CreateReviewResponse;
+    const own = await api.request(new Request(`http://localhost/api/reviews/${reviewId}`, { headers: { cookie } }));
+    expect(own.status).toBe(200);
+  });
+
   it("caps visitor uploads across all IPs", async () => {
     using repos = createDisposableRepos();
     const api = createProcessingRoutes({ repos, uploadLimits: { perIp: 8, global: 5, windowMs: 600_000 } });
