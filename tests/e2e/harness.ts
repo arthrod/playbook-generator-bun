@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { REPO_ROOT } from "./fixtures.ts";
 
 // ---------------------------------------------------------------------------
@@ -447,13 +447,15 @@ export interface CliResult {
 }
 
 export async function runPriorDraftCli(filePath?: string): Promise<CliResult> {
-  const args = ["bun", "run", "scripts/assess-prior-draft.ts"];
+  const args = ["bun", "run", join(REPO_ROOT, "scripts/assess-prior-draft.ts")];
   if (filePath !== undefined) {
-    args.push(filePath);
+    args.push(basename(filePath));
   }
 
+  // The CLI reads only inside its working directory, so run it where the file
+  // lives, as a person would.
   const proc = Bun.spawn(args, {
-    cwd: REPO_ROOT,
+    cwd: filePath !== undefined ? dirname(resolve(filePath)) : REPO_ROOT,
     stdout: "pipe",
     stderr: "pipe",
   });
