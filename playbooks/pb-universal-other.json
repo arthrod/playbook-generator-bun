@@ -1,0 +1,189 @@
+{
+  "id": "pb-universal-other",
+  "title": "Universal Commercial Contract Best Practices",
+  "description": "General-purpose fallback legal playbook for any commercial agreement that does not match one of the 10 specialized contract templates, enforcing baseline risk allocation, clarity, and balanced remedies.",
+  "isUniversal": true,
+  "version": 1,
+  "record": {
+    "name": "Universal Commercial Contract Best Practices Playbook",
+    "agreement_type": "other commercial agreement",
+    "party_vocabulary": "Party A / Party B",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Apply universal commercial contracting guardrails across any agreement type: clear definitions, proportionate liability, mutual indemnities, fair amendment/renewal mechanics, cure periods, clear IP ownership, confidentiality, and neutral dispute resolution.",
+      "name": "Universal Commercial Contract Best Practices Playbook",
+      "audience": "legal",
+      "our_side": "either / neutral",
+      "contract_type": "other commercial agreement",
+      "granularity": "default",
+      "notes": "Universal fallback ruleset used when an incoming agreement is classified as other_agreement or default-best-practices is requested.",
+      "governing_law": ""
+    },
+    "summary": "Universal ACC fallback playbook applying balanced commercial contracting standards to any agreement outside the 10 specialized playbooks.",
+    "ai_notes": "Adapt party names to match the specific agreement under review; never impose domain-specific jargon foreign to the document.",
+    "source_excerpt": "Universal commercial contract standards covering clear definitions, proportionate liability, balanced indemnification, mutual amendment and renewal, notice and cure, IP clarity, confidentiality, and governing law.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "univ-ambiguous-definitions",
+        "topic": "Ambiguous Definitions & Undefined Obligations",
+        "preferred": "Ensure every core commercial obligation, deliverable, payment trigger, and capitalized term is clearly defined with objective standards and measurable timelines, eliminating vague open-ended commitments.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Qualify operational standards with 'commercially reasonable efforts' and cross-reference an attached Exhibit or Schedule for technical details.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Undefined capitalized terms, 'sole and absolute discretion' performance standards, or open-ended obligations to comply with unattached policies.",
+        "risk": "yellow",
+        "sample_language": "All capitalized terms shall have the meanings expressly assigned in Section 1 or the applicable Schedule, and each party's performance obligations shall be measured against objective, written specifications agreed by both parties.",
+        "escalate_when": "A material payment or performance obligation hinges on the counterparty's sole subjective discretion or unattached external terms.",
+        "source_quote": "Party shall perform all additional tasks as requested from time to time at the other party's sole discretion.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Ambiguous terms are the leading source of commercial contract disputes."
+      },
+      {
+        "id": "univ-uncapped-liability",
+        "topic": "Uncapped or One-Sided Unlimited Liability",
+        "preferred": "Establish a mutual, proportionate cap on direct damages (typically 12 months' fees or contract value) and a mutual exclusion of indirect, special, and consequential damages, with narrow balanced carve-outs for willful misconduct, gross negligence, and indemnification.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a higher fixed-dollar cap (e.g., 2x contract value) where risk exposure warrants, provided both parties benefit from the limitation.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unlimited liability for ordinary breach of contract or asymmetric caps that protect only the counterparty.",
+        "risk": "red",
+        "sample_language": "Except for willful misconduct, gross negligence, or express indemnification obligations, neither party shall be liable for indirect, incidental, or consequential damages, and each party's aggregate liability shall not exceed the total amounts paid or payable under this Agreement in the preceding twelve (12) months.",
+        "escalate_when": "Counterparty insists on uncapped liability for ordinary contract breaches or refuses mutual limitation of liability.",
+        "source_quote": "One party's liability is limited to $100 while the other party bears unlimited liability for all direct and consequential losses.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Proportionate mutual liability caps align financial exposure with the economic value of the transaction."
+      },
+      {
+        "id": "univ-asymmetric-indemnity",
+        "topic": "Asymmetric or Uncapped Indemnification",
+        "preferred": "Scope indemnification strictly to third-party claims arising from a party's own negligence, willful misconduct, bodily injury/property damage, or third-party IP infringement, conditioned on prompt notice and control of defense, and make operational indemnities mutual.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Limit indemnification to third-party claims caused directly by the indemnifying party's breach of law or third-party IP infringement.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Broad one-sided 'any breach of this Agreement' indemnities that effectively convert ordinary contract breaches into uncapped first-party fee-shifting.",
+        "risk": "red",
+        "sample_language": "Each party shall defend and indemnify the other against third-party claims for bodily injury, tangible property damage, or third-party intellectual property infringement to the extent caused by the indemnifying party's wrongful acts or deliverables, subject to prompt written notice and control of defense.",
+        "escalate_when": "Counterparty demands one-sided indemnification for ordinary breaches or requires indemnification for the counterparty's own negligence.",
+        "source_quote": "Party A shall indemnify Party B for any and all losses of any nature arising in any way from this Agreement.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Overbroad indemnities circumvent negotiated liability caps and shift disproportionate risk."
+      },
+      {
+        "id": "univ-unilateral-amendment",
+        "topic": "Unilateral Amendment & Silent Auto-Renewal",
+        "preferred": "Require all amendments and waivers to be in writing signed by authorized representatives of both parties, and require either mutual written renewal or at least thirty (30) to sixty (60) days' advance written notice to prevent unwanted auto-renewal.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow updates to operational policies only upon thirty (30) days' written notice provided they do not materially reduce rights or increase fees, with a penalty-free opt-out right.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Clauses permitting one party to unilaterally modify contract terms or pricing by posting updates online, or multi-year silent auto-renewals.",
+        "risk": "red",
+        "sample_language": "This Agreement may be amended only by a written instrument signed by authorized representatives of both parties. Any automatic renewal requires at least thirty (30) days' prior written notice of non-renewal and shall not increase fees without mutual written agreement.",
+        "escalate_when": "Counterparty reserves the right to unilaterally modify core legal or pricing terms during the term.",
+        "source_quote": "Counterparty may amend this Agreement at any time in its sole discretion and continued performance constitutes acceptance.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Unilateral amendment rights nullify every negotiated protection in the signed contract."
+      },
+      {
+        "id": "univ-termination-cure",
+        "topic": "Termination Without Notice or Cure Period",
+        "preferred": "Provide mutual termination for material breach only after written notice specifying the breach and a reasonable cure period of at least thirty (30) days, plus clear wind-down and pro-rata settlement of unearned prepaid amounts.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept ten (10) business days' cure period for undisputed payment defaults while retaining thirty (30) days for non-monetary breaches.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Hair-trigger unilateral termination without notice or cure, or forfeiture of prepaid unearned fees upon counterparty breach.",
+        "risk": "yellow",
+        "sample_language": "Either party may terminate this Agreement for a material breach that remains uncured thirty (30) days after receipt of written notice describing the breach in reasonable detail. Upon termination for counterparty's breach, any prepaid unearned amounts shall be refunded pro-rata.",
+        "escalate_when": "Counterparty demands immediate termination without cure for minor breaches or refuses pro-rata refunds upon its own default.",
+        "source_quote": "Counterparty may terminate immediately without notice for any perceived breach and retain all amounts paid.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Written notice and a fair cure window prevent abrupt operational disruption over correctable issues."
+      },
+      {
+        "id": "univ-ip-ownership",
+        "topic": "Unclear Intellectual Property Ownership",
+        "preferred": "State clearly that each party retains sole ownership of its Pre-Existing Intellectual Property, explicitly specify ownership and license scope for any newly created work product, and prohibit implied licenses.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Where joint development is genuinely intended, define exact ownership and non-accounting exploitation rights in a dedicated IP schedule rather than vague 'joint ownership' language.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Silent or ambiguous IP clauses, accidental transfers of Pre-Existing IP, or undefined 'joint ownership' without commercialization rules.",
+        "risk": "red",
+        "sample_language": "Each party retains all right, title, and interest in its Pre-Existing Intellectual Property. Except as expressly granted in writing herein, no license or transfer of intellectual property rights is granted by implication, estoppel, or otherwise.",
+        "escalate_when": "Counterparty claims ownership of our Pre-Existing IP or insists on undefined joint ownership of core deliverables.",
+        "source_quote": "All ideas, tools, and materials exchanged or used during this Agreement become the sole property of Counterparty.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Explicit IP boundaries prevent inadvertent forfeiture of background technology and future licensing disputes."
+      },
+      {
+        "id": "univ-confidentiality",
+        "topic": "Baseline Confidentiality Obligations",
+        "preferred": "Include mutual confidentiality protections with standard exclusions (public domain, prior possession, independent development, lawful third-party receipt), a three (3) year post-termination survival term (longer for trade secrets), and a compelled-disclosure notice requirement.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a two (2) to five (5) year confidentiality survival term provided trade secrets remain protected under applicable law.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "One-way confidentiality protecting only the counterparty, or missing standard public-domain and independent-development exceptions.",
+        "risk": "green",
+        "sample_language": "Each party shall protect the other party's Confidential Information using at least reasonable care and use it solely to perform this Agreement for three (3) years following termination (and for trade secrets, so long as protected by law), excluding information that is public, independently developed, or rightfully received from a third party.",
+        "escalate_when": "Counterparty refuses mutual confidentiality or removes standard independent-development exclusions.",
+        "source_quote": "Only Counterparty's information is confidential and obligations continue indefinitely without exceptions.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Mutual confidentiality with standard legal carve-outs protects both parties' sensitive disclosures cleanly."
+      },
+      {
+        "id": "univ-governing-law-fees",
+        "topic": "Governing Law, Venue & Asymmetric Fee-Shifting",
+        "preferred": "Select a neutral, predictable commercial governing law and venue (such as Delaware or New York), and ensure any prevailing-party attorneys' fee clause is strictly mutual (or omit fee-shifting so each party bears its own costs).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept the counterparty's home US state governing law and federal/state venue if commercial leverage warrants, provided fee-shifting remains strictly mutual or omitted.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "One-way attorneys' fee-shifting (where only counterparty recovers fees), foreign non-English venues for domestic deals, or waivers of equitable relief.",
+        "risk": "yellow",
+        "sample_language": "This Agreement shall be governed by the laws of the State of Delaware, excluding conflict-of-law rules. Any prevailing-party attorneys' fee provision shall apply equally to both parties.",
+        "escalate_when": "Counterparty insists on one-sided attorneys' fee recovery or an inconvenient foreign forum.",
+        "source_quote": "In any dispute, Counterparty alone shall recover all its attorneys' fees and costs regardless of outcome.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Neutral forum selection and symmetric fee rules prevent procedural leverage abuse in disputes."
+      }
+    ]
+  }
+}

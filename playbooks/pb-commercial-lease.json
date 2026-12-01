@@ -1,0 +1,169 @@
+{
+  "id": "pb-commercial-lease",
+  "title": "Commercial Office Lease Agreement",
+  "description": "Commercial real estate lease between Landlord and Tenant governing office premises occupancy, base rent escalations, operating expenses (CAM), maintenance, assignment, and default remedies.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Commercial Office Lease Agreement Playbook",
+    "agreement_type": "commercial office lease",
+    "party_vocabulary": "Landlord / Tenant",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Control Tenant occupancy costs, cap controllable CAM escalations, preserve M&A permitted transfer rights, and secure fair default cure periods.",
+      "name": "Commercial Office Lease Agreement Playbook",
+      "audience": "legal",
+      "our_side": "tenant / lessee",
+      "contract_type": "commercial office lease",
+      "granularity": "default",
+      "notes": "Tenant-side commercial real estate lease positions under New York law.",
+      "governing_law": "New York"
+    },
+    "summary": "Tenant-focused ACC playbook for commercial office leases emphasizing predictable rent and CAM caps, M&A assignment flexibility, and realistic notice-and-cure protections.",
+    "ai_notes": "Never waive permitted transfer rights for corporate affiliates or mergers, and always cap controllable operating expenses.",
+    "source_excerpt": "Commercial Office Lease Agreement baseline clauses covering base rent, operating expenses, maintenance, assignment and subletting, default cure, holdover rent, and quiet enjoyment.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "lease-base-rent",
+        "topic": "Base Rent & Annual Escalation Cap",
+        "preferred": "Fix annual Base Rent escalations at 2.5% to 3.0% per lease year on a non-compounding or clearly scheduled rent table, with a five (5) business day grace period before late fees accrue.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept CPI-indexed annual increases capped at 4.0% per year with a five (5) day grace period for up to two late payments per calendar year.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Uncapped CPI escalations, immediate default on day one of late rent, or late penalties exceeding 5% of the overdue installment.",
+        "risk": "yellow",
+        "sample_language": "Base Rent shall increase by three percent (3%) on each anniversary of the Rent Commencement Date as set forth in the Rent Schedule. No late charge shall apply unless Tenant fails to pay within five (5) business days after written notice of overdue rent.",
+        "escalate_when": "Landlord insists on uncapped CPI escalations or automatic default without notice for administrative payment delays.",
+        "source_quote": "Base Rent shall adjust annually based on uncapped CPI and any payment not received on the first of the month incurs a 10% penalty.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Fixed rent schedules provide long-term occupancy budget certainty and prevent technical defaults from banking delays."
+      },
+      {
+        "id": "lease-cam-cap",
+        "topic": "Operating Expenses (CAM) Cap & Audit Rights",
+        "preferred": "Cap controllable Operating Expenses (CAM) increases at 4%–5% annually on a non-cumulative basis, exclude Landlord capital expenditures and leasing commissions, and grant Tenant annual CAM audit rights with Landlord reimbursing audit fees if overcharges exceed 3%.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a 5% cumulative cap on controllable CAM with a 5% overcharge threshold for audit fee reimbursement.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Passing through Landlord's structural capital improvements, executive salaries, or leasing commissions with no cap or audit right.",
+        "risk": "yellow",
+        "sample_language": "Controllable Operating Expenses shall not increase by more than four percent (4%) per calendar year on a non-cumulative basis and shall exclude capital expenditures, brokerage commissions, and debt service. Tenant may audit Landlord's CAM statements within one hundred twenty (120) days of receipt.",
+        "escalate_when": "Landlord refuses to exclude capital expenditures or denies Tenant the right to audit annual CAM reconciliations.",
+        "source_quote": "Tenant shall pay its pro-rata share of all building operating and capital costs as determined conclusively by Landlord.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Unchecked CAM pass-throughs can rapidly inflate effective occupancy costs beyond the negotiated Base Rent."
+      },
+      {
+        "id": "lease-maintenance",
+        "topic": "Structural vs. Interior Maintenance",
+        "preferred": "Assign Landlord responsibility for roof, foundation, structural walls, exterior facade, and base-building HVAC/plumbing/electrical systems, limiting Tenant maintenance strictly to non-structural interior premises and normal wear and tear excepted.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept Tenant maintenance of supplemental server-room HVAC installed by Tenant while Landlord retains all base-building systems.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Shifting roof, structural, or base-building HVAC replacement costs onto an office Tenant.",
+        "risk": "green",
+        "sample_language": "Landlord shall maintain and repair the structural elements, roof, exterior walls, common areas, and base-building mechanical, electrical, and plumbing systems in good working order. Tenant shall maintain only the non-structural interior of the Premises, ordinary wear and tear excepted.",
+        "escalate_when": "Landlord requires Tenant to repair or replace base-building HVAC or structural components.",
+        "source_quote": "Tenant accepts the Premises as-is and is responsible for all repairs, structural and non-structural.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Office tenants should not bear capital risk for base-building infrastructure they do not own."
+      },
+      {
+        "id": "lease-assignment-sublet",
+        "topic": "Assignment, Subletting & Permitted Transfers",
+        "preferred": "Require Landlord consent to assignment or subletting not to be unreasonably withheld, conditioned, or delayed (deemed approved after 15 business days), and carve out Permitted Transfers to Affiliates, successors by merger, or asset acquirers without Landlord consent or recapture.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Affiliate and M&A transfers upon prior written notice provided the successor has tangible net worth equal to or greater than Tenant at lease execution.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Treating a corporate merger, equity financing, or change of control as a prohibited assignment triggering lease default or Landlord recapture.",
+        "risk": "red",
+        "sample_language": "Landlord's consent to any assignment or sublease shall not be unreasonably withheld, conditioned, or delayed. Notwithstanding the foregoing, Tenant may assign this Lease or sublet the Premises without Landlord's consent to any Affiliate or successor entity resulting from a merger, consolidation, or sale of substantially all assets (a 'Permitted Transfer').",
+        "escalate_when": "Landlord refuses a Permitted Transfer carve-out for mergers, acquisitions, or Affiliate transfers.",
+        "source_quote": "Any change of control or merger of Tenant shall constitute an unauthorized assignment permitting Landlord to terminate the Lease.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Change-of-control lease triggers create severe transaction friction and leverage for landlords during corporate M&A."
+      },
+      {
+        "id": "lease-default-cure",
+        "topic": "Default Notice & Cure Periods",
+        "preferred": "Require written notice and at least ten (10) business days to cure monetary defaults, and thirty (30) days to cure non-monetary defaults (extended if Tenant diligently commences cure within thirty days).",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept five (5) business days after written notice for monetary defaults (capped at twice per year) and thirty (30) days for non-monetary defaults.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Immediate lease acceleration or lock-out remedies without written notice and a reasonable opportunity to cure.",
+        "risk": "red",
+        "sample_language": "An Event of Default occurs only if (a) Tenant fails to pay Rent within ten (10) business days after written notice from Landlord, or (b) Tenant fails to cure any non-monetary breach within thirty (30) days after written notice, or such longer period as reasonably necessary if Tenant commences cure within thirty (30) days and diligently pursues completion.",
+        "escalate_when": "Landlord demands zero notice for monetary defaults or self-help lock-out remedies without judicial process.",
+        "source_quote": "Failure to pay rent on the due date or perform any covenant within five days constitutes an immediate Event of Default.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Adequate written notice and cure periods protect Tenant from catastrophic business disruption over minor administrative oversights."
+      },
+      {
+        "id": "lease-holdover",
+        "topic": "Holdover Rent Penalty Cap",
+        "preferred": "Cap holdover rent at 125% of Base Rent for the first thirty (30) days and 150% thereafter, and exclude consequential damages unless Tenant holds over for more than thirty (30) days after written notice of a signed successor lease.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept 150% holdover rent from day one if consequential damages are excluded for the first thirty (30) days.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "200%–300% holdover penalties combined with immediate uncapped consequential damages for a one-day move-out delay.",
+        "risk": "yellow",
+        "sample_language": "If Tenant holds over after expiration without Landlord's consent, Tenant shall pay 125% of the last monthly Base Rent for the first thirty (30) days and 150% thereafter. Tenant shall not be liable for consequential damages unless holdover continues more than thirty (30) days after Landlord's written notice of a committed replacement tenant.",
+        "escalate_when": "Landlord insists on 200% holdover rent or immediate consequential damages liability.",
+        "source_quote": "Any holdover shall incur rent at 200% of Base Rent plus all direct and consequential damages incurred by Landlord.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Moving corporate offices carries scheduling risk; tiered holdover rent prevents disproportionate financial exposure."
+      },
+      {
+        "id": "lease-quiet-enjoyment",
+        "topic": "Quiet Enjoyment & Surrender Condition",
+        "preferred": "Include an express covenant of quiet enjoyment, require a Subordination, Non-Disturbance, and Attornment Agreement (SNDA) from any building lender, and limit surrender restoration obligations to removable trade fixtures unless Landlord notifies Tenant at approval time.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept commercially reasonable efforts to obtain an SNDA for smaller leases while keeping the restoration notice requirement.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Requiring Tenant at lease end to demolish Landlord-approved standard office build-outs at Tenant's sole cost.",
+        "risk": "green",
+        "sample_language": "So long as no Event of Default exists, Tenant shall peacefully hold and enjoy the Premises without disturbance. Upon expiration, Tenant shall surrender the Premises broom-clean, ordinary wear and tear excepted, and shall not be required to remove Landlord-approved leasehold improvements unless Landlord designated them for removal at the time of approval.",
+        "escalate_when": "Landlord requires full demolition of approved improvements at end of term or refuses non-disturbance protection.",
+        "source_quote": "At expiration Tenant shall restore the Premises to raw shell condition at Tenant's expense.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Requiring restoration designations at approval time avoids surprise six-figure end-of-lease demolition bills."
+      }
+    ]
+  }
+}

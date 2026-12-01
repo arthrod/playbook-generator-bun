@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck, test, coverage, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install (frozen lockfile)
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      # The live-screenshot script needs real keys and a browser, so CI does not
+      # run it end to end; its helpers run under bun test (tests/e2e/live-
+      # screenshots.test.ts) and pyright checks the whole file.
+      - name: Typecheck Python scripts (pyright)
+        if: hashFiles('scripts/*.py') != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pyenv"
+          "$RUNNER_TEMP/pyenv/bin/pip" install --quiet pyright==1.1.405 playwright==1.55.0
+          "$RUNNER_TEMP/pyenv/bin/pyright" --pythonpath "$RUNNER_TEMP/pyenv/bin/python" scripts/
+
+      - name: Test with coverage (threshold in bunfig.toml)
+        run: bun run test:ci
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-report
+          path: reports/
+          if-no-files-found: warn
+
+      # No bundle step: Val Town specifiers (npm:, esm.town) are resolved by the
+      # bunfig preload plugin at runtime, so starting the server is the build gate.
+      - name: Smoke test (fake LLM)
+        if: hashFiles('backend/server.bun.ts') != ''
+        env:
+          LLM: fake
+          PORT: "3123"
+          PLAYBOOK_DB_PATH: ${{ runner.temp }}/smoke.sqlite
+        run: |
+          bun run start > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS "http://localhost:3123/" > /dev/null; then echo "server up"; break; fi
+            sleep 1
+          done
+          curl -fsS "http://localhost:3123/" > /dev/null || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+          if [ -f src/server/processing-routes.ts ]; then
+            curl -fsS "http://localhost:3123/api/processing/playbooks" > /dev/null
+            # Review records fail closed without ADMIN_TOKEN.
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3123/api/reviews)" = "503"
+          fi
+          kill %1
+
+  audit:
+    name: dependency audit (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun audit

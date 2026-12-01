@@ -4,3 +4,10 @@ node_modules/
 .env.*
 !.env.example
 .DS_Store
+playbook.sqlite*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+dist/
+reports/
+coverage/

@@ -6,10 +6,12 @@ import { latestPerFamily, nextVersion } from "../shared/versioning.ts";
 // v2 adds lineage (family_id/version), vault_only, and links.
 const TABLE = "playbooks_v2";
 
-let migrated = false;
+let migratedDbPath: string | null = null;
 
 export async function migrate(): Promise<void> {
-  if (migrated) return;
+  const currentPath =
+    typeof process !== "undefined" ? (process.env.PLAYBOOK_DB_PATH ?? "") : "";
+  if (migratedDbPath === currentPath) return;
   await sqlite.execute(`
     CREATE TABLE IF NOT EXISTS ${TABLE} (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +29,7 @@ export async function migrate(): Promise<void> {
       payload TEXT NOT NULL
     )
   `);
-  migrated = true;
+  migratedDbPath = currentPath;
 }
 
 export interface SaveResult {

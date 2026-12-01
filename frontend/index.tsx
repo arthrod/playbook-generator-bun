@@ -1,6 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
-import { createRoot } from "https://esm.sh/react-dom@18.2.0/client?deps=react@18.2.0,react-dom@18.2.0";
+import { Fragment, h, render } from "preact";
+import { useRef, useState } from "preact/hooks";
 import { applyElicitAnswers } from "../shared/catalog.ts";
 import { prepareElicitation } from "../shared/elicit_redaction.ts";
 import { type Redaction, redactSensitive } from "../shared/redact.ts";
@@ -21,6 +20,7 @@ import { ConfirmStep, ReviewStep, SavedStep } from "./steps_review.tsx";
 import { DEMO_FAMILY_ID } from "../shared/demo_playbook.ts";
 import { LibraryScreen } from "./library.tsx";
 import { CounterReviewScreen } from "./counter.tsx";
+import { ProcessorScreen } from "./processor.tsx";
 import type {
   ClientSession,
   PlaybookBrief,
@@ -57,10 +57,13 @@ function collectParties(session: ClientSession): string[] {
 
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
+  const builderOperation = useRef(0);
   // "My playbooks" library is a self-contained overlay, not a persisted stage.
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Document processing & redlining pipeline overlay.
+  const [processorOpen, setProcessorOpen] = useState(false);
   // Access token stays only in component memory; it is never persisted with drafts.
-  const [libraryToken, setLibraryToken] = useState("");
+  const [adminToken, setAdminToken] = useState("");
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
   // against. Held transiently (not persisted) — it is a review tool, not a draft.
   const [counterRecord, setCounterRecord] = useState<PlaybookRecord | null>(null);
@@ -89,12 +92,14 @@ function App() {
   }
 
   function onReset() {
+    builderOperation.current++;
     setSession(resetSession());
   }
 
   // Duplicate a saved playbook into a fresh, editable session (review stage),
   // threading family_id so a later Save continues that lineage as a new version.
   function onDuplicate(record: PlaybookRecord, familyId: string, version: number) {
+    builderOperation.current++;
     const lineage = familyId === DEMO_FAMILY_ID ? null : familyId;
     const next = sessionFromRecord(record, lineage, lineage ? version : null);
     setSession(next);
@@ -108,6 +113,7 @@ function App() {
     filename: string | null,
     redact?: boolean,
   ) {
+    const operation = ++builderOperation.current;
     const brief = { ...session.brief, name };
     update({
       brief,
@@ -123,6 +129,7 @@ function App() {
     try {
       const prepared = prepareElicitation(text, redact ?? session.redact_before_send, collectParties(session));
       const elicitation = prepared.restore(await callElicitBrief(brief, prepared.text));
+      if (operation !== builderOperation.current) return;
       const answers: Record<string, string> = {};
       for (const f of elicitation.fields) {
         answers[f.id] = f.recommended || "";
@@ -135,6 +142,7 @@ function App() {
         party_vocabulary: elicitation.detected_parties,
       });
     } catch (e: unknown) {
+      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -143,6 +151,7 @@ function App() {
   }
 
   async function runExtract(briefOverride?: PlaybookBrief) {
+    const operation = ++builderOperation.current;
     const brief = briefOverride ?? session.brief;
     const filename = session.source_filename;
     update({
@@ -163,6 +172,7 @@ function App() {
         redactions = out.redactions;
       }
       const res = restoreExtractResponse(await callExtract(brief, text, filename), redactions);
+      if (operation !== builderOperation.current) return;
       const rules = res.rules;
       const selections: Record<string, RuleSelection> = {};
       for (const r of rules) selections[r.id] = "selected";
@@ -179,6 +189,7 @@ function App() {
         intent_suggestion_reason: res.intent_suggestion_reason,
       });
     } catch (e: unknown) {
+      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -207,6 +218,16 @@ function App() {
         playbookName={counterRecord.name}
         partyVocabulary={counterRecord.party_vocabulary}
         onClose={() => setCounterRecord(null)}
+        onOpenBuilder={() => {
+          setCounterRecord(null);
+          setLibraryOpen(false);
+          setProcessorOpen(false);
+        }}
+        onOpenProcessor={() => {
+          setCounterRecord(null);
+          setLibraryOpen(false);
+          setProcessorOpen(true);
+        }}
       />
     );
   }
@@ -214,23 +235,40 @@ function App() {
   if (libraryOpen) {
     return (
       <LibraryScreen
-        token={libraryToken}
-        onTokenChange={setLibraryToken}
+        token={adminToken}
+        onTokenChange={setAdminToken}
         onClose={() => setLibraryOpen(false)}
+        onOpenProcessor={() => {
+          setLibraryOpen(false);
+          setProcessorOpen(true);
+        }}
         onDuplicate={onDuplicate}
         onReviewCounter={(record) => setCounterRecord(record)}
       />
     );
   }
 
-  return (
-    <Shell stage={stage} onReset={onReset}>
+  const builder = (
+    <Shell
+      stage={stage}
+      onReset={onReset}
+      onOpenProcessor={() => setProcessorOpen(true)}
+      onOpenLibrary={() => setLibraryOpen(true)}
+    >
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <GhostButton onClick={() => setProcessorOpen(true)}>
+          Process &amp; Redline Agreement →
+        </GhostButton>
+      </div>
       {resumed && stage !== "intent" && stage !== "saved" && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
-          <span>Welcome back — we restored your draft from last time. Use “Start over” to discard it.</span>
+        <div className="mb-4 flex items-center justify-between gap-3 border border-[var(--ink)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink)]">
+          <span>
+            <span className="pb-badge pb-badge-mark mr-2">Restored</span>
+            Welcome back — we restored your draft from last time. Use “Start over” to discard it.
+          </span>
           <button
             type="button"
-            className="underline shrink-0"
+            className="pb-inline-link shrink-0 bg-transparent border-0 p-0 text-xs"
             onClick={() => setResumed(false)}
           >
             Dismiss
@@ -345,7 +383,25 @@ function App() {
       )}
     </Shell>
   );
+
+  return (
+    <>
+      <div hidden={processorOpen}>{builder}</div>
+      {processorOpen && (
+        <ProcessorScreen
+          token={adminToken}
+          onTokenChange={setAdminToken}
+          onBack={() => setProcessorOpen(false)}
+          onOpenLibrary={() => {
+            setProcessorOpen(false);
+            setLibraryOpen(true);
+          }}
+        />
+      )}
+    </>
+  );
 }
 
-const root = createRoot(document.getElementById("root")!);
-root.render(<App />);
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing application root");
+render(<App />, root);

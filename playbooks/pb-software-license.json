@@ -1,0 +1,169 @@
+{
+  "id": "pb-software-license",
+  "title": "Enterprise Software License Agreement",
+  "description": "On-premise or self-hosted enterprise software license agreement between Licensor and Licensee covering license scope, usage audits, warranties, IP indemnification, source code escrow, and maintenance renewals.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Enterprise Software License Agreement Playbook",
+    "agreement_type": "enterprise software license",
+    "party_vocabulary": "Licensor / Licensee",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Protect Licensee's enterprise deployment rights, cap audit disruption, secure IP infringement indemnity, source code escrow, and predictable maintenance renewals.",
+      "name": "Enterprise Software License Agreement Playbook",
+      "audience": "legal",
+      "our_side": "licensee / customer",
+      "contract_type": "enterprise software license",
+      "granularity": "default",
+      "notes": "Licensee-side on-premise and enterprise software licensing standards under California law.",
+      "governing_law": "California"
+    },
+    "summary": "Licensee-side ACC playbook for enterprise software license agreements focused on flexible affiliate and disaster-recovery deployment, fair usage audits, IP indemnity, and escrow protection.",
+    "ai_notes": "Use Licensor/Licensee terminology throughout; focus on installed/on-premise licensing rights, escrow, and maintenance caps.",
+    "source_excerpt": "Enterprise Software License Agreement baseline provisions covering license grant, usage audits, performance warranties, IP infringement indemnity, liability caps, source code escrow, and maintenance renewal caps.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "swlic-grant-scope",
+        "topic": "License Grant, Scope & Affiliate Use",
+        "preferred": "Grant a worldwide, non-exclusive license permitting use by Licensee, its Affiliates, and third-party outsourcers/contractors acting on Licensee's behalf, including non-production testing, staging, and disaster-recovery copies at no extra charge.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit Affiliate and contractor use subject to total licensed seat/core metrics, with one cold standby disaster-recovery environment included free.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Restricting the license to a single named legal entity or single physical server, or charging full production fees for backup and testing environments.",
+        "risk": "green",
+        "sample_language": "Licensor grants Licensee and its Affiliates a worldwide, non-exclusive license to install and use the Software for internal business operations, including use by third-party contractors acting for Licensee and non-production copies for testing, training, and disaster recovery at no additional fee.",
+        "escalate_when": "Licensor prohibits Affiliate use, contractor administration, or disaster-recovery copies.",
+        "source_quote": "License is restricted solely to Licensee's single headquarters server with no backup or contractor access.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Modern enterprise IT relies on Affiliates, managed contractors, and non-production test/DR instances."
+      },
+      {
+        "id": "swlic-audit-cure",
+        "topic": "Usage Audit Frequency & Over-Deployment Cure",
+        "preferred": "Limit Licensor usage audits to once per twelve (12) months upon thirty (30) days' written notice during normal business hours, subject to confidentiality, and allow Licensee to true-up any inadvertent over-deployment at contracted discounted rates without retroactive penalties or termination.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow Licensee to reimburse reasonable audit costs only if an underpayment exceeds 10% of annual license fees, with true-up at contracted rates.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unannounced remote audit scripts, list-price retroactive back-maintenance penalties, or immediate termination for accidental seat overages.",
+        "risk": "yellow",
+        "sample_language": "No more than once per twelve (12) months upon thirty (30) days' prior written notice, Licensor may conduct a confidential audit during business hours without disrupting operations. Any over-deployment shall be cured exclusively by purchasing additional licenses at Licensee's contracted discounted rate.",
+        "escalate_when": "Licensor demands list-price penalty multipliers or unilateral remote telemetry auditing.",
+        "source_quote": "Licensor may audit Licensee at any time and charge 200% of list price plus audit fees for any unlicensed copy.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "License audits should verify compliance fairly rather than act as a punitive revenue-generation mechanism."
+      },
+      {
+        "id": "swlic-warranties",
+        "topic": "Performance Warranties & Non-Conformity Remedy",
+        "preferred": "Require Licensor to warrant for at least ninety (90) days (and continuously while under paid maintenance) that the Software conforms materially to Documentation and is free of malware, viruses, or disabling time-bombs, with prompt repair, replacement, or full refund if uncured.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a ninety (90) day conformity warranty paired with ongoing SLA-backed maintenance corrections and a perpetual no-disabling-code warranty.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Providing enterprise software strictly 'AS-IS' with zero conformity warranty or allowing remote kill-switches.",
+        "risk": "green",
+        "sample_language": "Licensor warrants that the Software will conform in all material respects to the Documentation for ninety (90) days from delivery and throughout any active Maintenance Term, and contains no malicious code or disabling mechanisms. If Licensor fails to cure a material non-conformity within thirty (30) days, Licensee may terminate and receive a refund of fees paid.",
+        "escalate_when": "Licensor disclaims all performance warranties or reserves the right to include license-enforcement kill-switches.",
+        "source_quote": "The Software is licensed strictly AS-IS without any warranty of performance or conformity.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Enterprise buyers need baseline assurance that licensed software works as documented and cannot be remotely disabled."
+      },
+      {
+        "id": "swlic-ip-indemnity",
+        "topic": "Third-Party IP Infringement Indemnification",
+        "preferred": "Require Licensor to defend, indemnify, and hold harmless Licensee against any third-party patent, copyright, or trade secret infringement claim arising from authorized use of the Software, uncapped by the general liability limit, with Licensor obligated to procure rights, modify non-infringingly, or refund unamortized fees.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept standard exclusions solely for Licensee's unauthorized modifications or combinations not contemplated by Documentation, while keeping Licensor's indemnity uncapped.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Capping Licensor's IP infringement indemnity at license fees paid or limiting indemnification strictly to US copyrights while excluding patents.",
+        "risk": "red",
+        "sample_language": "Licensor shall defend, indemnify, and hold harmless Licensee from all damages, costs, and attorneys' fees arising from any third-party claim that authorized use of the Software infringes any patent, copyright, trademark, or trade secret. If enjoined, Licensor shall procure continued use rights, modify the Software without reducing functionality, or refund fees on a five-year straight-line amortization.",
+        "escalate_when": "Licensor caps IP indemnification or excludes patent infringement claims.",
+        "source_quote": "Licensor's sole obligation for third-party IP claims is to refund the prior 3 months of maintenance fees.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Licensor controls the software architecture and must stand behind its title to the intellectual property."
+      },
+      {
+        "id": "swlic-lol",
+        "topic": "Limitation of Liability & Consequential Damages",
+        "preferred": "Establish a mutual general liability cap equal to the greater of total license and maintenance fees paid in the prior twelve (12) months or $500,000, with mutual consequential damages waiver carved out for IP indemnification, confidentiality breaches, and willful misconduct.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a cap equal to 12 months' fees paid or payable for general claims while keeping IP indemnification, gross negligence, and willful misconduct uncapped.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "One-sided liability caps that limit only Licensor while leaving Licensee uncapped, or capping Licensor's liability for gross negligence and IP infringement.",
+        "risk": "red",
+        "sample_language": "Except for indemnification obligations, confidentiality breaches, gross negligence, or willful misconduct, neither party shall be liable for indirect or consequential damages, and each party's aggregate liability shall not exceed the greater of fees paid or payable in the twelve (12) months preceding the claim or $500,000.",
+        "escalate_when": "Licensor insists on an asymmetric cap or refuses to carve out IP indemnity and willful misconduct.",
+        "source_quote": "Licensor's maximum liability for all claims is capped at $10,000 while Licensee remains fully liable.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Mutual caps with appropriate carve-outs ensure proportionate accountability on both sides."
+      },
+      {
+        "id": "swlic-escrow",
+        "topic": "Source Code Escrow Release Triggers",
+        "preferred": "For mission-critical perpetual or long-term on-premise software, require Licensor to deposit complete source code and build instructions with an independent escrow agent, releasable upon Licensor's bankruptcy, cessation of business, or uncured material failure to provide contracted maintenance.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Add Licensee as a beneficiary to Licensor's existing multi-licensee escrow agreement at Licensee's reasonable administrative cost.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Deploying business-critical proprietary software from a small or single-product Licensor with zero source code continuity protection.",
+        "risk": "yellow",
+        "sample_language": "Licensor shall maintain current deposits of the Software source code and build documentation with a mutually agreed escrow agent. Release conditions shall include Licensor's insolvency, cessation of business operations, or uncured failure to provide contracted maintenance for forty-five (45) days.",
+        "escalate_when": "Licensor refuses escrow for core infrastructure software where replacement would exceed six months.",
+        "source_quote": "Licensor has no obligation to place source code in escrow under any circumstances.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Source code escrow protects Licensee's operational continuity if a specialized software vendor fails."
+      },
+      {
+        "id": "swlic-maintenance-caps",
+        "topic": "Maintenance & Support Renewal Fee Caps",
+        "preferred": "Cap annual maintenance and support fee increases at the lesser of 3% or CPI for at least five (5) renewal years, prohibit Licensor from discontinuing support for the current major version without twelve (12) months' advance notice, and allow Licensee to reinstate lapsed maintenance without punitive back-fees.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a 5% annual maintenance escalation cap for three (3) renewal years with nine (9) months' end-of-life notice.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Uncapped annual maintenance hikes or sudden end-of-support notices forcing expensive unplanned migrations.",
+        "risk": "yellow",
+        "sample_language": "Annual Maintenance and Support fees shall not increase by more than three percent (3%) per year for five (5) consecutive renewal terms. Licensor shall provide at least twelve (12) months' prior written notice before discontinuing support for any generally available major release.",
+        "escalate_when": "Licensor refuses any maintenance renewal cap or provides fewer than six (6) months' end-of-life notice.",
+        "source_quote": "Maintenance fees may be adjusted annually at Licensor's sole discretion.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Once enterprise software is deeply integrated, uncapped maintenance renewals become an inescapable tax."
+      }
+    ]
+  }
+}

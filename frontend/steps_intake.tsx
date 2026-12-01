@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useEffect, useRef, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedDragEvent, type TargetedEvent } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { GOVERNING_LAW_OPTIONS, INTENT_LABEL, INTENT_OPTIONS } from "../shared/catalog.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
 import { MAX_UPLOAD_CHARS } from "./session.ts";
@@ -98,7 +98,7 @@ function IntentStep({
                 : "e.g. Vendor sent their MSA and I don't know where to start"
             }
             value={focus}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFocus(e.target.value)}
+            onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setFocus(e.currentTarget.value)}
           />
         </div>
       )}
@@ -157,6 +157,8 @@ function ElicitStep({
     );
   }
 
+  const fields = elicitation.fields;
+
   function setAnswer(id: string, value: string) {
     setAnswers((prev) => ({ ...prev, [id]: value }));
     setCustom((prev) => ({ ...prev, [id]: "" }));
@@ -164,7 +166,7 @@ function ElicitStep({
 
   function submit() {
     const merged: Record<string, string> = { ...answers };
-    for (const f of elicitation!.fields) {
+    for (const f of fields) {
       const c = (custom[f.id] ?? "").trim();
       if (c) merged[f.id] = c;
     }
@@ -172,7 +174,7 @@ function ElicitStep({
     // Always convey it (even ""), so clearing the field actually clears it in
     // the brief rather than leaving the prior value stuck.
     merged.governing_law = govLawCustom.trim() || govLaw.trim();
-    for (const f of elicitation!.fields) {
+    for (const f of fields) {
       if (f.required && !(merged[f.id] ?? "").trim()) {
         setErr(`“${f.label}” is required — pick a chip or write your own.`);
         return;
@@ -196,22 +198,22 @@ function ElicitStep({
       <p className="text-sm text-slate-600 mb-4">{elicitation.intro}</p>
 
       <div className="flex flex-wrap gap-2 mb-5">
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-300 bg-white">
+        <span className="pb-badge">
           Detected: {elicitation.detected_agreement_type}
         </span>
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-600">
+        <span className="pb-badge">
           Parties: {elicitation.detected_parties}
         </span>
-        <span className="text-xs font-medium px-2.5 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-900">
+        <span className="pb-badge pb-badge-mark">
           Intent: {INTENT_LABEL[session.brief.intent] ?? session.brief.intent}
         </span>
       </div>
 
       {elicitation.intent_suggestion &&
         elicitation.intent_suggestion !== session.brief.intent && (
-        <div className="rounded border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 mb-4">
-          <strong>AI thinks intent should be:</strong>{" "}
-          {INTENT_LABEL[elicitation.intent_suggestion] ?? elicitation.intent_suggestion}
+        <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 text-sm text-[var(--ink)] mb-4">
+          <span className="pb-badge pb-badge-mark mr-2">Suggested Intent</span>
+          <strong>{INTENT_LABEL[elicitation.intent_suggestion] ?? elicitation.intent_suggestion}</strong>
           {elicitation.intent_suggestion_reason
             ? ` — ${elicitation.intent_suggestion_reason}`
             : ""}
@@ -227,25 +229,25 @@ function ElicitStep({
           const customVal = custom[f.id] ?? "";
           const display = customVal.trim() || picked;
           return (
-            <div key={f.id} className="border border-slate-200 rounded-lg p-4">
+            <div key={f.id} className="border border-[var(--ink)] p-4">
               <label className="block font-medium text-sm mb-0.5">
                 {f.label}
-                {f.required && <span className="text-rose-600"> *</span>}
+                {f.required && <span className="text-rose-700"> *</span>}
               </label>
               {f.help && (
-                <p className="text-xs text-slate-500 mb-2">{f.help}</p>
+                <p className="text-xs text-[var(--muted)] mb-2">{f.help}</p>
               )}
 
               {/* Your current answer */}
               <div
                 className={
-                  "mb-3 rounded border px-3 py-2 text-sm " +
+                  "mb-3 border px-3 py-2 text-sm " +
                   (display
-                    ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-                    : "border-slate-100 bg-slate-50 text-slate-400")
+                    ? "border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]"
+                    : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
                 }
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
+                <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
                   Your answer
                 </div>
                 {display || "Pick a suggestion or write your own…"}
@@ -267,15 +269,15 @@ function ElicitStep({
 
               {f.input_type === "textarea" ? (
                 <textarea
-                  className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm min-h-[72px] bg-slate-50"
+                  className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm min-h-[72px] bg-[var(--paper)]"
                   placeholder={
                     f.id === "our_side"
                       ? "Or type a custom role (e.g. guarantor, franchisee, target board…)"
                       : "Or write your own"
                   }
                   value={customVal}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                    const v = e.target.value;
+                  onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => {
+                    const v = e.currentTarget.value;
                     setCustom((prev) => ({ ...prev, [f.id]: v }));
                     if (v.trim()) {
                       setAnswers((prev) => ({ ...prev, [f.id]: v }));
@@ -291,15 +293,15 @@ function ElicitStep({
                 />
               ) : (
                 <input
-                  className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm bg-slate-50"
+                  className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm bg-[var(--paper)]"
                   placeholder={
                     f.id === "our_side"
                       ? "Or type a custom role (e.g. guarantor, mezz lender, JV partner…)"
                       : "Or write your own"
                   }
                   value={customVal}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    const v = e.target.value;
+                  onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
+                    const v = e.currentTarget.value;
                     setCustom((prev) => ({ ...prev, [f.id]: v }));
                     if (v.trim()) {
                       setAnswers((prev) => ({ ...prev, [f.id]: v }));
@@ -318,21 +320,21 @@ function ElicitStep({
           );
         })}
 
-        <div className="border border-slate-200 rounded-lg p-4" data-testid="governing-law">
+        <div className="border border-[var(--ink)] p-4" data-testid="governing-law">
           <label className="block font-medium text-sm mb-0.5">Governing law (optional)</label>
-          <p className="text-xs text-slate-500 mb-2">
+          <p className="text-xs text-[var(--muted)] mb-2">
             Which law governs the deal? Steers jurisdiction-specific norms
             (non-compete, liability caps, penalty enforceability). Leave blank if unsure.
           </p>
           <div
             className={
-              "mb-3 rounded border px-3 py-2 text-sm " +
+              "mb-3 border px-3 py-2 text-sm " +
               ((govLawCustom.trim() || govLaw)
-                ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-                : "border-slate-100 bg-slate-50 text-slate-400")
+                ? "border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]"
+                : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
             }
           >
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
+            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
               Your answer
             </div>
             {govLawCustom.trim() || govLaw || "No jurisdiction selected"}
@@ -353,11 +355,11 @@ function ElicitStep({
           </div>
           <input
             data-testid="governing-law-custom"
-            className="w-full border-2 border-dashed border-slate-300 focus:border-indigo-500 rounded px-3 py-2 text-sm bg-slate-50"
+            className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm bg-[var(--paper)]"
             placeholder="Or type a jurisdiction (e.g. Singapore, Ontario, Germany)"
             value={govLawCustom}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              const v = e.target.value;
+            onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
+              const v = e.currentTarget.value;
               setGovLawCustom(v);
               // Mirror the elicited-field custom fix: clearing the custom text
               // clears the selection too, so the value can actually be removed.
@@ -545,7 +547,7 @@ function DocumentStep({
         className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-4"
         placeholder="e.g. Term loan positions v1 · NDA review guide"
         value={name}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+        onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setName(e.currentTarget.value)}
       />
 
       <div
@@ -553,12 +555,12 @@ function DocumentStep({
           "border-2 border-dashed rounded-lg px-4 py-6 text-center mb-4 transition " +
           (dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 bg-slate-50/50")
         }
-        onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
+        onDragOver={(e: TargetedDragEvent<HTMLDivElement>) => {
           e.preventDefault();
           setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(e: React.DragEvent<HTMLDivElement>) => {
+        onDrop={(e: TargetedDragEvent<HTMLDivElement>) => {
           e.preventDefault();
           setDragging(false);
           const f = e.dataTransfer?.files?.[0];
@@ -575,24 +577,24 @@ function DocumentStep({
             browse
           </button>
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[var(--muted)]">
           .docx and PDF are read <strong>in your browser</strong> — nothing is
           uploaded. Scanned/image PDFs can't be read; paste those instead.
         </p>
         {extracting && (
           <p
             data-testid="extracting-indicator"
-            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-slate-700"
+            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--ink)]"
           >
-            <span className="h-3 w-3 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
+            <span className="h-3 w-3 border-2 border-[var(--faint)] border-t-[var(--ink)] animate-spin" />
             Extracting text from {filename ?? "your file"}…
           </p>
         )}
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-[var(--muted)]">
           No document handy?{" "}
           <button
             type="button"
-            className="underline font-medium text-indigo-700 hover:text-indigo-900"
+            className="pb-inline-link bg-transparent border-0 p-0 text-xs"
             onClick={() => {
               setText(SAMPLE_DOC);
               setFilename(null);
@@ -609,8 +611,8 @@ function DocumentStep({
           type="file"
           accept=".docx,.pdf,.txt,.md,.rtf,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
           className="hidden"
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-            const f = e.target.files?.[0];
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
+            const f = e.currentTarget.files?.[0];
             if (f) void readFile(f);
           }}
         />
@@ -627,7 +629,7 @@ function DocumentStep({
         value={text}
         // Clamp typed/pasted text to the same ceiling the file-attach path
         // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value.slice(0, MAX_UPLOAD_CHARS))}
+        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
       />
       <div className="mt-1 text-xs text-slate-400">
         {text.length.toLocaleString()} characters
@@ -639,7 +641,7 @@ function DocumentStep({
           type="checkbox"
           data-testid="redact-toggle"
           checked={redact}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRedact(e.target.checked)}
+          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => setRedact(e.currentTarget.checked)}
           aria-label="Redact party names and sensitive details before sending to AI"
           className="mt-0.5 h-4 w-4 accent-slate-900"
         />

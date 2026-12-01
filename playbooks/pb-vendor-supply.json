@@ -1,0 +1,169 @@
+{
+  "id": "pb-vendor-supply",
+  "title": "Vendor Master Supply & Procurement Agreement",
+  "description": "Master goods supply and manufacturing procurement agreement between Buyer and Supplier governing purchase orders, pricing, delivery and title transfer, inspection warranties, product liability, and supply continuity.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Vendor Master Supply & Procurement Agreement Playbook",
+    "agreement_type": "master supply & procurement agreement",
+    "party_vocabulary": "Buyer / Supplier",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Protect Buyer on purchase order precedence, firm pricing, FOB Destination risk transfer, inspection remedies, product liability/recall indemnity, and supply continuity.",
+      "name": "Vendor Master Supply & Procurement Agreement Playbook",
+      "audience": "procurement",
+      "our_side": "buyer / purchaser",
+      "contract_type": "master supply & procurement agreement",
+      "granularity": "default",
+      "notes": "Buyer-side physical goods procurement and supply chain playbook under Delaware UCC Article 2.",
+      "governing_law": "Delaware"
+    },
+    "summary": "Buyer-side ACC playbook for master supply and procurement agreements covering UCC goods delivery, quality warranties, product recall indemnification, and supply-chain continuity.",
+    "ai_notes": "Use Buyer/Supplier and UCC goods/manufacturing terminology strictly.",
+    "source_excerpt": "Master Supply and Procurement Agreement standard clauses covering purchase orders and forecasts, pricing firmness, delivery and title, inspection and warranty, product liability and recall, supply continuity, and payment terms.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "supply-po-forecasts",
+        "topic": "Purchase Orders, Binding Forecasts & Order Precedence",
+        "preferred": "State that rolling forecasts are non-binding planning estimates only (with no minimum volume commitment), commitments arise solely from issued Purchase Orders, and the Master Agreement governs over conflicting pre-printed terms on Supplier's invoices or acknowledgments.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a 30-day rolling firm order window solely for custom long-lead raw materials while keeping all outer forecast months strictly non-binding.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Binding take-or-pay annual purchase minimums or allowing Supplier's invoice fine print to override the Master Agreement.",
+        "risk": "green",
+        "sample_language": "Forecasts provided by Buyer are non-binding good-faith estimates and create no purchase obligation. Binding commitments arise solely from written Purchase Orders accepted by Supplier. In the event of conflict, this Agreement prevails over any pre-printed terms on Supplier's quotes, acknowledgments, or invoices.",
+        "escalate_when": "Supplier demands binding multi-quarter take-or-pay volume commitments or minimum revenue guarantees.",
+        "source_quote": "Buyer's twelve-month rolling forecast is binding and non-cancelable.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Non-binding forecasts protect Buyer from inventory liability when downstream demand shifts."
+      },
+      {
+        "id": "supply-pricing-cap",
+        "topic": "Pricing Firmness & Cost Increase Cap",
+        "preferred": "Lock unit prices firm for the initial twelve (12) month term, require at least sixty (60) days' advance written notice with documented commodity cost proof for any subsequent price adjustment, and cap annual increases at 3%–5% with a Buyer right to terminate or source elsewhere if exceeded.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit quarterly pass-through adjustments tied objectively to a published raw-material index (e.g., LME/PPI) in both directions (up and down).",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unilateral Supplier price increases effective immediately upon shipment or 'price in effect at date of delivery' terms.",
+        "risk": "yellow",
+        "sample_language": "Prices set forth in Exhibit A shall remain firm for twelve (12) months. Thereafter, Supplier may propose documented price adjustments once per year upon sixty (60) days' prior written notice, not to exceed four percent (4%); if the parties do not agree, Buyer may terminate without penalty.",
+        "escalate_when": "Supplier insists on unilateral mid-year price increases or 'price at shipment' invoicing.",
+        "source_quote": "Supplier may adjust prices at any time upon ten days' notice, including for open Purchase Orders.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Firm pricing on accepted POs and capped annual adjustments protect Buyer's bill-of-materials margins."
+      },
+      {
+        "id": "supply-delivery-title",
+        "topic": "Delivery, Title & Risk of Loss (FOB Destination)",
+        "preferred": "Set delivery terms to DDP / FOB Destination (Buyer's designated facility) so title and risk of loss pass to Buyer only upon physical delivery, with time of the essence and Supplier covering expedited freight if Supplier causes a shipment delay.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept FCA / FOB Origin for international ocean shipments only when Buyer controls the freight forwarder and marine cargo insurance.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Shifting transit risk to Buyer at Supplier's factory dock while Supplier selects and controls the carrier, or excusing chronic late deliveries.",
+        "risk": "yellow",
+        "sample_language": "Goods shall be delivered DDP (Incoterms 2020) / FOB Destination to Buyer's designated facility, at which point title and risk of loss pass to Buyer. Time is of the essence; if Supplier falls behind schedule due to causes within its control, Supplier shall ship via expedited freight at Supplier's sole expense.",
+        "escalate_when": "Supplier refuses expedited freight at Supplier's cost for Supplier-caused late deliveries or disclaims delivery dates as mere estimates.",
+        "source_quote": "Delivery dates are non-binding estimates and risk of loss passes at Supplier's warehouse.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "FOB Destination aligns transit risk with the party managing packaging and carrier dispatch."
+      },
+      {
+        "id": "supply-inspection-warranty",
+        "topic": "Inspection, Rejection & Warranty Remedies",
+        "preferred": "Grant Buyer thirty (30) days after delivery to inspect and reject non-conforming Goods (plus latent defect rights), require Supplier to warrant Goods for twelve (12) to twenty-four (24) months as free from defects in material and workmanship and compliant with specifications, and provide repair, replacement, or full refund plus return shipping at Supplier's expense.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept fifteen (15) days for visible shipping-damage inspection while preserving full warranty remedies for latent defects during the twelve (12) month warranty period.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Short 48-hour inspection cutoffs that waive latent defects, or restocking fees on defective returns.",
+        "risk": "green",
+        "sample_language": "Buyer shall have thirty (30) days after delivery to inspect Goods and reject non-conforming shipments without waiving latent defects. Supplier warrants for eighteen (18) months from delivery that all Goods conform to Specifications, are free from defects in material and workmanship, and are merchantable. Supplier shall repair, replace, or refund defective Goods and pay all return freight.",
+        "escalate_when": "Supplier disclaims implied warranties of merchantability/fitness for purpose or restricts warranty duration below 12 months.",
+        "source_quote": "All claims for defects are waived unless reported within 48 hours of delivery; Goods are sold without warranty.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Manufacturing defects frequently surface only during assembly or field deployment; meaningful inspection and warranty windows are essential."
+      },
+      {
+        "id": "supply-product-liability",
+        "topic": "Product Liability & Recall Indemnification",
+        "preferred": "Require Supplier to defend and indemnify Buyer against third-party personal injury, property damage, IP infringement, and regulatory recall costs caused by defective or non-conforming Goods, backed by $5M Commercial General and Product Liability insurance and excluded from general liability caps.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept $2M Product Liability coverage for low-risk non-safety-critical components while keeping recall and bodily-injury indemnities uncapped.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Capping Supplier's liability for defective products causing bodily injury or shifting epidemic failure/recall costs onto Buyer.",
+        "risk": "red",
+        "sample_language": "Supplier shall defend, indemnify, and hold harmless Buyer from all claims, damages, bodily injury, property damage, IP infringement, and reasonable product recall expenses arising from defective or non-conforming Goods. Supplier's product liability and recall indemnification obligations are excluded from any limitation of liability.",
+        "escalate_when": "Supplier refuses to cover epidemic failure/recall costs or caps bodily-injury product liability.",
+        "source_quote": "Supplier's liability for defective Goods is limited solely to replacing the defective unit.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "A single defective component can trigger a multi-million-dollar field recall far exceeding unit purchase price."
+      },
+      {
+        "id": "supply-continuity-fm",
+        "topic": "Supply Continuity, Allocation & Force Majeure",
+        "preferred": "Require Supplier to maintain safety stock or business-continuity plans, allocate scarce supply at least pro-rata to Buyer (no worse than any other customer), provide twelve (12) months' last-time-buy notice before discontinuing any SKU, and permit Buyer to terminate or source from backup vendors if Force Majeure lasts over thirty (30) days.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept six (6) months' end-of-life last-time-buy notice for off-the-shelf standard parts while keeping 30-day Force Majeure termination rights.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Allowing Supplier to discontinue critical SKUs without notice, favor other customers during shortages, or lock Buyer into exclusivity during a Force Majeure outage.",
+        "risk": "red",
+        "sample_language": "Supplier shall provide at least twelve (12) months' written notice and a last-time-buy opportunity before discontinuing any Goods. During any supply shortage, Supplier shall allocate inventory to Buyer no less favorably than its most favored customer. If a Force Majeure event delays delivery for more than thirty (30) days, Buyer may cancel affected Purchase Orders without penalty and procure from alternate sources.",
+        "escalate_when": "Supplier refuses last-time-buy notice on custom/sole-source parts or bars cover purchases during Force Majeure.",
+        "source_quote": "Supplier may discontinue any product without notice and allocate limited supply at its sole discretion.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Supply-chain disruptions halt manufacturing lines; allocation fairness and last-time-buy notice protect continuity."
+      },
+      {
+        "id": "supply-payment-terms",
+        "topic": "Payment Terms (Net 45/60) & Invoice Disputes",
+        "preferred": "Establish Net 45 or Net 60 payment terms from receipt of a valid, accurate invoice matching the Purchase Order and receiving report, with Buyer entitled to withhold disputed portions in good faith without late fees or shipment holds.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept Net 30 payment terms or 2/10 Net 45 early-payment discount while preserving good-faith dispute withholding rights.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Cash-in-advance requirements for established suppliers, automatic shipment holds over minor invoice discrepancies, or >1.5% monthly late interest.",
+        "risk": "green",
+        "sample_language": "Buyer shall pay undisputed invoices within forty-five (45) days of receiving an accurate invoice matching the applicable Purchase Order. Buyer may withhold payment of any amount disputed in good faith without incurring late charges or giving Supplier a right to suspend shipments.",
+        "escalate_when": "Supplier demands prepayment or reserves the right to halt ongoing deliveries over a disputed invoice.",
+        "source_quote": "Invoices are due Net 10 and Supplier may halt all deliveries if any invoice remains unpaid.",
+        "raise_mode": "either",
+        "confidence": 1,
+        "rationale": "Standard Net 45 terms and good-faith dispute protection maintain working capital and prevent supply-line stoppages."
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
-/** @jsxImportSource https://esm.sh/react@18.2.0 */
-import React, { useMemo, useState } from "https://esm.sh/react@18.2.0?deps=react@18.2.0";
+import { Fragment, h, type TargetedEvent } from "preact";
+import { useMemo, useState } from "preact/hooks";
 import {
   COUNTER_STATUS_LABEL,
   counterStatusColor,
@@ -8,7 +8,7 @@ import {
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
 import { callReviewCounter, MAX_UPLOAD_CHARS } from "./session.ts";
 import { extractDocxText, extractPdfText } from "./fileextract.ts";
-import { Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
+import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
   CounterAssessment,
   CounterReviewResponse,
@@ -28,11 +28,15 @@ function CounterReviewScreen({
   playbookName,
   partyVocabulary,
   onClose,
+  onOpenBuilder,
+  onOpenProcessor,
 }: {
   rules: PlaybookRule[];
   playbookName: string;
   partyVocabulary?: string;
   onClose: () => void;
+  onOpenBuilder?: () => void;
+  onOpenProcessor?: () => void;
 }) {
   const [text, setText] = useState("");
   const [filename, setFilename] = useState<string | null>(null);
@@ -97,32 +101,36 @@ function CounterReviewScreen({
   }
 
   return (
-    <div className="playbook-theme max-w-3xl mx-auto px-4 py-8" data-testid="counter-screen">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
-            Counterparty review
+    <div className="playbook-theme" data-testid="counter-screen">
+      <AppHeader
+        activeView="counter"
+        onOpenBuilder={onOpenBuilder ?? onClose}
+        onOpenProcessor={onOpenProcessor}
+        onOpenLibrary={onClose}
+      />
+      <main className="app-content">
+        <section className="app-hero">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex-1 min-w-[280px]">
+              <p className="app-eyebrow">
+                / Counterparty review <span>·</span> Clause-by-clause comparison
+              </p>
+              <h1>
+                Review a <mark>counterparty draft</mark>.
+              </h1>
+              <p>
+                Paste the other side's draft of{" "}
+                <strong>{playbookName}</strong>. We check it, clause by clause, against your{" "}
+                {rules.length} saved position{rules.length === 1 ? "" : "s"} — what's met, what's a fallback, and what's a no-go, with who to escalate to.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <GhostButton onClick={onClose}>
+                <span data-testid="counter-close">← Back to Library</span>
+              </GhostButton>
+            </div>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            Review a counterparty draft
-          </h1>
-          <p className="text-slate-600 mt-2 text-sm leading-relaxed max-w-xl">
-            Paste the other side's draft of{" "}
-            <span className="font-medium text-slate-800">{playbookName}</span>. We
-            check it, clause by clause, against your {rules.length} saved
-            position{rules.length === 1 ? "" : "s"} — what's met, what's a fallback,
-            and what's a no-go, with who to escalate to.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          data-testid="counter-close"
-          className="text-xs text-slate-500 hover:text-slate-900 underline shrink-0 mt-1"
-        >
-          Close
-        </button>
-      </header>
+        </section>
 
       <Card>
         <label
@@ -137,7 +145,7 @@ function CounterReviewScreen({
           value={text}
           // Clamp typed/pasted text to the same ceiling the file-attach path
           // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value.slice(0, MAX_UPLOAD_CHARS))}
+          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
           rows={10}
           placeholder="Paste the other side's agreement text here…"
           className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"
@@ -150,8 +158,8 @@ function CounterReviewScreen({
               type="file"
               accept=".docx,.pdf,.txt,.md,.markdown,.rtf,.csv"
               className="hidden"
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                const f = e.target.files?.[0];
+              onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
+                const f = e.currentTarget.files?.[0];
                 if (f) void readFile(f);
               }}
             />
@@ -164,7 +172,7 @@ function CounterReviewScreen({
           {filename && !extracting && (
             <span className="text-xs font-medium text-slate-700">Attached: {filename}</span>
           )}
-          <span className="text-[11px] text-slate-400 ml-auto">
+          <span className="text-[11px] text-[var(--muted)] ml-auto">
             Parsed in your browser — the file is not uploaded.
           </span>
         </div>
@@ -180,6 +188,7 @@ function CounterReviewScreen({
       </Card>
 
       {report && <ReportView report={report} />}
+      </main>
     </div>
   );
 }

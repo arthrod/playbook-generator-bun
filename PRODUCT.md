@@ -1,0 +1,40 @@
+# Product
+
+## Register
+
+product
+
+## Platform
+
+web
+
+## Users
+
+In-house legal counsel, commercial attorneys, and contract managers reviewing third-party agreements or codifying house negotiating positions across varied deal types (NDAs, SaaS, loans, leases, employment, M&A, DPAs, consulting, and supply agreements). They work at desktops under bright office light, scanning dense contract text and redlines under deadline pressure.
+
+## Product Purpose
+
+Turn any pasted or uploaded agreement into a structured, ACC-style negotiating playbook and process incoming DOCX or PDF agreements into deliverable-ready redlines with an Attorney Skim View. Success means an attorney can build defensible clause positions, upload a counterparty draft, verify every redline section-by-section with internal notes separated from external DOCX comments, and ship the redlined document with confidence.
+
+## Positioning
+
+A disciplined legal drafting workbench that separates internal attorney analysis from counterparty-ready redlines—never a generic chatbot, always structured positions and clean deliverables.
+
+## Brand Personality
+
+Editorial, authoritative, restrained. The interface feels like a crisp printed legal brief marked with a yellow highlighter—direct, legible, zero ornament, built to disappear into the work of reading and redlining contracts.
+
+## Anti-references
+
+No detestable blue, indigo, violet, or sky gradients; no generic SaaS rounded cards (`rounded-xl`, `rounded-lg`) with soft drop shadows; no pastel pill-badge clutter; no detached dashboard themes that diverge from the intake editorial tokens; no chat-bubble UI or decorative glassmorphism.
+
+## Design Principles
+
+- One unified editorial system across every surface: intake builder, processing & redline dashboard, playbook library, and counterparty review share the exact same paper, ink, mono, and highlighter tokens.
+- Structure over prose: every screen presents scannable sections, explicit risk/outcome states, and clear separation between internal attorney notes and deliverable counterparty comments.
+- Earned familiarity and zero noise: flat surfaces, 1px ink borders, square geometry, and high-contrast type keep visual attention on contract language rather than UI chrome.
+- Human confirmation before commitment: nothing is silently saved or sent; every workflow exposes clear status, provenance, and recovery paths.
+
+## Accessibility & Inclusion
+
+Target WCAG 2.1 AA across all views: minimum 4.5:1 body text contrast (using `#0A0A0A` ink and `#6B6B6B` muted labels on `#FAFAF8`/`#FFFFFF`), visible keyboard focus indicators (`2px solid #0A0A0A` or `4px 4px 0 #FFD400`), semantic landmarks and headings, status announcements (`aria-live`), and full `prefers-reduced-motion: reduce` support.

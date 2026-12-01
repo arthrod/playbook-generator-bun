@@ -1,10 +1,15 @@
-// Bearer-token gate for the routes that read stored records.
+// Admin-token gate for protected records.
 // No SQLite / OpenAI / esm.town imports, so it is unit-testable offline
 // (auth_test.ts). Fails closed: with ADMIN_TOKEN unset, nobody can read.
 import type { Hono, MiddlewareHandler } from "npm:hono";
 
-/** Every route that returns stored records. Keep in sync with index.http.tsx. */
-export const READ_PATHS = ["/api/playbooks", "/api/playbooks/*"];
+/** Routes that require admin access for all methods. Keep in sync with index.http.tsx. */
+export const READ_PATHS = [
+  "/api/playbooks",
+  "/api/playbooks/*",
+  "/api/reviews",
+  "/api/reviews/*",
+];
 
 /** Compare without an early exit, so timing does not reveal a matching prefix. */
 function safeEqual(a: string, b: string): boolean {
@@ -18,6 +23,8 @@ function safeEqual(a: string, b: string): boolean {
 /**
  * 503 when no token is configured, 401 when the caller's
  * `Authorization: Bearer <token>` does not match, otherwise pass through.
+ * The token is never read from the query string, so it cannot leak into
+ * browser history, Referer headers or access logs.
  */
 export function adminOnly(getToken: () => string | undefined): MiddlewareHandler {
   return async (c, next) => {

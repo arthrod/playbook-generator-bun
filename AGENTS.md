@@ -13,8 +13,9 @@ via `std/openai`, user confirmation before SQLite save.
    for extract. Help (`/api/help`) is the only free-text exception.
 3. Never let the model emit free-form chat as the main product. If it drifts,
    fix the schema / prompt — don't add string cleaners.
-4. Frontend: React **18.2.0** pinned (`?deps=react@18.2.0,react-dom@18.2.0`)
-   and `/** @jsxImportSource https://esm.sh/react@18.2.0 */`.
+4. Frontend: Preact **11.2.0** via browser Import Map (`frontend/index.html`),
+   native `preact` (`h`, `Fragment`, `render`) + `preact/hooks`, transpiled on
+   the fly by Bun.
 5. SQLite: bump table name (`playbooks_v2`, …) when changing schema; no
    `ALTER TABLE`.
 6. Storage: `https://esm.town/v/std/sqlite/main.ts` (val-scoped).

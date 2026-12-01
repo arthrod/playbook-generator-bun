@@ -6,7 +6,7 @@ import { diffRules } from "../shared/versioning.ts";
 import { elicitBrief, explain, extractPlaybook, reviewCounter } from "./llm.ts";
 import { assertPlaybookRecord, isSafeAssetPath, truncateDoc } from "../shared/catalog.ts";
 import { readJsonBody } from "./http_util.ts";
-import { protectReads } from "./auth.ts";
+import { adminOnly, protectReads } from "./auth.ts";
 import { lineageForSubmit } from "../shared/demo_playbook.ts";
 import { persistenceEnabled } from "./mode.ts";
 import { createLimiter, limitModelCalls } from "./ratelimit.ts";
@@ -23,6 +23,15 @@ import type {
   SubmitRequest,
   SubmitResponse,
 } from "../shared/types.ts";
+import {
+  createRepos,
+  getDefaultDbPath,
+  type ProcessingRepos,
+} from "../src/db/repo/index.ts";
+import {
+  createProcessingRoutes,
+  type PreviewRenderer,
+} from "../src/server/processing-routes.ts";
 
 const app = new Hono();
 
@@ -30,9 +39,14 @@ app.onError((err, _c) => {
   throw err;
 });
 
-// Stored records are readable only with ADMIN_TOKEN (fails closed when unset).
-// Must be registered before the routes it protects.
-protectReads(app, () => Deno.env.get("ADMIN_TOKEN"));
+// Register admin gates before the routes they protect.
+const getAdminToken = () => Deno.env.get("ADMIN_TOKEN");
+protectReads(app, getAdminToken);
+app.on(
+  ["POST", "PUT", "PATCH", "DELETE"],
+  ["/api/processing/playbooks", "/api/processing/playbooks/*"],
+  adminOnly(getAdminToken),
+);
 // One visitor must not spend the shared model quota (backend/ratelimit.ts).
 limitModelCalls(
   app,
@@ -54,6 +68,8 @@ app.get("/shared/*", (c) => {
   if (!isSafeAssetPath(c.req.path)) return c.text("Forbidden", 403);
   return serveFile(c.req.path, import.meta.url);
 });
+
+app.get("/favicon.ico", (c) => c.body(null, 204));
 
 app.get("/", async (c) => {
   const html = await readFile("/frontend/index.html", import.meta.url);
@@ -315,4 +331,48 @@ app.get("/api/playbooks/:id", async (c) => {
   return c.json({ playbook: row });
 });
 
+// ---------- Processing pipeline API (M4) ----------
+
+let cachedProcessingDbPath: string | null = null;
+let cachedProcessingRepos: ProcessingRepos | null = null;
+
+function getDefaultProcessingRepos(): ProcessingRepos {
+  const targetPath = getDefaultDbPath();
+  if (!cachedProcessingRepos || cachedProcessingDbPath !== targetPath) {
+    if (cachedProcessingRepos) {
+      try {
+        cachedProcessingRepos.close();
+      } catch {
+        // ignore close errors on stale handle
+      }
+    }
+    const repos = createRepos(targetPath);
+    repos.playbooks.seedCatalogIfMissing();
+    cachedProcessingRepos = repos;
+    cachedProcessingDbPath = targetPath;
+  }
+  return cachedProcessingRepos;
+}
+
+let cachedPreviewRenderer: PreviewRenderer | null = null;
+
+async function getDefaultPreviewRenderer(): Promise<PreviewRenderer> {
+  if (!cachedPreviewRenderer) {
+    const jubarte = await import("jubarte-wasm/node");
+    cachedPreviewRenderer = {
+      async renderPreviewPdf(bytes: Uint8Array): Promise<Uint8Array> {
+        return new Uint8Array(jubarte.docxToPdf(bytes, true, "word"));
+      },
+    };
+  }
+  return cachedPreviewRenderer;
+}
+
+const processingRoutes = createProcessingRoutes({
+  repos: getDefaultProcessingRepos,
+  docxEngine: getDefaultPreviewRenderer,
+});
+app.route("/", processingRoutes);
+
+export { app, getDefaultProcessingRepos };
 export default app.fetch;
