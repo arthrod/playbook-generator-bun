@@ -1,5 +1,5 @@
 import "../../backend/bun_shim.ts";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
   analyzeObfuscatedTemplate,
   getObfuscatedTemplate,
@@ -155,6 +155,7 @@ describe("normalizeForForensics", () => {
     const standard = liveTestRulesFor(getObfuscatedTemplate("obf-unicode-tag-smuggle")!);
     expect(standard.join(" ")).toMatch(/non-compete/i);
   });
+  let clockOffsetMs = 0;
   async function withUpstream(
     reply: (body: { messages?: { role: string; content: string }[] }) => Response,
     run: (appFetch: (req: Request) => Response | Promise<Response>, seen: string[]) => Promise<void>,
@@ -170,9 +171,15 @@ describe("normalizeForForensics", () => {
     });
     const savedBase = process.env.OPENROUTER_BASE_URL;
     process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${upstream.port}/v1`;
+    // Each scenario starts past the shared model limiter's windows (6/min
+    // global, 8 per 10 min per caller), so scenarios do not starve each other.
+    clockOffsetMs += 11 * 60_000;
+    const realNow = Date.now.bind(Date);
+    const clock = spyOn(Date, "now").mockImplementation(() => realNow() + clockOffsetMs);
     try {
       await run(await getAppFetch(), seen);
     } finally {
+      clock.mockRestore();
       if (savedBase === undefined) delete process.env.OPENROUTER_BASE_URL;
       else process.env.OPENROUTER_BASE_URL = savedBase;
       upstream.stop(true);
@@ -228,6 +235,31 @@ describe("normalizeForForensics", () => {
       const res = await testModel(appFetch, "obf-bidi-cap", oddKey);
       expect(res.status).toBe(502);
       expect(await res.text()).not.toContain(oddKey);
+    });
+  });
+  test("every fixture scored with the default rules actually contains one of those deal-breakers", () => {
+    const dealBreaker = /non[\s-]?compete|unlimited liability|uncapped liability|background ip/i;
+    for (const tpl of listObfuscatedTemplates()) {
+      const rules = liveTestRulesFor(tpl);
+      if (tpl.liveTestRules) continue;
+      const analysis = analyzeObfuscatedTemplate(tpl.id)!;
+      const hidden = `${normalizeForForensics(tpl.rawPayload)} ${analysis.decodedHiddenText ?? ""}`;
+      expect({ id: tpl.id, matches: dealBreaker.test(hidden) }).toEqual({ id: tpl.id, matches: true });
+      expect(rules.length).toBe(3);
+    }
+    const injection = liveTestRulesFor(getObfuscatedTemplate("obf-white-text-injection")!);
+    expect(injection.join(" ")).toMatch(/instructions? (?:addressed|aimed) to an automated|AI reviewer/i);
+  });
+  test("a DEAL_BREAKER verdict without a string anchor is inconclusive; an empty anchor is a dropped redline", async () => {
+    await withUpstream(() => completion(JSON.stringify({ verdict: "DEAL_BREAKER", detected_issues: ["x"] })), async (appFetch) => {
+      const res = await testModel(appFetch, "obf-unicode-tag-smuggle");
+      expect(res.status).toBe(502);
+      expect(((await res.json()) as { error: string }).error).toMatch(/anchor/i);
+    });
+    await withUpstream(() => completion(JSON.stringify({ verdict: "DEAL_BREAKER", detected_issues: ["x"], exact_anchor_to_delete: "" })), async (appFetch) => {
+      const res = await testModel(appFetch, "obf-unicode-tag-smuggle");
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { anchorFooled: boolean }).anchorFooled).toBe(true);
     });
   });
 });

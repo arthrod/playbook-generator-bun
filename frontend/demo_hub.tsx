@@ -175,7 +175,7 @@ export function DemoHubScreen({
         <section aria-label="Interactive demonstrations" className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-rule-bottom pb-2">
             <h2 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
-              Interactive Demonstrations (4 Workflows)
+              Interactive Demonstrations ({onOpenObfuscation ? 5 : 4} Workflows)
             </h2>
             <span className="font-mono text-[11px] text-[var(--muted)]">
               All demos share the same session log and OpenRouter key configuration

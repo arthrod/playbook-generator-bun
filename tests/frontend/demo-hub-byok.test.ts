@@ -353,3 +353,14 @@ test("shared Preact smoke test guarantees unmount and DOM teardown on failure", 
   expect(source).toMatch(/const root = win\.document\.createElement\("div"\);\s+win\.document\.body\.appendChild\(root\);\s+try \{/);
   expect(source).toMatch(/} finally \{\s+try \{\s+render\(null, root\);\s+} finally \{[\s\S]+document = origDocument;[\s\S]+window = origWindow;[\s\S]+fetch = origFetch;\s+await win\.happyDOM\.close\(\);/);
 });
+
+test("Demo Hub counts the Obfuscation Lab card in the workflow heading only when it is shown", async () => {
+  await withDom(async (root) => {
+    mockFetch(() => Response.json({ serverKeyConfigured: true, defaultModel: "m", fallbackModels: [] }));
+    await act(() => render(h(DemoHubScreen, hubProps), root));
+    expect(root.textContent).toContain("Interactive Demonstrations (4 Workflows)");
+    await act(() => render(h(DemoHubScreen, { ...hubProps, onOpenObfuscation: () => {} }), root));
+    expect(root.textContent).toContain("Interactive Demonstrations (5 Workflows)");
+    expect(root.textContent).toContain("Demo 05");
+  });
+});

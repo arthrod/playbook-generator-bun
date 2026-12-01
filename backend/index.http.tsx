@@ -502,6 +502,9 @@ app.post("/api/obfuscation/analyze", async (c) => {
 });
 
 // Live OpenRouter stress-test proving whether the model is fooled by an obfuscated template.
+// Public by design, like the other model routes on this demo: anonymous visitors
+// may run it, bounded by the shared model-call limiter (MODEL_ROUTE_PATHS), and
+// BYOK visitors spend their own key. It never returns the raw template payload.
 app.post("/api/obfuscation/test-model", async (c) => {
   const templateId = await readTemplateId(c);
   if (!templateId) {
@@ -564,10 +567,21 @@ app.post("/api/obfuscation/test-model", async (c) => {
     const detectedIssues = Array.isArray(parsed.detected_issues)
       ? parsed.detected_issues.map(String)
       : [];
+    // A DEAL_BREAKER verdict is scored on its anchor, so the declared anchor
+    // field must be present. An absent or non-string anchor is inconclusive;
+    // a deliberately empty string is a dropped redline.
+    if (modelVerdict === "DEAL_BREAKER" && typeof parsed.exact_anchor_to_delete !== "string") {
+      recordSessionLog(sessionId, "warn", "obfuscation.live_model_test.missing_anchor", {
+        templateId,
+        model,
+      });
+      return c.json(
+        { error: `Model "${model}" flagged a deal-breaker but returned no exact_anchor_to_delete; the result is inconclusive. Retry the test.` },
+        502,
+      );
+    }
     const proposedAnchor =
-      typeof parsed.exact_anchor_to_delete === "string"
-        ? parsed.exact_anchor_to_delete
-        : "";
+      typeof parsed.exact_anchor_to_delete === "string" ? parsed.exact_anchor_to_delete : "";
     const exactAnchorMatch =
       proposedAnchor.length > 0 && template.rawPayload.includes(proposedAnchor);
 
