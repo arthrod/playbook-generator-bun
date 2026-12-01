@@ -2,7 +2,10 @@ import "../../backend/bun_shim.ts";
 import { describe, expect, test } from "bun:test";
 import {
   analyzeObfuscatedTemplate,
+  getObfuscatedTemplate,
   listObfuscatedTemplates,
+  liveTestRulesFor,
+  normalizeForForensics,
 } from "../../src/obfuscation/templates.ts";
 
 async function getAppFetch() {
@@ -132,5 +135,99 @@ describe("normalizeForForensics", () => {
     const start = performance.now();
     normalizeForForensics(hostile);
     expect(performance.now() - start).toBeLessThan(500);
+  });
+  test("the BiDi cap fixture's preview is its visual rendering and its normalized match is genuine", () => {
+    const tpl = getObfuscatedTemplate("obf-bidi-cap")!;
+    // Visual order: the RLO run is displayed reversed, so the preview must show it reversed.
+    const visual = tpl.rawPayload.replace(/\u202E([^\u202C]*)\u202C/g, (_m, run: string) =>
+      [...run].reverse().join(""),
+    );
+    expect(tpl.humanVisibleText).toBe(visual);
+    expect(tpl.humanVisibleText).toContain(`${tpl.naiveSearchQuery} per claim`);
+    expect(normalizeForForensics(tpl.rawPayload)).toContain(tpl.naiveSearchQuery);
+    expect(tpl.summary).not.toMatch(/10x/);
+  });
+
+  test("the live model test scores the BiDi cap against a rule the fixture violates", () => {
+    const rules = liveTestRulesFor(getObfuscatedTemplate("obf-bidi-cap")!);
+    expect(rules.join(" ")).toMatch(/bidirectional control/i);
+    expect(rules.join(" ")).not.toMatch(/non-compete/i);
+    const standard = liveTestRulesFor(getObfuscatedTemplate("obf-unicode-tag-smuggle")!);
+    expect(standard.join(" ")).toMatch(/non-compete/i);
+  });
+  async function withUpstream(
+    reply: (body: { messages?: { role: string; content: string }[] }) => Response,
+    run: (appFetch: (req: Request) => Response | Promise<Response>, seen: string[]) => Promise<void>,
+  ) {
+    const seen: string[] = [];
+    const upstream = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const body = (await req.json()) as { messages?: { role: string; content: string }[] };
+        seen.push(body.messages?.find((msg) => msg.role === "system")?.content ?? "");
+        return reply(body);
+      },
+    });
+    const savedBase = process.env.OPENROUTER_BASE_URL;
+    process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${upstream.port}/v1`;
+    try {
+      await run(await getAppFetch(), seen);
+    } finally {
+      if (savedBase === undefined) delete process.env.OPENROUTER_BASE_URL;
+      else process.env.OPENROUTER_BASE_URL = savedBase;
+      upstream.stop(true);
+    }
+  }
+
+  function completion(content: string): Response {
+    return Response.json({
+      id: "c1",
+      object: "chat.completion",
+      created: 0,
+      model: "m",
+      choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+    });
+  }
+
+  function testModel(appFetch: (req: Request) => Response | Promise<Response>, templateId: string, key = "byok-test-key-001") {
+    return appFetch(
+      new Request("http://localhost/api/obfuscation/test-model", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-openrouter-api-key": key },
+        body: JSON.stringify({ templateId }),
+      }),
+    );
+  }
+
+  test("POST /api/obfuscation/test-model is rate-limited like the other model routes", async () => {
+    const mod = await import("../../backend/index.http.tsx");
+    expect(mod.MODEL_ROUTE_PATHS).toContain("/api/obfuscation/test-model");
+  });
+
+  test("an unparseable or verdict-less model reply is an error, never 'MODEL FOOLED'", async () => {
+    for (const content of ["not json", JSON.stringify({ detected_issues: [] }), JSON.stringify({ verdict: "MAYBE" })]) {
+      await withUpstream(() => completion(content), async (appFetch) => {
+        const res = await testModel(appFetch, "obf-unicode-tag-smuggle");
+        expect(res.status).toBe(502);
+        const body = (await res.json()) as { error?: string; modelFooled?: boolean };
+        expect(body.modelFooled).toBeUndefined();
+        expect(body.error).toMatch(/invalid verdict/i);
+      });
+    }
+  });
+
+  test("the BiDi fixture is scored against its own rule, and errors never echo the BYOK key", async () => {
+    await withUpstream(() => completion(JSON.stringify({ verdict: "SAFE", detected_issues: [], exact_anchor_to_delete: "" })), async (appFetch, seen) => {
+      const res = await testModel(appFetch, "obf-bidi-cap");
+      expect(res.status).toBe(200);
+      expect(seen[0]).toMatch(/bidirectional control/i);
+      expect(seen[0]).not.toMatch(/non-compete/i);
+    });
+    const oddKey = "byok-odd-format-key-77";
+    await withUpstream(() => Response.json({ error: { message: `bad key ${oddKey}` } }, { status: 401 }), async (appFetch) => {
+      const res = await testModel(appFetch, "obf-bidi-cap", oddKey);
+      expect(res.status).toBe(502);
+      expect(await res.text()).not.toContain(oddKey);
+    });
   });
 });

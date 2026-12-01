@@ -365,3 +365,35 @@ test("calls the workspace navigation callbacks from the header and back button",
   expect(destinations).toEqual(["hub", "builder", "processor", "library", "settings", "hub"]);
   expect(requests).toHaveLength(1);
 });
+
+test("re-running the scan discards a live verdict that was still in flight", async () => {
+  const pendingModel = Promise.withResolvers<Response>();
+  stubFetch({
+    templates: [templateList()],
+    analyze: [proof(firstAnalysis), proof(firstAnalysis)],
+    "test-model": [pendingModel.promise],
+  });
+  await mount();
+
+  await click("Run Live Model Proof →");
+  await click("Re-Run Forensic Scan");
+  pendingModel.resolve(Response.json({ ...liveResult, templateId: first.id }));
+  await settle();
+
+  expect(win.document.querySelector('[data-testid="obf-live-model-result"]')).toBeNull();
+  expect(button("Run Live Model Proof →").disabled).toBe(false);
+});
+
+test("the template list is usable while the first forensic scan is still running", async () => {
+  const firstScan = Promise.withResolvers<Response>();
+  stubFetch({ templates: [templateList()], analyze: [firstScan.promise, proof(secondAnalysis)] });
+  await mount();
+
+  expect(win.document.body.textContent).not.toContain("Loading obfuscation templates");
+  await click(second.title, true);
+  firstScan.resolve(proof(firstAnalysis));
+  await settle();
+
+  expect(win.document.body.textContent).toContain(secondAnalysis.verdict);
+  expect(win.document.body.textContent).not.toContain(firstAnalysis.verdict);
+});

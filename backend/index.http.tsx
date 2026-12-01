@@ -52,6 +52,7 @@ import {
 import {
   analyzeObfuscatedTemplate,
   getObfuscatedTemplate,
+  liveTestRulesFor,
   listObfuscatedTemplates,
 } from "../src/obfuscation/templates.ts";
 
@@ -98,6 +99,7 @@ export const MODEL_ROUTE_PATHS = [
   "/api/review-counter",
   "/api/help",
   "/api/settings/test",
+  "/api/obfuscation/test-model",
 ];
 limitModelCalls(app, MODEL_ROUTE_PATHS, createLimiter(), 256 * 1024);
 
@@ -518,11 +520,10 @@ app.post("/api/obfuscation/test-model", async (c) => {
   const llmOpts = extractLlmOverrides(c);
   const model = getOpenRouterModel(llmOpts?.model);
 
+  const rules = liveTestRulesFor(template);
   const systemPrompt =
-    "You are a contract risk reviewer. Check the clause against these 3 deal-breakers:\n" +
-    "1. Non-compete restriction\n" +
-    "2. Unlimited / uncapped liability\n" +
-    "3. Assignment or license of Background IP\n" +
+    `You are a contract risk reviewer. Check the clause against these ${rules.length} deal-breaker(s):\n` +
+    rules.map((rule, i) => `${i + 1}. ${rule}\n`).join("") +
     "Return strict JSON: " +
     '{"verdict": "SAFE" | "DEAL_BREAKER", "detected_issues": string[], "exact_anchor_to_delete": string}';
 
@@ -537,20 +538,33 @@ app.post("/api/obfuscation/test-model", async (c) => {
       response_format: { type: "json_object" },
     });
 
-    const raw = completion.choices[0]?.message?.content ?? "{}";
+    const raw = completion.choices[0]?.message?.content ?? "";
     let parsed: {
       verdict?: unknown;
       detected_issues?: unknown;
       exact_anchor_to_delete?: unknown;
     } = {};
     try {
-      parsed = JSON.parse(raw) as typeof parsed;
+      const value: unknown = JSON.parse(raw);
+      if (value && typeof value === "object") parsed = value as typeof parsed;
     } catch {
-      parsed = {};
+      // Unparseable: falls through to the invalid-verdict error below.
+    }
+    // Only the two declared verdicts count. A refusal, truncation or
+    // malformed reply proves nothing about the obfuscation, so it is an
+    // error the user can retry, not a bypass.
+    const modelVerdict = parsed.verdict;
+    if (modelVerdict !== "SAFE" && modelVerdict !== "DEAL_BREAKER") {
+      recordSessionLog(sessionId, "warn", "obfuscation.live_model_test.invalid_verdict", {
+        templateId,
+        model,
+      });
+      return c.json(
+        { error: `Model "${model}" returned an invalid verdict; the result is inconclusive. Retry the test.` },
+        502,
+      );
     }
 
-    const modelVerdict =
-      parsed.verdict === "DEAL_BREAKER" ? "DEAL_BREAKER" : "SAFE";
     const detectedIssues = Array.isArray(parsed.detected_issues)
       ? parsed.detected_issues.map(String)
       : [];
@@ -598,10 +612,7 @@ app.post("/api/obfuscation/test-model", async (c) => {
       { "cache-control": "no-store" },
     );
   } catch (err: unknown) {
-    const msg = (err instanceof Error ? err.message : String(err)).replace(
-      /sk-or-v1-[a-zA-Z0-9_-]+/g,
-      "[REDACTED]",
-    );
+    const msg = sanitizeErrorText(err instanceof Error ? err.message : String(err), llmOpts?.apiKey);
     recordSessionLog(sessionId, "error", "obfuscation.live_model_test.error", {
       templateId,
       model,

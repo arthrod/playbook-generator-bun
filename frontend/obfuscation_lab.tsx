@@ -84,6 +84,9 @@ export function ObfuscationLabScreen({
 
   async function runAnalysis(templateId: string): Promise<void> {
     const requestId = ++analysisRequest.current;
+    // A fresh scan supersedes any live-model verdict still in flight.
+    modelRequest.current++;
+    setTestingModel(false);
     setAnalyzing(true);
     setLiveTest(null);
     setErrorMessage(null);
@@ -120,7 +123,10 @@ export function ObfuscationLabScreen({
     try {
       const res = await fetch("/api/obfuscation/test-model", {
         method: "POST",
-        headers: buildSessionHeaders({ "content-type": "application/json" }),
+        headers: buildSessionHeaders(
+          { "content-type": "application/json" },
+          { withLlmCredentials: true },
+        ),
         body: JSON.stringify({ templateId }),
       });
       const data = (await res.json()) as LiveModelTestResult & { error?: string };
@@ -157,20 +163,27 @@ export function ObfuscationLabScreen({
         if (!active) return;
         const list = Array.isArray(data.templates) ? data.templates : [];
         setTemplates(list);
-        if (list.length > 0) {
-          const firstId = list[0]!.id;
-          setSelectedId(firstId);
-          await runAnalysis(firstId);
+        setLoading(false);
+        const firstTemplate = list[0];
+        if (firstTemplate) {
+          setSelectedId(firstTemplate.id);
+          // Not awaited: the list stays clickable while the first scan runs,
+          // and a later selection supersedes it through analysisRequest.
+          void runAnalysis(firstTemplate.id);
         }
       } catch (err: unknown) {
-        if (active) setErrorMessage(err instanceof Error ? err.message : String(err));
-      } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setErrorMessage(err instanceof Error ? err.message : String(err));
+          setLoading(false);
+        }
       }
     }
     void load();
     return () => {
       active = false;
+      // Responses that arrive after unmount must not update state.
+      analysisRequest.current++;
+      modelRequest.current++;
     };
   }, []);
 
