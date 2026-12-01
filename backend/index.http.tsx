@@ -49,6 +49,7 @@ import {
   recordSessionLog,
   sanitizeErrorText,
 } from "../src/server/session-logs.ts";
+import { withModelTrace } from "../src/server/model-trace.ts";
 import { sessionLogKey } from "../src/server/review-access.ts";
 import {
   analyzeObfuscatedTemplate,
@@ -59,6 +60,10 @@ import {
 } from "../src/obfuscation/templates.ts";
 
 const app = new Hono();
+
+// Record every model call made while serving an API request, in full, in the
+// caller's session log (see src/server/model-trace.ts).
+app.use("/api/*", (c, next) => withModelTrace({ sessionKey: sessionLogKey(c) }, next));
 
 const REPO_ROOT = join(import.meta.dir, "..");
 const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
@@ -388,7 +393,8 @@ app.get("/api/session/logs", (c) => {
   if (!logKey) {
     return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
   }
-  const entries = getSessionLogs(logKey);
+  const after = Number(c.req.query("after") ?? 0);
+  const entries = getSessionLogs(logKey, Number.isFinite(after) && after > 0 ? after : 0);
   return c.json({
     sessionId: normalizeSessionId(c.req.header("x-session-id")),
     count: entries.length,

@@ -5,7 +5,9 @@
  * The value pattern ends in a negative lookahead rather than `\b`: a token that
  * ends in `-`, `.` or `_` is consumed whole instead of leaving its tail behind.
  */
-export const SECRET_KEY_RE = /(api[_-]?key|authorization|token|secret|password)/i;
+// Field names that hold a credential. "token" must end the name (accessToken,
+// id_token), so counts such as prompt_tokens / max_tokens are kept.
+export const SECRET_KEY_RE = /(api[_-]?key|authorization|token$|secret|password)/i;
 export const SECRET_VALUE_RE =
   /(?<![A-Za-z0-9._-])(sk-or-v1-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{10,})(?![A-Za-z0-9._-])/gi;
 

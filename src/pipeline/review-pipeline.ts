@@ -26,6 +26,7 @@ import {
   clearReviewRuntimeContext,
   getReviewRuntimeContext,
 } from "../server/runtime-context.ts";
+import { withModelTrace } from "../server/model-trace.ts";
 import { recordSessionLog } from "../server/session-logs.ts";
 
 export interface ReviewPipelineDeps {
@@ -102,7 +103,11 @@ export function createReviewPipeline(
         : deps.llm;
 
     try {
-      await runReviewBody(reviewId, activeLlm, sessionId, claim);
+      // Every model call for this review lands, in full, in the uploader's
+      // session log, tagged with the review ID.
+      await withModelTrace({ sessionKey: sessionId, reviewId }, () =>
+        runReviewBody(reviewId, activeLlm, sessionId, claim),
+      );
     } catch (err) {
       // The context stays: the worker may retry this job, and the retry must
       // use the same key and model. The worker releases it on terminal failure.
