@@ -9,7 +9,7 @@
   "dependencies": {
     "@alexstep/doc-extract": "^0.2.1",
     "hono": "^4.13.23",
-    "jubarte-wasm": "^0.20.0",
+    "jubarte-wasm": "^0.21.0",
     "openai": "^7.65.0",
     "unpdf": "^2.2.3"
   },
