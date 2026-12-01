@@ -30,6 +30,16 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      # The live-screenshot script needs real keys and a browser, so CI does not
+      # run it end to end; its helpers run under bun test (tests/e2e/live-
+      # screenshots.test.ts) and pyright checks the whole file.
+      - name: Typecheck Python scripts (pyright)
+        if: hashFiles('scripts/*.py') != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pyenv"
+          "$RUNNER_TEMP/pyenv/bin/pip" install --quiet pyright==1.1.405 playwright==1.55.0
+          "$RUNNER_TEMP/pyenv/bin/pyright" --pythonpath "$RUNNER_TEMP/pyenv/bin/python" scripts/
+
       - name: Test with coverage (threshold in bunfig.toml)
         run: bun run test:ci
 

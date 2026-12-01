@@ -224,7 +224,7 @@ function extractDocumentSectionForClassification(userText: string): string {
   return cleaned.length > 0 ? cleaned : userText;
 }
 
-function classifyDocumentPrompt(userText: string): ClassificationResult {
+export function classifyDocumentPrompt(userText: string): ClassificationResult {
   const docText = extractDocumentSectionForClassification(userText);
   const lower = docText.toLowerCase();
   const headerLower = lower.slice(0, 320);
@@ -336,27 +336,32 @@ function classifyDocumentPrompt(userText: string): ClassificationResult {
     },
   ];
 
-  // Pass A: Match strong primary cues in the document title / header / filename first
-  for (const rule of specificRules) {
-    if (rule.primary.test(headerLower)) {
-      return {
-        category: "matched_playbook",
-        matched_playbook_id: rule.id,
-        detected_document_type: rule.label,
-        confidence: 0.96,
-        rationale: `Document matches ${rule.label} (${rule.id}).`,
-      };
+  // Pass A then Pass B: among rules whose primary cue matches, pick the one
+  // whose cue appears earliest. The title sits at the top, so an NDA that later
+  // names a "Consulting LLC" or a "Data Processor" party stays an NDA; array
+  // order only breaks exact ties.
+  function earliestPrimaryMatch(text: string) {
+    let best: { rule: (typeof specificRules)[number]; index: number } | null = null;
+    for (const rule of specificRules) {
+      const match = rule.primary.exec(text);
+      if (match && (best === null || match.index < best.index)) {
+        best = { rule, index: match.index };
+      }
     }
+    return best?.rule ?? null;
   }
 
-  // Pass B: Match strong primary cues anywhere in the stripped document excerpt
-  for (const rule of specificRules) {
-    if (rule.primary.test(lower)) {
+  for (const [text, confidence] of [
+    [headerLower, 0.96],
+    [lower, 0.94],
+  ] as const) {
+    const rule = earliestPrimaryMatch(text);
+    if (rule) {
       return {
         category: "matched_playbook",
         matched_playbook_id: rule.id,
         detected_document_type: rule.label,
-        confidence: 0.94,
+        confidence,
         rationale: `Document matches ${rule.label} (${rule.id}).`,
       };
     }

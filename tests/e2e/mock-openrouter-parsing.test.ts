@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { createMockOpenRouterServer } from "./mock-openrouter-server.ts";
+import { classifyDocumentPrompt, createMockOpenRouterServer } from "./mock-openrouter-server.ts";
 
 async function reviewPrompt(prompt: string) {
   // Exercise the actual HTTP handler in process, without binding a loopback port.
@@ -63,4 +63,16 @@ test("mock OpenRouter parses colon-delimited IDs after a malformed line", async 
 
 test("mock OpenRouter parses id= markers after a malformed line", async () => {
   await expectLineMarkerAfterMalformed("id=p7");
+});
+
+test("mock classifier prefers the cue nearest the top of the document over rule order", () => {
+  const nda = classifyDocumentPrompt(
+    "Document sample:\nMUTUAL NON-DISCLOSURE AGREEMENT\nBetween Acme Consulting LLC and Beta Data Processor Inc.\nConfidential Information means...",
+  );
+  expect(nda.matched_playbook_id).toBe("pb-mutual-nda");
+
+  const consulting = classifyDocumentPrompt(
+    "Document sample:\nCONSULTING AGREEMENT\nThe consultant keeps all Confidential Information secret and signs an NDA.",
+  );
+  expect(consulting.matched_playbook_id).toBe("pb-consulting-ica");
 });
