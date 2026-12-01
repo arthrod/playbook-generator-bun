@@ -131,6 +131,12 @@ describe("scripts/assess-prior-draft.ts CLI", () => {
     expect(res.stderr.trim().length).toBeGreaterThan(0);
   });
 
+  it("refuses a path outside the working directory", async () => {
+    const res = await runCli(["../outside-the-repo.docx"]);
+    expect(res.exitCode).not.toBe(0);
+    expect(res.stderr).toContain("outside the working directory");
+  });
+
   it("exits non-zero with error message on stderr on unsupported extension", async () => {
     const res = await runCli([resolve(ROOT, "fixtures/expected-ops.json")]);
     expect(res.exitCode).not.toBe(0);
