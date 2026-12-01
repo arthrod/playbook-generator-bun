@@ -279,3 +279,30 @@ it("retries independent chunks even when their paragraph IDs match", async () =>
     expect(result.valid).toHaveLength(1);
   }
 });
+
+it("keeps a chunk's failChunkIndices identity stable across retries", async () => {
+  const fake = new FakeLlmProvider({ failChunkIndices: [1] });
+  const playbook = getCatalogPlaybookById("pb-mutual-nda")!;
+  const draft: PriorDraftAssessment = {
+    sourceKind: "docx",
+    isCounterpartyResponse: false,
+    hasTrackChanges: false,
+    changeCount: 0,
+    insertionCount: 0,
+    deletionCount: 0,
+    hasComments: false,
+    commentCount: 0,
+    authors: [],
+    existingChangesSummary: [],
+    existingCommentsSummary: [],
+    assessmentNote: "Clean draft.",
+  };
+  const chunk0 = [{ id: "p1", index: 1, text: "Alpha clause.", sectionPath: [] }];
+  const chunk1 = [{ id: "p2", index: 2, text: "Beta clause.", sectionPath: [] }];
+  const chunk2 = [{ id: "p3", index: 3, text: "Gamma clause.", sectionPath: [] }];
+
+  await fake.reviewChunk(chunk0, playbook, draft);
+  await fake.reviewChunk(chunk0, playbook, draft); // retry of chunk 0
+  await expect(fake.reviewChunk(chunk1, playbook, draft)).rejects.toThrow("chunkIndex=1");
+  await expect(fake.reviewChunk(chunk2, playbook, draft)).resolves.toBeArray();
+});

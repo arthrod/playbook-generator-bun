@@ -514,6 +514,8 @@ export class FakeLlmProvider implements LlmProvider {
   private reviewChunkCounter = 0;
   /** Retries reuse the same paragraph array. Independent chunks get new arrays. */
   private chunkAttempts = new WeakMap<Paragraph[], number>();
+  /** First-sight index per chunk, so a retry keeps its chunk's index. */
+  private chunkIndices = new WeakMap<Paragraph[], number>();
 
   constructor(opts?: FakeLlmProviderOptions) {
     this.capturePrompts = opts?.capturePrompts ?? false;
@@ -534,6 +536,7 @@ export class FakeLlmProvider implements LlmProvider {
     this.maxInFlight = 0;
     this.reviewChunkCounter = 0;
     this.chunkAttempts = new WeakMap();
+    this.chunkIndices = new WeakMap();
   }
 
   private async runWithInFlight<T>(work: () => T | Promise<T>): Promise<T> {
@@ -583,8 +586,12 @@ export class FakeLlmProvider implements LlmProvider {
     priorDraft: PriorDraftAssessment,
     rejectedOps?: readonly SkippedOp[],
   ): Promise<EditOp[]> {
-    const chunkIndex = this.reviewChunkCounter;
-    this.reviewChunkCounter += 1;
+    let chunkIndex = this.chunkIndices.get(paragraphs);
+    if (chunkIndex === undefined) {
+      chunkIndex = this.reviewChunkCounter;
+      this.reviewChunkCounter += 1;
+      this.chunkIndices.set(paragraphs, chunkIndex);
+    }
 
     const attempt = (this.chunkAttempts.get(paragraphs) ?? 0) + 1;
     this.chunkAttempts.set(paragraphs, attempt);

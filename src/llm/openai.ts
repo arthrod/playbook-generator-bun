@@ -185,14 +185,26 @@ function parseSummaryPayload(parsed: unknown): string {
 }
 
 export class OpenRouterLlmProvider implements LlmProvider {
-  private readonly client: OpenAI;
+  private clientInstance: OpenAI | null;
+  private readonly clientOptions?: OpenRouterLlmProviderOptions;
   private readonly model: string;
   private readonly fallbackModels: readonly string[];
 
+  /**
+   * Construction never needs a key: the OpenAI client is built on the first
+   * request, so a server can boot keyless and accept BYOK keys later. A request
+   * made with no key configured still fails fast with the configuration error.
+   */
   constructor(opts?: OpenRouterLlmProviderOptions) {
-    this.client = opts?.client ?? createOpenRouterClient(opts);
+    this.clientInstance = opts?.client ?? null;
+    this.clientOptions = opts;
     this.model = getOpenRouterModel(opts?.model);
     this.fallbackModels = opts?.fallbackModels ?? OPENROUTER_FALLBACK_MODELS;
+  }
+
+  private get client(): OpenAI {
+    this.clientInstance ??= createOpenRouterClient(this.clientOptions);
+    return this.clientInstance;
   }
 
   private getModelChain(): string[] {
@@ -253,23 +265,32 @@ export class OpenRouterLlmProvider implements LlmProvider {
         throw apiErr;
       }
 
-      if (typeof rawContent !== "string" || rawContent.trim().length === 0) {
-        throw new LlmApiError(
-          `OpenRouter returned empty completion content for model '${activeModel}'`,
-        );
-      }
-
-      let parsed: unknown;
+      // Free-tier models often return an empty, fenced-but-broken or off-schema
+      // reply; those are worth one try on the next model, like a 429/503.
+      const hasNextModel = i < models.length - 1;
       try {
-        parsed = parseJsonContent(rawContent);
+        if (typeof rawContent !== "string" || rawContent.trim().length === 0) {
+          throw new LlmApiError(
+            `OpenRouter returned empty completion content for model '${activeModel}'`,
+          );
+        }
+        let parsed: unknown;
+        try {
+          parsed = parseJsonContent(rawContent);
+        } catch (err) {
+          throw new LlmParseError(
+            `Failed to parse JSON completion from model '${activeModel}'`,
+            { cause: err },
+          );
+        }
+        return parseAndValidate(parsed);
       } catch (err) {
-        throw new LlmParseError(
-          `Failed to parse JSON completion from model '${activeModel}'`,
-          { cause: err },
-        );
+        if (hasNextModel && (err instanceof LlmApiError || err instanceof LlmParseError)) {
+          lastError = err instanceof LlmApiError ? err : new LlmApiError(err.message, { cause: err });
+          continue;
+        }
+        throw err;
       }
-
-      return parseAndValidate(parsed);
     }
 
     throw (

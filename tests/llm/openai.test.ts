@@ -354,4 +354,47 @@ describe("OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)", () => {
       server.stop(true);
     }
   });
+  it("falls back to the next model when a reply is empty, unparseable or off-schema", async () => {
+    for (const badReply of ["", "not json at all", JSON.stringify({ wrong: true })]) {
+      const requestedModels: string[] = [];
+      const server = Bun.serve({
+        port: 0,
+        async fetch(req) {
+          const body = (await req.json()) as { model?: string };
+          requestedModels.push(body.model ?? "");
+          return requestedModels.length === 1
+            ? completionResponse(badReply, body.model)
+            : completionResponse(JSON.stringify({ general_comment: "Recovered." }), body.model);
+        },
+      });
+      try {
+        const provider = new OpenRouterLlmProvider({
+          apiKey: "sk-or-test-key",
+          baseURL: `http://127.0.0.1:${server.port}/v1`,
+          model: "primary/model:free",
+          fallbackModels: ["fallback/one:free"],
+          maxRetries: 0,
+        });
+        const summary = await provider.summarize([], NDA_PLAYBOOK, CLEAN_DRAFT, CLASSIFICATION);
+        expect(summary).toBe("Recovered.");
+        expect(requestedModels).toEqual(["primary/model:free", "fallback/one:free"]);
+      } finally {
+        server.stop(true);
+      }
+    }
+  });
+
+  it("can be constructed without an API key and fails only when a request is made", async () => {
+    const saved = process.env.OPENROUTER_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    try {
+      const provider = new OpenRouterLlmProvider({ envPaths: [], fallbackModels: [], maxRetries: 0 });
+      await expect(
+        provider.summarize([], NDA_PLAYBOOK, CLEAN_DRAFT, CLASSIFICATION),
+      ).rejects.toThrow("OPENROUTER_API_KEY is not configured");
+    } finally {
+      if (saved === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = saved;
+    }
+  });
 });
