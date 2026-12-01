@@ -12,6 +12,8 @@ web
 
 In-house legal counsel, commercial attorneys, and contract managers reviewing third-party agreements or codifying house negotiating positions across varied deal types (NDAs, SaaS, loans, leases, employment, M&A, DPAs, consulting, and supply agreements). They work at desktops under bright office light, scanning dense contract text and redlines under deadline pressure.
 
+The interview audience includes fund counsel and legal operations evaluators. They need to see the source clause, the model’s proposed position, and the decision that requires attorney judgment.
+
 ## Product Purpose
 
 Turn any pasted or uploaded agreement into a structured, ACC-style negotiating playbook and process incoming DOCX or PDF agreements into deliverable-ready redlines with an Attorney Skim View. Success means an attorney can build defensible clause positions, upload a counterparty draft, verify every redline section-by-section with internal notes separated from external DOCX comments, and ship the redlined document with confidence.

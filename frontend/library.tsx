@@ -79,7 +79,7 @@ function LibraryScreen({
               </h1>
               <p>
                 {mode === "demo"
-                  ? "A sample playbook stored in this val’s SQLite database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
+                  ? "Open the sample to review its negotiating positions and source clauses. Your confirmed playbooks are saved separately."
                   : "Every playbook you have saved, latest version first. Open one to read it, export it, duplicate it into a new draft, or browse its history."}
               </p>
             </div>

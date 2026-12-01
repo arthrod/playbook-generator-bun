@@ -1,3 +1,4 @@
+import { Validator } from "@cfworker/json-schema";
 import {
   createOpenRouterClient,
   getOpenRouterModel,
@@ -13,7 +14,6 @@ import {
   EXTRACT_SCHEMA,
   repairElicitBrief,
   repairExtract,
-  truncateDoc,
 } from "../shared/catalog.ts";
 import { annotateQuoteVerification } from "../shared/verify.ts";
 import {
@@ -39,7 +39,7 @@ export async function elicitBrief(
   documentText: string,
   llmOpts?: OpenRouterClientOptions,
 ): Promise<BriefElicitation> {
-  const doc = truncateDoc(documentText);
+  const doc = documentText;
   if (doc.length < 40) {
     throw new Error(
       "Document text is too short. Paste the agreement (or at least the key clauses).",
@@ -80,6 +80,8 @@ export async function elicitBrief(
   return repairElicitBrief(parsed, brief);
 }
 
+const extractValidator = new Validator(JSON.parse(JSON.stringify(EXTRACT_SCHEMA.schema)));
+
 /**
  * Document → ACC-style playbook rules.
  */
@@ -88,7 +90,7 @@ export async function extractPlaybook(
   documentText: string,
   llmOpts?: OpenRouterClientOptions,
 ): Promise<ExtractResponse> {
-  const doc = truncateDoc(documentText);
+  const doc = documentText;
   if (doc.length < 40) {
     throw new Error(
       "Document text is too short. Paste the agreement (or at least the key clauses).",
@@ -97,71 +99,38 @@ export async function extractPlaybook(
 
   const openai = createOpenRouterClient(llmOpts);
   const model = getOpenRouterModel(llmOpts?.model);
-  const system = buildExtractPrompt(brief);
+  const system = buildExtractPrompt(brief) + "\nUse exactly this JSON schema:\n" + JSON.stringify(EXTRACT_SCHEMA.schema);
   const user =
     `Playbook name (user-facing title): ${brief.name || "(untitled)"}\n` +
     `Our side (free-form): ${brief.our_side || "unknown"}\n\n` +
     `--- DOCUMENT START ---\n${doc}\n--- DOCUMENT END ---\n\n` +
     "Return JSON matching the PlaybookExtract schema.";
 
-  const completion = await openai.chat.completions.create({
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: user },
-    ],
-    response_format: { type: "json_schema", json_schema: EXTRACT_SCHEMA },
-  });
-
-  const raw = completion.choices[0]?.message?.content;
-  if (!raw) throw new Error("extract: LLM returned no content");
-
-  let parsed: unknown;
-  try {
-    parsed = parseJsonContent(raw);
-  } catch (e) {
-    throw new Error(
-      `extract: invalid JSON from model (${raw.length} chars): ${(e as Error).message}`,
-    );
-  }
-
-  const repaired = repairExtract(parsed);
-  try {
-    assertExtract(repaired);
-  } catch (e) {
-    console.warn("extract assert failed, retrying:", (e as Error).message);
-    const retry = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: system },
-        {
-          role: "system",
-          content:
-            `Your previous output was rejected: "${(e as Error).message}". ` +
-            "Re-emit a valid PlaybookExtract. Every rule needs non-empty id, topic, preferred. " +
-            "ONE rule per topic. preferred must be a substantive position, not 'maintain as-is'. " +
-            "Use empty string for optional text; use [] for no alternates only when allowed.",
-        },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_schema", json_schema: EXTRACT_SCHEMA },
-    });
-    const raw2 = retry.choices[0]?.message?.content;
-    if (!raw2) throw new Error("extract retry: no content");
-    let parsed2: unknown;
+  const messages: Array<{ role: "system" | "user"; content: string }> = [
+    { role: "system", content: system }, { role: "user", content: user },
+  ];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const request = {
+      model, messages, provider: { require_parameters: true },
+      response_format: { type: "json_schema" as const, json_schema: EXTRACT_SCHEMA },
+    };
+    const completion = await openai.chat.completions.create(request);
     try {
-      parsed2 = parseJsonContent(raw2);
-    } catch (e2) {
-      throw new Error(
-        `extract retry: invalid JSON from model (${raw2.length} chars): ${(e2 as Error).message}`,
-      );
+      const parsed = JSON.parse(completion.choices[0]?.message?.content ?? "");
+      const validation = extractValidator.validate(parsed);
+      if (!validation.valid) {
+        const issue = validation.errors.at(-1);
+        throw new Error(`Schema mismatch at ${issue?.instanceLocation} (${issue?.keyword})`);
+      }
+      const repaired = repairExtract(parsed);
+      assertExtract(repaired);
+      return groundQuotes(repaired, documentText);
+    } catch (error) {
+      if (attempt === 1) throw error;
+      messages.push({ role: "system", content: "The previous response failed validation. Return a single JSON object conforming to the supplied schema." });
     }
-    const repaired2 = repairExtract(parsed2);
-    assertExtract(repaired2);
-    return groundQuotes(repaired2, documentText);
   }
-
-  return groundQuotes(repaired, documentText);
+  throw new Error("Extraction did not produce a validated playbook.");
 }
 
 /**
@@ -180,13 +149,15 @@ function groundQuotes(res: ExtractResponse, documentText: string): ExtractRespon
  * Same locked-output discipline as extract: strict json_schema → repair → assert
  * (one retry). The rules come from the client (a library playbook) — no DB write.
  */
+const counterValidator = new Validator(JSON.parse(JSON.stringify(COUNTER_SCHEMA.schema)));
+
 export async function reviewCounter(
   rules: PlaybookRule[],
   counterpartyText: string,
   partyVocab?: string,
   llmOpts?: OpenRouterClientOptions,
 ): Promise<CounterReviewResponse> {
-  const doc = truncateDoc(counterpartyText);
+  const doc = counterpartyText;
   if (doc.length < 40) {
     throw new Error(
       "Counterparty text is too short. Paste the other side's draft (or the key clauses).",
@@ -205,64 +176,27 @@ export async function reviewCounter(
     `--- COUNTERPARTY DRAFT START ---\n${doc}\n--- COUNTERPARTY DRAFT END ---\n\n` +
     "Return JSON matching the CounterReview schema. One assessment per rule.";
 
-  const completion = await openai.chat.completions.create({
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: user },
-    ],
-    response_format: { type: "json_schema", json_schema: COUNTER_SCHEMA },
-  });
-
-  const raw = completion.choices[0]?.message?.content;
-  if (!raw) throw new Error("review-counter: LLM returned no content");
-
-  let parsed: unknown;
-  try {
-    parsed = parseJsonContent(raw);
-  } catch (e) {
-    throw new Error(
-      `review-counter: invalid JSON from model (${raw.length} chars): ${(e as Error).message}`,
-    );
-  }
-
-  const repaired = repairCounterReview(parsed, rules);
-  try {
-    assertCounterReview(repaired);
-  } catch (e) {
-    console.warn("review-counter assert failed, retrying:", (e as Error).message);
-    const retry = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: system },
-        {
-          role: "system",
-          content:
-            `Your previous output was rejected: "${(e as Error).message}". ` +
-            "Re-emit a valid CounterReview. One assessment per rule we gave you, " +
-            "each with the EXACT rule_id, a status from the enum, and an " +
-            "evidence_quote grounded in the counterparty draft (\"\" if missing).",
-        },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_schema", json_schema: COUNTER_SCHEMA },
-    });
-    const raw2 = retry.choices[0]?.message?.content;
-    if (!raw2) throw new Error("review-counter retry: no content");
-    let parsed2: unknown;
+  const messages: Array<{role:"system" | "user"; content:string}> = [
+    {role:"system",content:system}, {role:"user",content:user},
+  ];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const request = {
+      model, messages, provider: {require_parameters:true},
+      response_format: {type:"json_schema" as const, json_schema:COUNTER_SCHEMA},
+    };
+    const completion = await openai.chat.completions.create(request);
     try {
-      parsed2 = parseJsonContent(raw2);
-    } catch (e2) {
-      throw new Error(
-        `review-counter retry: invalid JSON from model (${raw2.length} chars): ${(e2 as Error).message}`,
-      );
+      const parsed = JSON.parse(completion.choices[0]?.message?.content ?? "");
+      if (!counterValidator.validate(parsed).valid) throw Error("Invalid counter-review schema.");
+      const review = repairCounterReview(parsed, rules);
+      assertCounterReview(review);
+      return review;
+    } catch (error) {
+      if (attempt === 1) throw error;
+      messages.push({role:"system", content:"Return a complete JSON object using the CounterReview schema, with one assessment per supplied rule."});
     }
-    const repaired2 = repairCounterReview(parsed2, rules);
-    assertCounterReview(repaired2);
-    return repaired2;
   }
-
-  return repaired;
+  throw Error("No validated counter-review was returned.");
 }
 
 export async function explain(

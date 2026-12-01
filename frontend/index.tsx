@@ -1,3 +1,4 @@
+import { loadOpenRouterSettings, saveOpenRouterSettings } from "./session_config";
 import { Fragment, h, render } from "preact";
 import { useState } from "preact/hooks";
 import { applyElicitAnswers } from "../shared/catalog.ts";
@@ -74,7 +75,12 @@ function App() {
   const [surface, setSurface] = useState<ActiveSurface>("hub");
   const [processorFixture, setProcessorFixture] = useState<DemoFixtureName | null>(null);
   // Access token stays only in component memory; it is never persisted with drafts.
-  const [libraryToken, setLibraryToken] = useState("");
+  const libraryToken = loadOpenRouterSettings().adminKey ?? "";
+  const [, refreshLibrary] = useState(0);
+  function setLibraryToken(adminKey: string) {
+    saveOpenRouterSettings({...loadOpenRouterSettings(), adminKey});
+    refreshLibrary(n => n + 1);
+  }
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
   // against. Held transiently (not persisted) — it is a review tool, not a draft.
   const [counterRecord, setCounterRecord] = useState<PlaybookRecord | null>(null);

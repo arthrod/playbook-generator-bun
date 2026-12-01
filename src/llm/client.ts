@@ -30,7 +30,7 @@ export interface OpenRouterConfig {
   defaultHeaders: Record<string, string>;
 }
 
-const REPO_ROOT = join(import.meta.dir, "..", "..");
+const REPO_ROOT = join(import.meta.dir ?? ".", "..", "..");
 
 /**
  * Reads a single key from a dotenv-formatted file without mutating process.env

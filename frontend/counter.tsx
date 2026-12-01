@@ -161,33 +161,6 @@ function CounterReviewScreen({
           placeholder="Paste the other side's agreement text here…"
           className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"
         />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="text-xs text-slate-600 border border-slate-300 hover:border-slate-500 rounded px-3 py-2 cursor-pointer">
-            Attach .docx / .pdf / .txt
-            <input
-              data-testid="counter-file"
-              type="file"
-              accept=".docx,.pdf,.txt,.md,.markdown,.rtf,.csv"
-              className="hidden"
-              onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
-                const f = e.currentTarget.files?.[0];
-                if (f) void readFile(f);
-              }}
-            />
-          </label>
-          {extracting && (
-            <span className="text-xs text-slate-500" data-testid="counter-extracting">
-              Extracting text from {filename ?? "your file"}…
-            </span>
-          )}
-          {filename && !extracting && (
-            <span className="text-xs font-medium text-slate-700">Attached: {filename}</span>
-          )}
-          <span className="text-[11px] text-[var(--muted)] ml-auto">
-            Parsed in your browser — the file is not uploaded.
-          </span>
-        </div>
-
         {error && <ErrorBox message={error} />}
 
         <div className="mt-5 flex flex-wrap gap-3">

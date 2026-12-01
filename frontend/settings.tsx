@@ -1,3 +1,4 @@
+import { DEFAULT_DECISION_MODEL } from "../shared/model_defaults";
 import { Fragment, h, type TargetedEvent, type TargetedSubmitEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -42,6 +43,8 @@ export function SettingsScreen({
   onOpenObfuscation,
 }: SettingsScreenProps) {
   const initial = loadOpenRouterSettings();
+  const [adminKey, setAdminKey] = useState(initial.adminKey ?? "");
+  const [decisionModel, setDecisionModel] = useState(initial.decisionModel || DEFAULT_DECISION_MODEL);
   const [apiKey, setApiKey] = useState(initial.apiKey);
   const [model, setModel] = useState(initial.model);
   const [showKey, setShowKey] = useState(false);
@@ -84,6 +87,8 @@ export function SettingsScreen({
     });
     const unsubSettings = subscribeSettings(() => {
       const latest = loadOpenRouterSettings();
+      setAdminKey(latest.adminKey ?? "");
+      setDecisionModel(latest.decisionModel || DEFAULT_DECISION_MODEL);
       setApiKey(latest.apiKey);
       setModel(latest.model);
     });
@@ -97,7 +102,7 @@ export function SettingsScreen({
     e.preventDefault();
     setErrorMessage(null);
     setTestResult(null);
-    const saved = saveOpenRouterSettings({ apiKey, model });
+    const saved = saveOpenRouterSettings({ apiKey, model, decisionModel, adminKey });
     logClientEvent("info", "settings.saved", {
       hasByokKey: Boolean(saved.apiKey),
       modelOverride: saved.model || null,
@@ -116,7 +121,7 @@ export function SettingsScreen({
     setApiKey("");
     setModel("");
     logClientEvent("info", "settings.cleared");
-    setSavedNotice("Cleared custom OpenRouter key and model override for this session.");
+    setSavedNotice("Cleared both credentials and restored the default models.");
   }
 
   async function handleTestConnection(): Promise<void> {
@@ -124,7 +129,7 @@ export function SettingsScreen({
     setErrorMessage(null);
     setTestResult(null);
     // Persist current form values to sessionStorage before testing so headers match.
-    saveOpenRouterSettings({ apiKey, model });
+    saveOpenRouterSettings({ apiKey, model, decisionModel, adminKey });
     try {
       const res = await fetch("/api/settings/test", {
         method: "POST",
@@ -144,7 +149,7 @@ export function SettingsScreen({
         });
         setTestResult({
           ok: true,
-          message: `Connected to OpenRouter (${data.mode === "byok" ? "BYOK key" : "server default key"}) — model "${data.model}" ready (${data.availableModels ?? 0} models reachable).`,
+          message: `OpenRouter accepted the ${data.mode === "byok" ? "key entered in Settings" : "server key"}. Model access is checked when you run a review.`,
         });
       } else {
         logClientEvent("warn", "settings.test.failed", {
@@ -221,7 +226,7 @@ export function SettingsScreen({
               <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
                 01 · OpenRouter Inference Configuration
               </p>
-              <h2 className="!text-xl m-0">API Key &amp; Model Override</h2>
+              <h2 className="!text-xl m-0">Credentials and models</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {keyActive ? (
@@ -242,6 +247,9 @@ export function SettingsScreen({
           </div>
 
           <form onSubmit={handleSave} className="space-y-5">
+            <label className="block">Admin key
+              <input className="block w-full p-2" type="password" autoComplete="off" value={adminKey} onInput={e => setAdminKey(e.currentTarget.value)} />
+            </label>
             <div>
               <label
                 htmlFor="settings-openrouter-key"
@@ -291,13 +299,16 @@ export function SettingsScreen({
               </p>
             </div>
 
+            <label className="block">Decision model
+              <input className="block w-full p-2" value={decisionModel} placeholder={DEFAULT_DECISION_MODEL} onInput={e => setDecisionModel(e.currentTarget.value)} />
+            </label>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="settings-model-preset"
                   className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
-                  Curated Model Preset
+                  Review model
                 </label>
                 <select
                   id="settings-model-preset"
@@ -329,7 +340,7 @@ export function SettingsScreen({
                   htmlFor="settings-model-custom"
                   className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
-                  Custom OpenRouter Model Slug (Optional)
+                  Custom review model ID
                 </label>
                 <input
                   id="settings-model-custom"

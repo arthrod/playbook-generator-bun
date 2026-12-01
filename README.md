@@ -1,10 +1,8 @@
 # Playbook from Agreement
 
-[Open the demo](https://arthrod--cdf728ae-d937-11f1-a239-1607ee4eb77e.web.val.run/) · [Val Town project](https://www.val.town/x/arthrod/playbook-generator-jandira)
+[Open the Cloudflare Workers demo](https://playbook-generator-demo.cicero-im.workers.dev)
 
-A Val Town demo that turns an agreement into a structured contracts playbook: preferred positions, ordered alternatives, positions to avoid, risk, escalation guidance, and source quotations. A person reviews the draft and explicitly confirms before submitting. The model's output is a draft, not a substitute for legal review.
-
-Source: [arthrod/playbook-from-doc](https://www.val.town/x/arthrod/playbook-from-doc). See [DESIGN.md](DESIGN.md) for the design tokens extracted from the source UI.
+Turn an agreement into negotiating positions, check a counterparty draft against a playbook, and export counsel-approved tracked revisions with Jubarte WASM. The Folio viewer displays the original and redlined DOCX.
 
 ## Try the workflow
 
@@ -18,11 +16,11 @@ The model uses the agreement's own party vocabulary; `our_side` accepts custom r
 
 ## Data and demo mode
 
-Confirmed playbooks are stored in the val-scoped SQLite database (`playbooks_v2`), including on the public demo. The browser also keeps the in-progress draft in `localStorage`. Model requests send text to Val Town's OpenAI integration. Clear browser site data to remove the local draft; that does not delete the SQLite row.
+Confirmed playbooks are stored in the Cloudflare D1 database (`playbooks_v2`), including on the public demo. The browser also keeps the in-progress draft in `localStorage`. Model requests send text to OpenRouter via the Worker. Clear browser site data to remove the local draft; that does not delete the SQLite row.
 
-`GET /api/demo-playbook` returns one fictional sample, inserted once under the family id `demo-sample-nda`. The public library opens that sample and does not list other rows. A duplicate of the sample starts a new family, so a visitor cannot append a version onto the sample.
+`GET /api/demo-playbook` returns one sample, seeded by migration under the family id `demo-sample-nda`. The public library opens that sample and does not list other rows. A duplicate of the sample starts a new family, so a visitor cannot append a version onto the sample.
 
-With `ADMIN_TOKEN` unset, every other stored-record GET returns 503. Setting a strong `ADMIN_TOKEN` opens the full library. Those routes require `Authorization: Bearer <ADMIN_TOKEN>` and fail closed when the bearer does not match. The browser library asks for the token, keeps it only in page memory, and lets you forget it; reloading clears it. Submissions themselves are not authenticated. Do not treat this demo as a multi-user private document service.
+With `ADMIN_TOKEN` unset, every other stored-record GET returns 503. Setting a strong `ADMIN_TOKEN` opens the full library. Those routes require `Authorization: Bearer <ADMIN_TOKEN>` and fail closed when the bearer does not match. Settings keeps the admin token in sessionStorage for the current tab. Submissions themselves are not authenticated. Do not treat this demo as a multi-user private document service.
 
 File binaries are parsed in the browser, but extracted text is sent to the server for AI processing. The optional redaction masks recognized patterns in document text before elicitation and extraction, restores matched placeholders for display, and is best effort: it can miss sensitive data. Brief fields and other inputs are separate from the redacted document. Counterparty review and help are separate model calls. Avoid using confidential documents unless your deployment and data handling are appropriate for them.
 
@@ -30,28 +28,19 @@ Model input is truncated (about 14,000 characters); stored source excerpts are l
 
 ## Run and deploy
 
-Prerequisites: a Val Town account, [vt CLI](https://docs.val.town/guides/vt/), and Deno for local checks. The frontend imports React and other libraries from CDNs; the server uses Hono, Val Town's OpenAI proxy, and val-scoped SQLite. No OpenAI API key is required for the configured `gpt-5-nano` model.
+Install dependencies with `bun install --frozen-lockfile`. Run `bun run typecheck` and `bun test tests/`. Start the Worker locally with `bunx wrangler d1 migrations apply DB --local` and `bunx wrangler dev`.
 
-```sh
-# Create your own independent copy on Val Town, then clone it locally:
-vt remix arthrod/playbook-from-doc my-playbook ./my-playbook
-cd my-playbook
-# Copy this repository's source into that checkout, preserving its .vt state.
-vt push
-```
-
-Alternatively, use `vt create` for a fresh val and copy the source into that checkout. **Check `vt status` before pushing**: `.vt/state.json` identifies the target val and is intentionally excluded from Git. Do not push a source clone without first changing the target; doing so would update the original. Configure `ADMIN_TOKEN` in the new val's environment only if you want the full library to be readable; never commit it. Confirmed playbooks are stored either way. Each val has its own database, so cloning code does not copy saved playbooks. The sample row is created on the first request to `/api/demo-playbook`.
-
-Run the offline checks with `deno task test`. They exercise redaction and elicitation restoration, file-type dispatch, quote verification, version selection, demo mode, rate-limit windows, and authenticated library request handling; they do not call a model or verify a deployed browser flow. Run `vt status` to inspect local changes and `vt push` to deploy the current checkout.
+The Worker name and D1 binding are in `wrangler.jsonc`. Run `bunx wrangler d1 migrations apply DB --remote` and `bunx wrangler deploy` for the configured target. Configure credentials through `bunx wrangler secret put OPENROUTER_API_KEY` and, if admin reads are needed, `bunx wrangler secret put ADMIN_TOKEN`. Wrangler builds the Preact assets with Vite.
 
 ## Structure and API
 
 | Path | Responsibility |
 | --- | --- |
-| `backend/index.http.tsx` | HTTP entry point, request validation, static assets and routes |
+| `worker/index.ts` | Deployed Hono application and API routes |
+| `backend/index.http.tsx` | Legacy Bun HTTP entry point |
 | `backend/llm.ts`, `shared/catalog.ts` | Structured model calls, prompts and schema |
 | `backend/db.ts`, `backend/auth.ts` | SQLite version families and read authorization |
-| `frontend/` | React flow, document parsing, library, review and exports |
+| `frontend/` | Preact flow, document parsing, library, review and exports |
 | `shared/` | Types, ingestion, redaction, quote verification and versioning |
 
 | Method | Path | Purpose |

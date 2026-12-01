@@ -1,3 +1,5 @@
+import { AgreementReview } from "./agreement_review";
+import { VendorReview } from "./vendor_review";
 import { Fragment, h } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -99,31 +101,22 @@ export function DemoHubScreen({
         <section className="app-hero">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[300px]">
-              <p className="app-eyebrow">
-                / Cloudflare-ready demo workbench <span>·</span> Preact 11.2.0 <span>·</span> Jubarte WASM <span>·</span> OpenRouter
-              </p>
               <h1>
                 Contracts Playbook &amp; <mark>Redline Suite</mark>.
               </h1>
               <p>
-                A complete legal drafting and automated redlining demo. Build structured ACC playbooks from any agreement, process DOCX/PDF contracts into deliverable-ready redlines with an Attorney Skim View, bring your own OpenRouter key, and export session-exclusive diagnostic logs.
+                Draft negotiating positions, compare a counterparty clause with your playbook, or inspect the source evidence behind a model’s recommendation.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <GhostButton onClick={onOpenSettings}>
-                {byokActive ? "Settings · BYOK Active" : "Settings · Add OpenRouter Key"}
-              </GhostButton>
-              <GhostButton
-                onClick={() => void handleDownloadLogs()}
-                disabled={downloadingLogs}
-              >
-                {downloadingLogs ? "Exporting…" : "Download Session Logs"}
-              </GhostButton>
-            </div>
+
           </div>
         </section>
 
         {/* Live Inference & Session Status Bar */}
+        <VendorReview />
+        <VendorReview caseId="format-marker" />
+        <AgreementReview />
+        <details className="py-2"><summary className="cursor-pointer">Model settings and session logs</summary>
         <div className="border border-[var(--ink)] bg-[var(--surface)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="pb-mono-label text-[10px] text-[var(--muted)]">
@@ -154,11 +147,24 @@ export function DemoHubScreen({
           </div>
         </div>
 
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              <GhostButton onClick={onOpenSettings}>
+                {byokActive ? "Settings · BYOK Active" : "Settings · Add OpenRouter Key"}
+              </GhostButton>
+              <GhostButton
+                onClick={() => void handleDownloadLogs()}
+                disabled={downloadingLogs}
+              >
+                {downloadingLogs ? "Exporting…" : "Download Session Logs"}
+              </GhostButton>
+            </div>
+        </details>
+
         {/* 4 Complete Interactive Demonstrations */}
         <section aria-label="Interactive demonstrations" className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-rule-bottom pb-2">
             <h2 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
-              Interactive Demonstrations (4 Workflows)
+              Choose a workflow
             </h2>
             <span className="font-mono text-[11px] text-[var(--muted)]">
               All demos share the same session log and OpenRouter key configuration
@@ -296,10 +302,10 @@ export function DemoHubScreen({
                   <span className="pb-badge pb-badge-mark">10 Adversarial Templates</span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
-                  Obfuscation Stress-Test Lab (Why Obfuscation Is a Serious Problem)
+                  Can you rely on this clause review?
                 </h3>
                 <p className="text-sm text-[var(--body-ink)] leading-relaxed m-0 max-w-[75ch]">
-                  Inspect ten adversarial contract templates—including six empirically verified model/redline-fooling attacks (Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary steganography, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, plus homoglyphs, white-on-white 1pt injection, BiDi reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> runs). Downloads are blocked (403).
+                  Compare the clause an attorney sees with the text the model receives. Check the model’s verdict and whether its quotation matches the agreement before relying on its review.
                 </p>
               </div>
               <div className="shrink-0">

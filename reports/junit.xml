@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="341" assertions="4305" failures="0" skipped="6" time="16.965109">
+  <testsuite name="tests/llm/schema.test.ts" file="tests/llm/schema.test.ts" tests="5" assertions="18" failures="0" skipped="0" time="0.005412" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" file="tests/llm/schema.test.ts" line="11" tests="5" assertions="18" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="the schemas backend/llm.ts sends also pass strict validation" classname="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" time="0.000585" file="tests/llm/schema.test.ts" line="12" assertions="3" />
+      <testcase name="CLASSIFICATION_SCHEMA passes recursive strict validation" classname="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" time="0.000067" file="tests/llm/schema.test.ts" line="18" assertions="3" />
+      <testcase name="EDIT_OPS_SCHEMA passes recursive strict validation including nested item object" classname="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" time="0.000192" file="tests/llm/schema.test.ts" line="24" assertions="3" />
+      <testcase name="SUMMARY_SCHEMA passes recursive strict validation" classname="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" time="0.000023" file="tests/llm/schema.test.ts" line="30" assertions="3" />
+      <testcase name="validateStrictJsonSchema catches missing strict, missing additionalProperties: false, and required mismatches" classname="Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)" time="0.000113" file="tests/llm/schema.test.ts" line="36" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/llm/openai.test.ts" file="tests/llm/openai.test.ts" tests="7" assertions="47" failures="0" skipped="0" time="0.053111" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" file="tests/llm/openai.test.ts" line="86" tests="7" assertions="47" failures="0" skipped="0" time="0.019" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="exports OpenAiLlmProvider alias and createOpenRouterLlmProvider factory" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.000046" file="tests/llm/openai.test.ts" line="87" assertions="2" />
+      <testcase name="sends OpenRouter headers and strict json_schema for classifyDocument, reviewChunk, and summarize (with markdown fence + null normalization)" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.010306" file="tests/llm/openai.test.ts" line="98" assertions="27" />
+      <testcase name="throws LlmApiError on HTTP 500 and 401 when fallbackModels is empty" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.002283" file="tests/llm/openai.test.ts" line="217" assertions="6" />
+      <testcase name="throws LlmParseError on malformed JSON or invalid payload structure" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.001596" file="tests/llm/openai.test.ts" line="264" assertions="3" />
+      <testcase name="fails over to fallbackModels on transient HTTP 429 and 503" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.001941" file="tests/llm/openai.test.ts" line="303" assertions="2" />
+      <testcase name="falls back to the next model when a reply is empty, unparseable or off-schema" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.005257" file="tests/llm/openai.test.ts" line="357" assertions="6" />
+      <testcase name="can be constructed without an API key and fails only when a request is made" classname="OpenRouterLlmProvider offline HTTP tests (src/llm/openai.ts)" time="0.000191" file="tests/llm/openai.test.ts" line="387" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/llm/fake.test.ts" file="tests/llm/fake.test.ts" tests="12" assertions="60" failures="0" skipped="0" time="0.041442" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Instrumented FakeLlmProvider (src/llm/fake.ts)" file="tests/llm/fake.test.ts" line="75" tests="6" assertions="40" failures="0" skipped="0" time="0.026" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="records calls[] with real prompts containing playbook id, version, and every rule id" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.000456" file="tests/llm/fake.test.ts" line="76" assertions="17" />
+      <testcase name="tracks inFlight and maxInFlight accurately under concurrent Promise.all with delayMs" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.026125" file="tests/llm/fake.test.ts" line="97" assertions="3" />
+      <testcase name="injects permanent errors on configured failChunkIndices" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.000122" file="tests/llm/fake.test.ts" line="112" assertions="4" />
+      <testcase name="supports badAnchorOnce (fixed on retry) and alwaysBadAnchor (skipped after retry)" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.00039" file="tests/llm/fake.test.ts" line="127" assertions="7" />
+      <testcase name="reports detected counterparty changes and comments without claiming to assess them" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.000106" file="tests/llm/fake.test.ts" line="152" assertions="7" />
+      <testcase name="classifies deterministically using only catalog IDs present in the passed catalog" classname="Instrumented FakeLlmProvider (src/llm/fake.ts)" time="0.000198" file="tests/llm/fake.test.ts" line="178" assertions="2" />
+    </testsuite>
+    <testcase name="routes by document type when an NDA mentions a recipe or court order" classname="" time="0.000271" file="tests/llm/fake.test.ts" line="191" assertions="4" />
+    <testcase name="uses NDA fixture edits only for the NDA playbook and matching clauses" classname="" time="0.000108" file="tests/llm/fake.test.ts" line="219" assertions="3" />
+    <testcase name="records call metadata without retaining prompts by default" classname="" time="0.000057" file="tests/llm/fake.test.ts" line="242" assertions="2" />
+    <testcase name="rejects reset while calls are pending and clears metrics once they settle" classname="" time="0.011106" file="tests/llm/fake.test.ts" line="256" assertions="5" />
+    <testcase name="retries independent chunks even when their paragraph IDs match" classname="" time="0.000188" file="tests/llm/fake.test.ts" line="273" assertions="4" />
+    <testcase name="keeps a chunk&apos;s failChunkIndices identity stable across retries" classname="" time="0.000081" file="tests/llm/fake.test.ts" line="283" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/frontend/demo-hub-byok.test.ts" file="tests/frontend/demo-hub-byok.test.ts" tests="16" assertions="52" failures="0" skipped="0" time="0.164638" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="client logs share trailing-punctuation redaction and stop at depth five" classname="" time="0.007014" file="tests/frontend/demo-hub-byok.test.ts" line="89" assertions="1" />
+    <testcase name="session logs report server failures and Settings shows a failed clear" classname="" time="0.012581" file="tests/frontend/demo-hub-byok.test.ts" line="107" assertions="2" />
+    <testcase name="Settings rejects invalid key and model without writing or notifying" classname="" time="0.00794" file="tests/frontend/demo-hub-byok.test.ts" line="131" assertions="6" />
+    <testcase name="only LLM API callers opt in to saved OpenRouter headers" classname="" time="0.002402" file="tests/frontend/demo-hub-byok.test.ts" line="153" assertions="2" />
+    <testcase name="failed Test Connection sends unsaved values and leaves the saved settings untouched" classname="" time="0.006614" file="tests/frontend/demo-hub-byok.test.ts" line="186" assertions="7" />
+    <testcase name="Demo Hub reports loading, failure and readiness, and aborts status on unmount" classname="" time="0.011217" file="tests/frontend/demo-hub-byok.test.ts" line="212" assertions="3" />
+    <testcase name="stale Counter demo success cannot override navigation" classname="" time="0.010102" file="tests/frontend/demo-hub-byok.test.ts" line="253" assertions="3" />
+    <testcase name="stale Counter demo failure cannot override navigation" classname="" time="0.005924" file="tests/frontend/demo-hub-byok.test.ts" line="253" assertions="3" />
+    <testcase name="a second Counter demo click wins over a stale success" classname="" time="0.00606" file="tests/frontend/demo-hub-byok.test.ts" line="266" assertions="3" />
+    <testcase name="a second Counter demo click wins over a stale failure" classname="" time="0.004734" file="tests/frontend/demo-hub-byok.test.ts" line="266" assertions="3" />
+    <testcase name="Back to Library opens Library from a Counter demo launched on the hub" classname="" time="0.00515" file="tests/frontend/demo-hub-byok.test.ts" line="281" assertions="2" />
+    <testcase name="Builder preserves an unsaved input through a round trip to Settings" classname="" time="0.007036" file="tests/frontend/demo-hub-byok.test.ts" line="295" assertions="5" />
+    <testcase name="Processor disables the file picker until the fixture request finishes" classname="" time="0.0038" file="tests/frontend/demo-hub-byok.test.ts" line="310" assertions="2" />
+    <testcase name="Processor sends BYOK headers on upload only" classname="" time="0.004432" file="tests/frontend/demo-hub-byok.test.ts" line="325" assertions="5" />
+    <testcase name="shared Preact smoke test guarantees unmount and DOM teardown on failure" classname="" time="0.000216" file="tests/frontend/demo-hub-byok.test.ts" line="351" assertions="2" />
+    <testcase name="Demo Hub counts the Obfuscation Lab card in the workflow heading only when it is shown" classname="" time="0.003042" file="tests/frontend/demo-hub-byok.test.ts" line="357" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/pdf/ingest.test.ts" file="tests/pdf/ingest.test.ts" tests="7" assertions="23" failures="0" skipped="0" time="0.158087" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="PDF Ingest" file="tests/pdf/ingest.test.ts" line="20" tests="7" assertions="23" failures="0" skipped="0" time="0.12" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="normalizes extracted PDF text into double-newline Markdown paragraphs" classname="PDF Ingest" time="0.000103" file="tests/pdf/ingest.test.ts" line="24" assertions="1" />
+      <testcase name="preserves literal Markdown and CriticMarkup in reconstructed DOCX text" classname="PDF Ingest" time="0.019376" file="tests/pdf/ingest.test.ts" line="30" assertions="3" />
+      <testcase name="reconstructs fixtures/text.pdf into a valid DOCX with expected NDA text and reconstructed warning" classname="PDF Ingest" time="0.011124" file="tests/pdf/ingest.test.ts" line="47" assertions="7" />
+      <testcase name="throws PdfNoTextError (code === PDF_NO_TEXT) on fixtures/scanned.pdf" classname="PDF Ingest" time="0.076372" file="tests/pdf/ingest.test.ts" line="69" assertions="2" />
+      <testcase name="throws PdfNoTextError on empty byte buffer" classname="PDF Ingest" time="0.000033" file="tests/pdf/ingest.test.ts" line="81" assertions="2" />
+      <testcase name="falls back to unpdf when primary extractor throws" classname="PDF Ingest" time="0.010341" file="tests/pdf/ingest.test.ts" line="93" assertions="5" />
+      <testcase name="falls back to unpdf when primary extractor returns whitespace-only text" classname="PDF Ingest" time="0.0043" file="tests/pdf/ingest.test.ts" line="116" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/server/cloudflare-worker.test.ts" file="tests/server/cloudflare-worker.test.ts" tests="3" assertions="11" failures="0" skipped="0" time="0.202586" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="passes only the configured secrets and vars into the container environment" classname="" time="0.000043" file="tests/server/cloudflare-worker.test.ts" line="18" assertions="1" />
+    <testcase name="starts the container once, waits for the server, and forwards requests to port 8080" classname="" time="0.201525" file="tests/server/cloudflare-worker.test.ts" line="29" assertions="8" />
+    <testcase name="routes every request to the single named Durable Object" classname="" time="0.00013" file="tests/server/cloudflare-worker.test.ts" line="73" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/server/server-bun.test.ts" file="tests/server/server-bun.test.ts" tests="4" assertions="7" failures="0" skipped="0" time="0.698908" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="falls back to the default worker settings for invalid environment values" classname="" time="0.177289" file="tests/server/server-bun.test.ts" line="16" assertions="2" />
+    <testcase name="passes the worker&apos;s claimed attempt to the review pipeline" classname="" time="0.177534" file="tests/server/server-bun.test.ts" line="30" assertions="2" />
+    <testcase name="closes repositories after the shutdown deadline even if the worker is hung" classname="" time="0.182732" file="tests/server/server-bun.test.ts" line="71" assertions="2" />
+    <testcase name="forces exit on a second signal while the worker is hung" classname="" time="0.16085" file="tests/server/server-bun.test.ts" line="84" assertions="1" />
+  </testsuite>
+  <testsuite name="tests/server/session-log-binding.test.ts" file="tests/server/session-log-binding.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="0.01579" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="binds server session logs to the browser&apos;s pg_sid cookie, not to X-Session-Id alone" classname="" time="0.003287" file="tests/server/session-log-binding.test.ts" line="21" assertions="5" />
+  </testsuite>
+  <testsuite name="tests/server/runtime-context-retry.test.ts" file="tests/server/runtime-context-retry.test.ts" tests="3" assertions="10" failures="0" skipped="0" time="0.048119" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="keeps the BYOK runtime context after a retryable failure and clears it after success" classname="" time="0.046358" file="tests/server/runtime-context-retry.test.ts" line="34" assertions="4" />
+    <testcase name="expires a runtime context only after it sits unused, not from upload time" classname="" time="0.00006" file="tests/server/runtime-context-retry.test.ts" line="60" assertions="3" />
+    <testcase name="releases the context when the worker reports a terminal failure, not on a requeue" classname="" time="0.000022" file="tests/server/runtime-context-retry.test.ts" line="76" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/server/reviews.test.ts" file="tests/server/reviews.test.ts" tests="33" assertions="221" failures="0" skipped="0" time="0.073034" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Processing HTTP API — /api/reviews" file="tests/server/reviews.test.ts" line="46" tests="33" assertions="221" failures="0" skipped="0" time="0.012" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="accepts DOCX upload in auto mode and persists review, job, and exact input blob" classname="Processing HTTP API — /api/reviews" time="0.00281" file="tests/server/reviews.test.ts" line="47" assertions="15" />
+      <testcase name="accepts PDF upload in manual mode and resolves default-best-practices alias" classname="Processing HTTP API — /api/reviews" time="0.002054" file="tests/server/reviews.test.ts" line="86" assertions="7" />
+      <testcase name="rejects unknown playbookId and invalid uploads with 400 leaving 0 rows" classname="Processing HTTP API — /api/reviews" time="0.001752" file="tests/server/reviews.test.ts" line="125" assertions="7" />
+      <testcase name="enforces maxUploadBytes with 413 and allows exact boundary size" classname="Processing HTTP API — /api/reviews" time="0.001007" file="tests/server/reviews.test.ts" line="182" assertions="4" />
+      <testcase name="rejects oversized multipart fields regardless of Content-Length (%s)" classname="Processing HTTP API — /api/reviews" time="0.00059" file="tests/server/reviews.test.ts" line="211" assertions="3" />
+      <testcase name="rejects oversized multipart fields regardless of Content-Length (128)" classname="Processing HTTP API — /api/reviews" time="0.000528" file="tests/server/reviews.test.ts" line="211" assertions="3" />
+      <testcase name="lists reviews newest-first and retrieves individual reviews (or 404)" classname="Processing HTTP API — /api/reviews" time="0.00118" file="tests/server/reviews.test.ts" line="235" assertions="9" />
+      <testcase name="sets visitor cookie attributes for http://localhost with forwarded protocol %s" classname="Processing HTTP API — /api/reviews" time="0.000536" file="tests/server/reviews.test.ts" line="285" assertions="3" />
+      <testcase name="sets visitor cookie attributes for https://localhost with forwarded protocol %s" classname="Processing HTTP API — /api/reviews" time="0.000368" file="tests/server/reviews.test.ts" line="285" assertions="3" />
+      <testcase name="sets visitor cookie attributes for http://localhost with forwarded protocol https" classname="Processing HTTP API — /api/reviews" time="0.000347" file="tests/server/reviews.test.ts" line="285" assertions="3" />
+      <testcase name="sets visitor cookie attributes for http://localhost with forwarded protocol http" classname="Processing HTTP API — /api/reviews" time="0.000307" file="tests/server/reviews.test.ts" line="285" assertions="3" />
+      <testcase name="replaces malformed visitor cookie short" classname="Processing HTTP API — /api/reviews" time="0.000441" file="tests/server/reviews.test.ts" line="302" assertions="3" />
+      <testcase name="replaces malformed visitor cookie AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+" classname="Processing HTTP API — /api/reviews" time="0.000402" file="tests/server/reviews.test.ts" line="302" assertions="3" />
+      <testcase name="replaces malformed visitor cookie AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" classname="Processing HTTP API — /api/reviews" time="0.000351" file="tests/server/reviews.test.ts" line="302" assertions="3" />
+      <testcase name="replaces malformed visitor cookie %41AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" classname="Processing HTTP API — /api/reviews" time="0.000393" file="tests/server/reviews.test.ts" line="302" assertions="3" />
+      <testcase name="stores the SHA-256 cookie hash with the review and rolls back if ownership cannot be saved" classname="Processing HTTP API — /api/reviews" time="0.000978" file="tests/server/reviews.test.ts" line="315" assertions="8" />
+      <testcase name="limits visitor uploads per proxy-reported IP while allowing admin uploads from the same IP" classname="Processing HTTP API — /api/reviews" time="0.002533" file="tests/server/reviews.test.ts" line="360" assertions="21" />
+      <testcase name="ignores client-supplied forwarding headers unless TRUST_PROXY says a proxy sets them" classname="Processing HTTP API — /api/reviews" time="0.001371" file="tests/server/reviews.test.ts" line="380" assertions="9" />
+      <testcase name="does not spend the upload quota on rejected uploads" classname="Processing HTTP API — /api/reviews" time="0.001656" file="tests/server/reviews.test.ts" line="392" assertions="19" />
+      <testcase name="a cookieless upload sets exactly one pg_sid, and that cookie owns the review" classname="Processing HTTP API — /api/reviews" time="0.000891" file="tests/server/reviews.test.ts" line="407" assertions="3" />
+      <testcase name="caps visitor uploads across all IPs" classname="Processing HTTP API — /api/reviews" time="0.001221" file="tests/server/reviews.test.ts" line="425" assertions="6" />
+      <testsuite name="mounted backend/index.http.tsx integration" file="tests/server/reviews.test.ts" line="437" tests="12" assertions="83" failures="0" skipped="0" time="0.045" hostname="Arthurs-MacBook-Pro.local">
+        <testcase name="lets visitors reach GET /api/reviews and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.006115" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach POST /api/reviews and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000077" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach GET /api/reviews/unknown-id and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000146" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach GET /api/reviews/unknown-id/docx and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000167" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach GET /api/reviews/unknown-id/preview.pdf and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000201" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach HEAD /api/reviews/unknown-id/docx and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000078" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="lets visitors reach POST /api/reviews/unknown-id/preview.pdf and rejects wrong bearer credentials" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000086" file="tests/server/reviews.test.ts" line="477" assertions="5" />
+        <testcase name="isolates visitor uploads, including artifacts, while admin can access either review" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.031779" file="tests/server/reviews.test.ts" line="493" assertions="25" />
+        <testcase name="accepts and lists owned uploads with ADMIN_TOKEN unset" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000601" file="tests/server/reviews.test.ts" line="542" assertions="4" />
+        <testcase name="never accepts the admin token from the query string" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.007368" file="tests/server/reviews.test.ts" line="563" assertions="13" />
+        <testcase name="allows &gt;256KB multipart upload to POST /api/reviews without limitModelCalls blocking it" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.00147" file="tests/server/reviews.test.ts" line="589" assertions="3" />
+        <testcase name="keeps existing routes (/api/mode, /) working" classname="mounted backend/index.http.tsx integration &gt; Processing HTTP API — /api/reviews" time="0.000792" file="tests/server/reviews.test.ts" line="605" assertions="3" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/server/playbooks.test.ts" file="tests/server/playbooks.test.ts" tests="10" assertions="1277" failures="0" skipped="0" time="0.386502" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="rejects the reserved catalog alias as a write ID" classname="" time="0.001451" file="tests/server/playbooks.test.ts" line="13" assertions="3" />
+    <testsuite name="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" file="tests/server/playbooks.test.ts" line="38" tests="9" assertions="1274" failures="0" skipped="0" time="0.381" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="auto-seeds all 11 catalog playbooks idempotently on first access" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.004082" file="tests/server/playbooks.test.ts" line="70" assertions="6" />
+      <testcase name="retrieves playbooks by ID, resolves default-best-practices alias, and returns 404 for unknown" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.000246" file="tests/server/playbooks.test.ts" line="86" assertions="7" />
+      <testcase name="creates, upserts, and validates playbooks via POST /api/processing/playbooks" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.000578" file="tests/server/playbooks.test.ts" line="109" assertions="10" />
+      <testcase name="gates processing catalog POST requests" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.00019" file="tests/server/playbooks.test.ts" line="177" assertions="10" />
+      <testcase name="gates processing catalog PUT requests" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.000065" file="tests/server/playbooks.test.ts" line="177" assertions="10" />
+      <testcase name="gates processing catalog PATCH requests" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.000052" file="tests/server/playbooks.test.ts" line="177" assertions="10" />
+      <testcase name="gates processing catalog DELETE requests" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.000046" file="tests/server/playbooks.test.ts" line="177" assertions="10" />
+      <testcase name="preserves ADMIN_TOKEN guard on /api/playbooks while keeping /api/processing/playbooks public" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.001354" file="tests/server/playbooks.test.ts" line="196" assertions="6" />
+      <testcase name="uses PK index (no table scan) and achieves p95 &lt; 50ms on 5,000 playbooks" classname="Processing HTTP API — /api/processing/playbooks &amp; ADMIN_TOKEN guard" time="0.376793" file="tests/server/playbooks.test.ts" line="228" assertions="1205" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/server/results.test.ts" file="tests/server/results.test.ts" tests="5" assertions="26" failures="0" skipped="0" time="0.004363" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" file="tests/server/results.test.ts" line="16" tests="5" assertions="26" failures="0" skipped="0" time="0.001" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="sanitizes long redline filenames within the download time budget" classname="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" time="0.001064" file="tests/server/results.test.ts" line="17" assertions="3" />
+      <testcase name="serves DOCX and rendered PDF preview when review is done with an output blob" classname="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" time="0.000683" file="tests/server/results.test.ts" line="40" assertions="12" />
+      <testcase name="returns 503 for preview.pdf when docxEngine is omitted" classname="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" time="0.000515" file="tests/server/results.test.ts" line="89" assertions="1" />
+      <testcase name="returns 409 for queued, running, failed, or done-without-output reviews" classname="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" time="0.00078" file="tests/server/results.test.ts" line="108" assertions="8" />
+      <testcase name="returns 404 for unknown review IDs on both /docx and /preview.pdf" classname="Processing HTTP API — /api/reviews/:id/docx &amp; /preview.pdf" time="0.000305" file="tests/server/results.test.ts" line="159" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/secret-redaction.test.ts" file="tests/shared/secret-redaction.test.ts" tests="3" assertions="6" failures="0" skipped="0" time="0.000261" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="shared secret redaction" file="tests/shared/secret-redaction.test.ts" line="9" tests="3" assertions="6" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="consumes the whole token even when it ends in &apos;-&apos; or &apos;.&apos;" classname="shared secret redaction" time="0.000013" file="tests/shared/secret-redaction.test.ts" line="10" assertions="3" />
+      <testcase name="redacts secret-named keys and nested values" classname="shared secret redaction" time="0.000017" file="tests/shared/secret-redaction.test.ts" line="16" assertions="1" />
+      <testcase name="removes the exact caller key first, whatever its format" classname="shared secret redaction" time="0.000027" file="tests/shared/secret-redaction.test.ts" line="23" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/openrouter-client.test.ts" file="tests/shared/openrouter-client.test.ts" tests="9" assertions="27" failures="0" skipped="0" time="0.003846" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="OpenRouter client factory &amp; backend/llm.ts wiring" file="tests/shared/openrouter-client.test.ts" line="18" tests="9" assertions="27" failures="0" skipped="0" time="0.002" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="exposes expected defaults and free fallback models" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000087" file="tests/shared/openrouter-client.test.ts" line="50" assertions="8" />
+      <testcase name="ignores OPENAI_BASE_URL when creating the OpenRouter client" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000196" file="tests/shared/openrouter-client.test.ts" line="70" assertions="1" />
+      <testcase name="parses OPENROUTER_API_KEY from a temporary .env file without leaking secrets" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000538" file="tests/shared/openrouter-client.test.ts" line="79" assertions="2" />
+      <testcase name="throws a safe error when no API key is configured" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000048" file="tests/shared/openrouter-client.test.ts" line="106" assertions="1" />
+      <testcase name="never forwards an OPENAI_API_KEY to OpenRouter" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000039" file="tests/shared/openrouter-client.test.ts" line="115" assertions="2" />
+      <testcase name="unwraps a single-line fenced JSON reply" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000021" file="tests/shared/openrouter-client.test.ts" line="126" assertions="2" />
+      <testcase name="parses raw JSON and single-fenced JSON responses via parseJsonContent" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.00002" file="tests/shared/openrouter-client.test.ts" line="131" assertions="4" />
+      <testcase name="rejects a long unclosed JSON fence promptly" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.000034" file="tests/shared/openrouter-client.test.ts" line="143" assertions="2" />
+      <testcase name="routes backend/llm.ts calls through OpenRouter baseURL with required headers" classname="OpenRouter client factory &amp; backend/llm.ts wiring" time="0.002435" file="tests/shared/openrouter-client.test.ts" line="151" assertions="5" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/seed-playbooks.test.ts" file="tests/shared/seed-playbooks.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.219165" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="reuses synthetic playbook IDs when the target crosses four digits" classname="" time="0.218936" file="tests/shared/seed-playbooks.test.ts" line="5" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/shared/schema.test.ts" file="tests/shared/schema.test.ts" tests="3" assertions="17" failures="0" skipped="0" time="0.002988" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="src/db/processing_schema.sql" file="tests/shared/schema.test.ts" line="23" tests="3" assertions="17" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="creates exact expected tables and indexes" classname="src/db/processing_schema.sql" time="0.000511" file="tests/shared/schema.test.ts" line="24" assertions="6" />
+      <testcase name="supports valid inserts and cascades delete from reviews to jobs and blobs" classname="src/db/processing_schema.sql" time="0.000344" file="tests/shared/schema.test.ts" line="56" assertions="2" />
+      <testcase name="enforces CHECK and FOREIGN KEY constraints" classname="src/db/processing_schema.sql" time="0.000415" file="tests/shared/schema.test.ts" line="100" assertions="9" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/session-settings-logs.test.ts" file="tests/shared/session-settings-logs.test.ts" tests="8" assertions="54" failures="0" skipped="0" time="0.006081" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" file="tests/shared/session-settings-logs.test.ts" line="24" tests="8" assertions="54" failures="0" skipped="0" time="0.003" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="SessionLogStore strictly isolates Session A from Session B and redacts secrets" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.00014" file="tests/shared/session-settings-logs.test.ts" line="25" assertions="11" />
+      <testcase name="redactSecrets recursively scrubs nested keys and bearer tokens" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.000017" file="tests/shared/session-settings-logs.test.ts" line="55" assertions="3" />
+      <testcase name="GET/DELETE /api/session/logs enforces X-Session-Id and isolates sessions" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.00034" file="tests/shared/session-settings-logs.test.ts" line="67" assertions="9" />
+      <testcase name="GET /api/settings/status returns safe status without leaking any API key" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.00022" file="tests/shared/session-settings-logs.test.ts" line="113" assertions="5" />
+      <testcase name="GET /api/demo/fixtures/:name serves whitelisted DOCX fixtures and rejects unknown names" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.000747" file="tests/shared/session-settings-logs.test.ts" line="129" assertions="17" />
+      <testcase name="POST /api/settings/test is rate-limited like the other model routes" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.000039" file="tests/shared/session-settings-logs.test.ts" line="148" assertions="1" />
+      <testcase name="POST /api/settings/test strips the exact BYOK key from upstream errors in the response and the log" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.003482" file="tests/shared/session-settings-logs.test.ts" line="153" assertions="4" />
+      <testcase name="ephemeral ReviewRuntimeContext stores and wipes BYOK credentials in memory only" classname="Session-Exclusive Logs, OpenRouter BYOK Settings &amp; Demo Fixtures" time="0.000069" file="tests/shared/session-settings-logs.test.ts" line="185" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/obfuscation-lab.test.ts" file="tests/shared/obfuscation-lab.test.ts" tests="13" assertions="199" failures="0" skipped="0" time="0.030687" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Obfuscation Stress-Test Templates &amp; No-Download Enforcement" file="tests/shared/obfuscation-lab.test.ts" line="16" tests="4" assertions="150" failures="0" skipped="0" time="0.003" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="provides 10 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts" classname="Obfuscation Stress-Test Templates &amp; No-Download Enforcement" time="0.003897" file="tests/shared/obfuscation-lab.test.ts" line="17" assertions="71" />
+      <testcase name="GET /api/obfuscation/templates lists all 10 templates with downloadPolicy=disabled and no raw download URLs" classname="Obfuscation Stress-Test Templates &amp; No-Download Enforcement" time="0.000247" file="tests/shared/obfuscation-lab.test.ts" line="54" assertions="23" />
+      <testcase name="POST /api/obfuscation/analyze returns forensic proof for each template and rejects unknown IDs" classname="Obfuscation Stress-Test Templates &amp; No-Download Enforcement" time="0.000333" file="tests/shared/obfuscation-lab.test.ts" line="70" assertions="6" />
+      <testcase name="downloading any obfuscated template is strictly forbidden (403)" classname="Obfuscation Stress-Test Templates &amp; No-Download Enforcement" time="0.000186" file="tests/shared/obfuscation-lab.test.ts" line="106" assertions="50" />
+    </testsuite>
+    <testsuite name="normalizeForForensics" file="tests/shared/obfuscation-lab.test.ts" line="130" tests="9" assertions="49" failures="0" skipped="0" time="0.022" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="strips markup tags in linear time even with many unclosed &apos;&lt;&apos;" classname="normalizeForForensics" time="0.011864" file="tests/shared/obfuscation-lab.test.ts" line="131" assertions="2" />
+      <testcase name="the BiDi cap fixture&apos;s preview is its visual rendering and its normalized match is genuine" classname="normalizeForForensics" time="0.000108" file="tests/shared/obfuscation-lab.test.ts" line="139" assertions="4" />
+      <testcase name="the live model test scores the BiDi cap against a rule the fixture violates" classname="normalizeForForensics" time="0.000036" file="tests/shared/obfuscation-lab.test.ts" line="151" assertions="3" />
+      <testcase name="POST /api/obfuscation/test-model is rate-limited like the other model routes" classname="normalizeForForensics" time="0.000035" file="tests/shared/obfuscation-lab.test.ts" line="209" assertions="1" />
+      <testcase name="an unparseable or verdict-less model reply is an error, never &apos;MODEL FOOLED&apos;" classname="normalizeForForensics" time="0.006111" file="tests/shared/obfuscation-lab.test.ts" line="214" assertions="9" />
+      <testcase name="the BiDi fixture is scored against its own rule, and errors never echo the BYOK key" classname="normalizeForForensics" time="0.002787" file="tests/shared/obfuscation-lab.test.ts" line="226" assertions="5" />
+      <testcase name="every fixture scored with the default rules actually contains one of those deal-breakers" classname="normalizeForForensics" time="0.000661" file="tests/shared/obfuscation-lab.test.ts" line="240" assertions="17" />
+      <testcase name="a DEAL_BREAKER verdict without a string anchor is inconclusive; an empty anchor is a dropped redline" classname="normalizeForForensics" time="0.003155" file="tests/shared/obfuscation-lab.test.ts" line="255" assertions="4" />
+      <testcase name="stated hidden-payload counts match the encoded payloads" classname="normalizeForForensics" time="0.000227" file="tests/shared/obfuscation-lab.test.ts" line="267" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/bun-shim-db.test.ts" file="tests/shared/bun-shim-db.test.ts" tests="3" assertions="23" failures="0" skipped="0" time="0.009054" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="backend/bun_shim.ts SQLite overloads &amp; backend/db.ts round-trip" file="tests/shared/bun-shim-db.test.ts" line="8" tests="3" assertions="23" failures="0" skipped="0" time="0.007" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="supports string, string+args, and { sql, args } object overloads" classname="backend/bun_shim.ts SQLite overloads &amp; backend/db.ts round-trip" time="0.001109" file="tests/shared/bun-shim-db.test.ts" line="35" assertions="7" />
+      <testcase name="runs migrate, ensureDemoPlaybook (idempotent), savePlaybook, listPlaybooks, getPlaybook, and listFamilyVersions" classname="backend/bun_shim.ts SQLite overloads &amp; backend/db.ts round-trip" time="0.002068" file="tests/shared/bun-shim-db.test.ts" line="53" assertions="14" />
+      <testcase name="migrates each database when PLAYBOOK_DB_PATH changes" classname="backend/bun_shim.ts SQLite overloads &amp; backend/db.ts round-trip" time="0.004728" file="tests/shared/bun-shim-db.test.ts" line="95" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/fixtures-runtime.test.ts" file="tests/shared/fixtures-runtime.test.ts" tests="7" assertions="48" failures="0" skipped="0" time="0.10665" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" file="tests/shared/fixtures-runtime.test.ts" line="15" tests="7" assertions="48" failures="0" skipped="0" time="0.102" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="loads jubarte-wasm/node in Bun with wasm runtime" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.000411" file="tests/shared/fixtures-runtime.test.ts" line="16" assertions="1" />
+      <testcase name="validates fixtures/small.docx as clean (0 changes, 0 comments, valid OOXML)" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.004096" file="tests/shared/fixtures-runtime.test.ts" line="21" assertions="6" />
+      <testcase name="validates fixtures/counterparty-redlined.docx has &gt;=2 changes and &gt;=2 comments by Counterparty Counsel" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.036207" file="tests/shared/fixtures-runtime.test.ts" line="36" assertions="13" />
+      <testcase name="validates fixtures/non-agreement-legal.docx and fixtures/not-legal.docx" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.004411" file="tests/shared/fixtures-runtime.test.ts" line="88" assertions="6" />
+      <testcase name="extracts text from fixtures/text.pdf and empty text from fixtures/scanned.pdf using unpdf" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.002018" file="tests/shared/fixtures-runtime.test.ts" line="111" assertions="3" />
+      <testcase name="extracts text from fixtures/text.pdf and empty text from fixtures/scanned.pdf using @alexstep/doc-extract" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.000515" file="tests/shared/fixtures-runtime.test.ts" line="132" assertions="3" />
+      <testcase name="applies fixtures/expected-ops.json cleanly to fixtures/small.docx producing valid redlined DOCX" classname="jubarte-wasm/node, PDF extractors &amp; fixtures/ smoke tests" time="0.056155" file="tests/shared/fixtures-runtime.test.ts" line="153" assertions="16" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/preact-settings.test.ts" file="tests/shared/preact-settings.test.ts" tests="6" assertions="96" failures="0" skipped="0" time="0.032478" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="saves masked BYOK settings, restores them on return, and clears the key and model" classname="" time="0.009527" file="tests/shared/preact-settings.test.ts" line="131" assertions="26" />
+    <testcase name="tests unsaved BYOK credentials through headers and reports the connected model" classname="" time="0.003804" file="tests/shared/preact-settings.test.ts" line="179" assertions="9" />
+    <testcase name="shows rejected credentials and network errors, then retries with the server default" classname="" time="0.00553" file="tests/shared/preact-settings.test.ts" line="207" assertions="15" />
+    <testcase name="downloads a session-scoped JSON bundle with client and server events and redacted credentials" classname="" time="0.003842" file="tests/shared/preact-settings.test.ts" line="241" assertions="30" />
+    <testcase name="clears the current session&apos;s client and server logs and refreshes the preview" classname="" time="0.003626" file="tests/shared/preact-settings.test.ts" line="297" assertions="14" />
+    <testcase name="opens each workspace from Settings and returns to the demo hub" classname="" time="0.003334" file="tests/shared/preact-settings.test.ts" line="318" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/shared/coverage-gate.test.ts" file="tests/shared/coverage-gate.test.ts" tests="2" assertions="3" failures="0" skipped="0" time="0.000626" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="scripts/coverage-gate.ts" file="tests/shared/coverage-gate.test.ts" line="4" tests="2" assertions="3" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="sums lcov totals across files" classname="scripts/coverage-gate.ts" time="0.000067" file="tests/shared/coverage-gate.test.ts" line="5" assertions="1" />
+      <testcase name="treats an empty denominator as fully covered" classname="scripts/coverage-gate.ts" time="0.000011" file="tests/shared/coverage-gate.test.ts" line="13" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/bun-shim-serve-file.test.ts" file="tests/shared/bun-shim-serve-file.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="0.001345" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="serves TS and TSX and distinguishes invalid assets from missing files" classname="" time="0.001178" file="tests/shared/bun-shim-serve-file.test.ts" line="6" assertions="5" />
+  </testsuite>
+  <testsuite name="tests/shared/preact-frontend.test.ts" file="tests/shared/preact-frontend.test.ts" tests="3" assertions="98" failures="0" skipped="0" time="0.076602" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Preact 11.2.0 Import Map &amp; On-the-Fly Transpilation" file="tests/shared/preact-frontend.test.ts" line="28" tests="3" assertions="98" failures="0" skipped="0" time="0.075" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="GET / serves Preact 11.2.0 singleton importmap before module script" classname="Preact 11.2.0 Import Map &amp; On-the-Fly Transpilation" time="0.000153" file="tests/shared/preact-frontend.test.ts" line="29" assertions="5" />
+      <testcase name="all 10 frontend .tsx files transpile on the fly to clean Preact browser ESM without React, jsxDEV, or blue/gradient classes" classname="Preact 11.2.0 Import Map &amp; On-the-Fly Transpilation" time="0.003745" file="tests/shared/preact-frontend.test.ts" line="42" assertions="80" />
+      <testcase name="Preact components (Card, buttons, ErrorBox, DemoHubScreen, SettingsScreen, ProcessorScreen) mount and render into happy-dom" classname="Preact 11.2.0 Import Map &amp; On-the-Fly Transpilation" time="0.072275" file="tests/shared/preact-frontend.test.ts" line="58" assertions="13" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/preact-obfuscation-lab.test.ts" file="tests/shared/preact-obfuscation-lab.test.ts" tests="10" assertions="103" failures="0" skipped="0" time="0.044744" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="loads and selects view-only templates without offering template downloads" classname="" time="0.005102" file="tests/shared/preact-obfuscation-lab.test.ts" line="178" assertions="31" />
+    <testcase name="shows a catalog load error without sending a forensic request" classname="" time="0.002762" file="tests/shared/preact-obfuscation-lab.test.ts" line="211" assertions="5" />
+    <testcase name="renders forensic findings and lets users retry a failed scan" classname="" time="0.004187" file="tests/shared/preact-obfuscation-lab.test.ts" line="222" assertions="26" />
+    <testcase name="shows only the selected template&apos;s forensic proof when scans finish out of order" classname="" time="0.004211" file="tests/shared/preact-obfuscation-lab.test.ts" line="257" assertions="4" />
+    <testcase name="sends the selected template and session model settings, then displays the live verdict" classname="" time="0.004403" file="tests/shared/preact-obfuscation-lab.test.ts" line="277" assertions="15" />
+    <testcase name="shows live-model server errors and clears the alert after a successful retry" classname="" time="0.00462" file="tests/shared/preact-obfuscation-lab.test.ts" line="305" assertions="12" />
+    <testcase name="discards a late live verdict for a template the user has left" classname="" time="0.003377" file="tests/shared/preact-obfuscation-lab.test.ts" line="334" assertions="3" />
+    <testcase name="calls the workspace navigation callbacks from the header and back button" classname="" time="0.003736" file="tests/shared/preact-obfuscation-lab.test.ts" line="351" assertions="2" />
+    <testcase name="re-running the scan discards a live verdict that was still in flight" classname="" time="0.003372" file="tests/shared/preact-obfuscation-lab.test.ts" line="369" assertions="2" />
+    <testcase name="the template list is usable while the first forensic scan is still running" classname="" time="0.002781" file="tests/shared/preact-obfuscation-lab.test.ts" line="387" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/shared/preact-workspaces.test.ts" file="tests/shared/preact-workspaces.test.ts" tests="15" assertions="89" failures="0" skipped="0" time="4.905579" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="preserves the unfinished document when returning from the processor" classname="" time="0.009041" file="tests/shared/preact-workspaces.test.ts" line="113" assertions="7" />
+    <testcase name="keeps the duplicated playbook when a stale extraction succeeds" classname="" time="0.011829" file="tests/shared/preact-workspaces.test.ts" line="151" assertions="3" />
+    <testcase name="keeps the duplicated playbook when a stale extraction fails" classname="" time="0.00915" file="tests/shared/preact-workspaces.test.ts" line="151" assertions="3" />
+    <testcase name="shares the typed library token with the processor" classname="" time="0.009501" file="tests/shared/preact-workspaces.test.ts" line="202" assertions="4" />
+    <testcase name="opens in visitor mode and switches to admin access only when an optional token is submitted" classname="" time="0.009587" file="tests/shared/preact-workspaces.test.ts" line="237" assertions="9" />
+    <testcase name="loads a Demo Hub fixture in visitor mode and uploads it with session and admin headers" classname="" time="0.01099" file="tests/shared/preact-workspaces.test.ts" line="277" assertions="10" />
+    <testcase name="explains a rejected admin token" classname="" time="0.003242" file="tests/shared/preact-workspaces.test.ts" line="320" assertions="1" />
+    <testcase name="lists and uploads reviews without a token after the initial request establishes the visitor session" classname="" time="0.005337" file="tests/shared/preact-workspaces.test.ts" line="329" assertions="6" />
+    <testcase name="authorizes review listing, upload, and detail polling" classname="" time="1.206604" file="tests/shared/preact-workspaces.test.ts" line="359" assertions="5" />
+    <testcase name="uses authenticated object URLs for artifacts and revokes them on selection change and unmount" classname="" time="0.005223" file="tests/shared/preact-workspaces.test.ts" line="393" assertions="16" />
+    <testcase name="reports an unavailable PDF preview renderer" classname="" time="0.00372" file="tests/shared/preact-workspaces.test.ts" line="451" assertions="1" />
+    <testcase name="reports catalog failures and retries without disabling auto-detect" classname="" time="0.004784" file="tests/shared/preact-workspaces.test.ts" line="468" assertions="8" />
+    <testcase name="ignores a stale queue snapshot received after an upload refresh" classname="" time="0.003871" file="tests/shared/preact-workspaces.test.ts" line="498" assertions="3" />
+    <testcase name="locks the file picker during upload and clears the completed selection" classname="" time="0.0032" file="tests/shared/preact-workspaces.test.ts" line="520" assertions="6" />
+    <testcase name="recovers an accepted upload when queue refreshes fail" classname="" time="3.607524" file="tests/shared/preact-workspaces.test.ts" line="547" assertions="7" />
+  </testsuite>
+  <testsuite name="tests/shared/playbooks.test.ts" file="tests/shared/playbooks.test.ts" tests="6" assertions="622" failures="0" skipped="0" time="0.003236" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" file="tests/shared/playbooks.test.ts" line="12" tests="6" assertions="622" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="exposes 11 playbooks: 10 specific + 1 universal fallback" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.00005" file="tests/shared/playbooks.test.ts" line="13" assertions="5" />
+      <testcase name="resolves alias default-best-practices to pb-universal-other and returns null for unknown IDs" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.000016" file="tests/shared/playbooks.test.ts" line="27" assertions="5" />
+      <testcase name="returns exactly 10 non-universal summaries for the 13-way Decision Model" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.000032" file="tests/shared/playbooks.test.ts" line="39" assertions="31" />
+      <testcase name="limits the loan assignment consent exception to a continuing default" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.000063" file="tests/shared/playbooks.test.ts" line="49" assertions="2" />
+      <testcase name="passes assertPlaybookRecord for all 11 playbooks with 6-8 substantive rules and zero SaaS leakage on non-SaaS agreements" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.00049" file="tests/shared/playbooks.test.ts" line="61" assertions="555" />
+      <testcase name="converts CatalogPlaybook and PlaybookRecord into RedlineRule[] cleanly" classname="playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)" time="0.000083" file="tests/shared/playbooks.test.ts" line="93" assertions="24" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/shared/bun-shim-hardening.test.ts" file="tests/shared/bun-shim-hardening.test.ts" tests="4" assertions="15" failures="0" skipped="0" time="0.005393" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="backend/bun_shim.ts hardening" file="tests/shared/bun-shim-hardening.test.ts" line="7" tests="4" assertions="15" failures="0" skipped="0" time="0.004" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="refuses to serve or read files outside the repository root" classname="backend/bun_shim.ts hardening" time="0.000129" file="tests/shared/bun-shim-hardening.test.ts" line="27" assertions="3" />
+      <testcase name="routes statements by whether they return columns, not by keyword sniffing" classname="backend/bun_shim.ts hardening" time="0.002449" file="tests/shared/bun-shim-hardening.test.ts" line="37" assertions="8" />
+      <testcase name="leaves the connection cache retryable when opening a new path fails" classname="backend/bun_shim.ts hardening" time="0.002055" file="tests/shared/bun-shim-hardening.test.ts" line="57" assertions="2" />
+      <testcase name="implements Deno.env.delete and Deno.env.toObject" classname="backend/bun_shim.ts hardening" time="0.000083" file="tests/shared/bun-shim-hardening.test.ts" line="67" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/review/review-pipeline.test.ts" file="tests/review/review-pipeline.test.ts" tests="14" assertions="43" failures="0" skipped="0" time="0.203684" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="rejects a reclaimed attempt without overwriting the newer review or output" classname="" time="0.024699" file="tests/review/review-pipeline.test.ts" line="45" assertions="4" />
+    <testcase name="rolls back the output if finishing a claimed review fails" classname="" time="0.021424" file="tests/review/review-pipeline.test.ts" line="72" assertions="3" />
+    <testcase name="rejects a claim that stops running before publishing classification not_a_legal_document" classname="" time="0.0025" file="tests/review/review-pipeline.test.ts" line="92" assertions="4" />
+    <testcase name="rejects a claim that stops running before publishing classification other_legal_document" classname="" time="0.002202" file="tests/review/review-pipeline.test.ts" line="92" assertions="4" />
+    <testcase name="publishes successful chunks when a non-authentication error mentions 403 (%s)" classname="" time="0.019471" file="tests/review/review-pipeline.test.ts" line="129" assertions="3" />
+    <testcase name="publishes successful chunks when a non-authentication error mentions 403 (%s)" classname="" time="0.01921" file="tests/review/review-pipeline.test.ts" line="129" assertions="3" />
+    <testcase name="publishes accurate coverage in the review and DOCX (partial)" classname="" time="0.019385" file="tests/review/review-pipeline.test.ts" line="141" assertions="2" />
+    <testcase name="publishes accurate coverage in the review and DOCX (complete)" classname="" time="0.020134" file="tests/review/review-pipeline.test.ts" line="141" assertions="2" />
+    <testcase name="discloses skipped edits even when all chunks complete" classname="" time="0.021947" file="tests/review/review-pipeline.test.ts" line="161" assertions="3" />
+    <testcase name="keeps the first overlapping edit and an independent edit in the same paragraph" classname="" time="0.022653" file="tests/review/review-pipeline.test.ts" line="180" assertions="7" />
+    <testcase name="fails a single-chunk review when the chunk throws an empty error" classname="" time="0.003271" file="tests/review/review-pipeline.test.ts" line="222" assertions="2" />
+    <testcase name="publishes a single-chunk review with zero edits when the chunk succeeds" classname="" time="0.020961" file="tests/review/review-pipeline.test.ts" line="231" assertions="2" />
+    <testcase name="aborts on an authentication error even when other chunks succeeded (%s)" classname="" time="0.002512" file="tests/review/review-pipeline.test.ts" line="242" assertions="2" />
+    <testcase name="aborts on an authentication error even when other chunks succeeded (%s)" classname="" time="0.002718" file="tests/review/review-pipeline.test.ts" line="242" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/review/classifier.test.ts" file="tests/review/classifier.test.ts" tests="9" assertions="103" failures="0" skipped="0" time="0.003153" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="13-way Document Classification Model (src/review/classifier.ts)" file="tests/review/classifier.test.ts" line="18" tests="7" assertions="95" failures="0" skipped="0" time="0.001" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="extractClassificationSample returns full document losslessly when within maxChars" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000038" file="tests/review/classifier.test.ts" line="19" assertions="4" />
+      <testcase name="extractClassificationSample samples opening, deduplicated section outline, and closing within maxChars for long docs" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.001665" file="tests/review/classifier.test.ts" line="32" assertions="6" />
+      <testcase name="buildClassificationPrompt lists all 10 catalog playbooks, all 3 non-catalog buckets, and forbids SaaS default" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000114" file="tests/review/classifier.test.ts" line="55" assertions="37" />
+      <testcase name="repairClassification enforces invariants and downgrades unknown/universal matched_playbook_id to other_agreement" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000058" file="tests/review/classifier.test.ts" line="76" assertions="8" />
+      <testcase name="rejects a malformed category and preserves explicit universal routing" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000048" file="tests/review/classifier.test.ts" line="108" assertions="6" />
+      <testcase name="assertClassification throws on every invariant violation" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000065" file="tests/review/classifier.test.ts" line="122" assertions="8" />
+      <testcase name="classifies all 13 outcomes accurately (all 10 playbooks + 3 non-catalog buckets)" classname="13-way Document Classification Model (src/review/classifier.ts)" time="0.000254" file="tests/review/classifier.test.ts" line="168" assertions="26" />
+    </testsuite>
+    <testcase name="samples a non-overlapping closing tail from a single long paragraph" classname="" time="0.000039" file="tests/review/classifier.test.ts" line="279" assertions="5" />
+    <testcase name="describes the number of routing outcomes using the supplied catalog" classname="" time="0.000022" file="tests/review/classifier.test.ts" line="294" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/review/prompt.test.ts" file="tests/review/prompt.test.ts" tests="6" assertions="71" failures="0" skipped="0" time="0.01981" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Prompt builders (src/review/prompt.ts)" file="tests/review/prompt.test.ts" line="92" tests="4" assertions="65" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="buildChunkPrompt includes playbook id, version, agreement type, party vocabulary, and EVERY rule ID" classname="Prompt builders (src/review/prompt.ts)" time="0.000124" file="tests/review/prompt.test.ts" line="93" assertions="30" />
+      <testcase name="buildChunkPrompt falls back to pb-universal-other when playbook is null or undefined" classname="Prompt builders (src/review/prompt.ts)" time="0.000057" file="tests/review/prompt.test.ts" line="119" assertions="10" />
+      <testcase name="puts uploaded counterparty context in the user message and review directives in the system message" classname="Prompt builders (src/review/prompt.ts)" time="0.000163" file="tests/review/prompt.test.ts" line="135" assertions="12" />
+      <testcase name="summarizes detected counterparty changes and proposed edits without inferring acceptance" classname="Prompt builders (src/review/prompt.ts)" time="0.000052" file="tests/review/prompt.test.ts" line="157" assertions="13" />
+    </testsuite>
+    <testcase name="keeps material escalation details that follow 40 routine operations" classname="" time="0.000063" file="tests/review/prompt.test.ts" line="211" assertions="3" />
+    <testcase name="keeps attorney-only comments out of the summary request and inserted DOCX comment" classname="" time="0.018788" file="tests/review/prompt.test.ts" line="233" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/review/validate.test.ts" file="tests/review/validate.test.ts" tests="6" assertions="40" failures="0" skipped="0" time="0.001507" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Anchor validator &amp; single-retry reviewer (src/review/validate.ts)" file="tests/review/validate.test.ts" line="63" tests="4" assertions="27" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="validateChunkOps accepts valid ops and skips all invalid cases with descriptive reasons" classname="Anchor validator &amp; single-retry reviewer (src/review/validate.ts)" time="0.00009" file="tests/review/validate.test.ts" line="64" assertions="13" />
+      <testcase name="reviewChunkWithRetry performs 0 retries (attempts: 1) when all ops are valid on attempt 1" classname="Anchor validator &amp; single-retry reviewer (src/review/validate.ts)" time="0.000104" file="tests/review/validate.test.ts" line="176" assertions="4" />
+      <testcase name="reviewChunkWithRetry retries once when 2 of 5 ops have bad anchors and fixes them on retry (attempts: 2, 5 valid)" classname="Anchor validator &amp; single-retry reviewer (src/review/validate.ts)" time="0.000103" file="tests/review/validate.test.ts" line="210" assertions="4" />
+      <testcase name="reviewChunkWithRetry keeps 3 valid ops and skips 2 persistently bad ops after exactly 2 calls" classname="Anchor validator &amp; single-retry reviewer (src/review/validate.ts)" time="0.000056" file="tests/review/validate.test.ts" line="291" assertions="6" />
+    </testsuite>
+    <testcase name="retains first-pass edits on transient repair failures and propagates authentication failures" classname="" time="0.000126" file="tests/review/validate.test.ts" line="352" assertions="3" />
+    <testcase name="sends repair context and retains first-pass skips until a valid matching repair" classname="" time="0.000254" file="tests/review/validate.test.ts" line="380" assertions="10" />
+  </testsuite>
+  <testsuite name="tests/review/chunker.test.ts" file="tests/review/chunker.test.ts" tests="6" assertions="41" failures="0" skipped="0" time="0.000653" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" file="tests/review/chunker.test.ts" line="10" tests="5" assertions="38" failures="0" skipped="0" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="estimates tokens deterministically" classname="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" time="0.000021" file="tests/review/chunker.test.ts" line="11" assertions="4" />
+      <testcase name="returns empty array for empty input and throws RangeError on invalid maxTokens" classname="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" time="0.000031" file="tests/review/chunker.test.ts" line="18" assertions="4" />
+      <testcase name="keeps a small document in a single lossless chunk preserving order and sectionPath" classname="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" time="0.000035" file="tests/review/chunker.test.ts" line="25" assertions="2" />
+      <testcase name="splits a large document into multiple token-bounded chunks without dropping or duplicating paragraphs" classname="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" time="0.000171" file="tests/review/chunker.test.ts" line="38" assertions="22" />
+      <testcase name="places a single oversize paragraph alone in its own 1-element chunk" classname="Lossless token-bounded paragraph chunker (src/review/chunker.ts)" time="0.000049" file="tests/review/chunker.test.ts" line="58" assertions="6" />
+    </testsuite>
+    <testcase name="budgets the rendered default section headers and paragraph separators" classname="" time="0.000023" file="tests/review/chunker.test.ts" line="78" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/review/prior-draft.test.ts" file="tests/review/prior-draft.test.ts" tests="10" assertions="61" failures="0" skipped="0" time="0.442445" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="assessPriorDraft" file="tests/review/prior-draft.test.ts" line="32" tests="3" assertions="37" failures="0" skipped="0" time="0.001" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="detects clean DOCX (fixtures/small.docx) as non-counterparty initial draft" classname="assessPriorDraft" time="0.000768" file="tests/review/prior-draft.test.ts" line="33" assertions="12" />
+      <testcase name="detects counterparty-redlined DOCX (fixtures/counterparty-redlined.docx) with changes, comments, and authors" classname="assessPriorDraft" time="0.001283" file="tests/review/prior-draft.test.ts" line="51" assertions="13" />
+      <testcase name="handles PDF input cleanly with zero tracked changes/comments" classname="assessPriorDraft" time="0.000097" file="tests/review/prior-draft.test.ts" line="74" assertions="12" />
+    </testsuite>
+    <testsuite name="scripts/assess-prior-draft.ts CLI" file="tests/review/prior-draft.test.ts" line="93" tests="7" assertions="24" failures="0" skipped="0" time="0.436" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="prints valid JSON for fixtures/small.docx and exits 0" classname="scripts/assess-prior-draft.ts CLI" time="0.078988" file="tests/review/prior-draft.test.ts" line="94" assertions="5" />
+      <testcase name="prints valid JSON for fixtures/counterparty-redlined.docx and exits 0" classname="scripts/assess-prior-draft.ts CLI" time="0.074564" file="tests/review/prior-draft.test.ts" line="105" assertions="6" />
+      <testcase name="prints valid JSON for fixtures/text.pdf and exits 0" classname="scripts/assess-prior-draft.ts CLI" time="0.056662" file="tests/review/prior-draft.test.ts" line="117" assertions="5" />
+      <testcase name="exits non-zero with error message on stderr when file is missing" classname="scripts/assess-prior-draft.ts CLI" time="0.054799" file="tests/review/prior-draft.test.ts" line="128" assertions="2" />
+      <testcase name="refuses a path outside the working directory" classname="scripts/assess-prior-draft.ts CLI" time="0.056072" file="tests/review/prior-draft.test.ts" line="134" assertions="2" />
+      <testcase name="exits non-zero with error message on stderr on unsupported extension" classname="scripts/assess-prior-draft.ts CLI" time="0.058158" file="tests/review/prior-draft.test.ts" line="140" assertions="2" />
+      <testcase name="exits non-zero with usage message on stderr when no argument is passed" classname="scripts/assess-prior-draft.ts CLI" time="0.060597" file="tests/review/prior-draft.test.ts" line="146" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/jobs/lease.test.ts" file="tests/jobs/lease.test.ts" tests="12" assertions="103" failures="0" skipped="0" time="0.26046" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="JobWorker &amp; JobsRepo leasing" file="tests/jobs/lease.test.ts" line="8" tests="12" assertions="103" failures="0" skipped="0" time="0.252" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="executes a queued job and marks it done with attempts=1 and lease_until=null" classname="JobWorker &amp; JobsRepo leasing" time="0.000909" file="tests/jobs/lease.test.ts" line="9" assertions="8" />
+      <testcase name="retries up to maxAttempts=3, stores error, and marks job + review failed after 3rd attempt" classname="JobWorker &amp; JobsRepo leasing" time="0.000741" file="tests/jobs/lease.test.ts" line="43" assertions="19" />
+      <testcase name="succeeds on retry after a transient failure" classname="JobWorker &amp; JobsRepo leasing" time="0.000473" file="tests/jobs/lease.test.ts" line="100" assertions="8" />
+      <testcase name="reclaims stale leases and fails both the job and review when attempts are exhausted" classname="JobWorker &amp; JobsRepo leasing" time="0.000691" file="tests/jobs/lease.test.ts" line="136" assertions="17" />
+      <testcase name="renews the lease while a handler outlives leaseMs, so no other worker reclaims it" classname="JobWorker &amp; JobsRepo leasing" time="0.18157" file="tests/jobs/lease.test.ts" line="205" assertions="4" />
+      <testcase name="does not renew a lease that a newer attempt now holds" classname="JobWorker &amp; JobsRepo leasing" time="0.000614" file="tests/jobs/lease.test.ts" line="238" assertions="4" />
+      <testcase name="extends an active lease via extendLease" classname="JobWorker &amp; JobsRepo leasing" time="0.00035" file="tests/jobs/lease.test.ts" line="254" assertions="3" />
+      <testcase name="ignores completion from an attempt that another worker has reclaimed" classname="JobWorker &amp; JobsRepo leasing" time="0.000406" file="tests/jobs/lease.test.ts" line="271" assertions="3" />
+      <testcase name="ignores failure from a stale attempt after the newer attempt completes" classname="JobWorker &amp; JobsRepo leasing" time="0.000542" file="tests/jobs/lease.test.ts" line="298" assertions="3" />
+      <testcase name="only restarts polling after the active loop drains" classname="JobWorker &amp; JobsRepo leasing" time="0.000697" file="tests/jobs/lease.test.ts" line="341" assertions="3" />
+      <testcase name="makes concurrent stop callers wait for the active job" classname="JobWorker &amp; JobsRepo leasing" time="0.000418" file="tests/jobs/lease.test.ts" line="389" assertions="2" />
+      <testcase name="never double-executes jobs across two concurrent workers on separate DB connections" classname="JobWorker &amp; JobsRepo leasing" time="0.071658" file="tests/jobs/lease.test.ts" line="427" assertions="29" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/tier2-boundaries.test.ts" file="tests/e2e/tier2-boundaries.test.ts" tests="10" assertions="59" failures="0" skipped="0" time="3.927926" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" file="tests/e2e/tier2-boundaries.test.ts" line="22" tests="10" assertions="59" failures="0" skipped="0" time="3.802" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="T2.1 (F7): Scanned/image-only PDF fails cleanly with PDF_NO_TEXT and returns 409 on /docx" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.327723" file="tests/e2e/tier2-boundaries.test.ts" line="45" assertions="4" />
+      <testcase name="T2.2 (F10): Invalid upload inputs (missing file, unsupported extension, 0-byte DOCX) are rejected cleanly" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.000966" file="tests/e2e/tier2-boundaries.test.ts" line="61" assertions="5" />
+      <testcase name="T2.3 (F8, F11): Partial chunk LLM 500 and 429 failures still produce a redlined DOCX with chunk warning" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="2.65802" file="tests/e2e/tier2-boundaries.test.ts" line="104" assertions="12" />
+      <testcase name="T2.4 (F8): Invalid anchor retries once on transient miss, and falls back to general-comment-only DOCX when all ops invalid" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.306424" file="tests/e2e/tier2-boundaries.test.ts" line="147" assertions="14" />
+      <testcase name="T2.5 (F3, F10): Unknown playbookId returns 400 and creates no review row" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.000887" file="tests/e2e/tier2-boundaries.test.ts" line="191" assertions="2" />
+      <testcase name="T2.6 (F3, F10): Invalid POST /api/processing/playbooks returns 400 and unknown GET returns 404" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.000673" file="tests/e2e/tier2-boundaries.test.ts" line="205" assertions="4" />
+      <testcase name="T2.7 (F9, F10): Unknown review ID returns 404; incomplete review returns 409 on /docx and /preview.pdf" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.152841" file="tests/e2e/tier2-boundaries.test.ts" line="227" assertions="6" />
+      <testcase name="T2.8 (F5): Prior-draft CLI exits non-zero with stderr message on missing file or no args" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.094293" file="tests/e2e/tier2-boundaries.test.ts" line="255" assertions="3" />
+      <testcase name="T2.9 (F2, F10): ADMIN_TOKEN guard on /api/playbooks remains intact (503 unset, 401 wrong, 200 valid)" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.113289" file="tests/e2e/tier2-boundaries.test.ts" line="264" assertions="6" />
+      <testcase name="T2.10 (F1): Upstream LLM 401 auth error transitions review to failed with error message" classname="Tier 2 — Boundaries, Negative &amp; Error Handling E2E Tests (T2.1–T2.10)" time="0.152497" file="tests/e2e/tier2-boundaries.test.ts" line="291" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/tier1-features.test.ts" file="tests/e2e/tier1-features.test.ts" tests="16" assertions="152" failures="0" skipped="0" time="2.142052" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" file="tests/e2e/tier1-features.test.ts" line="46" tests="16" assertions="152" failures="0" skipped="0" time="2.019" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="isolates a processed visitor upload from a second browser session" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.169065" file="tests/e2e/tier1-features.test.ts" line="69" assertions="8" />
+      <testcase name="T1.1 (F1): OpenRouter SDK wire protocol sends Bearer key, configured model, and strict JSON schema" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.304376" file="tests/e2e/tier1-features.test.ts" line="90" assertions="18" />
+      <testcase name="T1.2 (F3, F10): Seeded 10+1 playbook catalog is readable via /api/processing/playbooks" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.001872" file="tests/e2e/tier1-features.test.ts" line="121" assertions="20" />
+      <testcase name="T1.3a (F4): 13-way auto-classification matches specialized playbook (pb-mutual-nda)" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.151782" file="tests/e2e/tier1-features.test.ts" line="148" assertions="7" />
+      <testcase name="T1.3b (F4): 13-way auto-classification routes other_agreement to universal rules" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.154103" file="tests/e2e/tier1-features.test.ts" line="164" assertions="9" />
+      <testcase name="T1.3c (F4): 13-way auto-classification halts non-agreement legal document with explanation" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.152453" file="tests/e2e/tier1-features.test.ts" line="189" assertions="6" />
+      <testcase name="T1.3d (F4): 13-way auto-classification rejects non-legal document with warning/explanation" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.152385" file="tests/e2e/tier1-features.test.ts" line="206" assertions="6" />
+      <testcase name="T1.4a/b/c (F5): Prior-draft CLI script accurately assesses clean DOCX, counterparty-redlined DOCX, and PDF" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.121418" file="tests/e2e/tier1-features.test.ts" line="225" assertions="16" />
+      <testcase name="T1.5 (F6): Counterparty-redlined DOCX triggers counterparty-turn prompting and preserves existing revisions" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.152866" file="tests/e2e/tier1-features.test.ts" line="267" assertions="9" />
+      <testcase name="T1.6 (F7, F9, F10, F11): Clean DOCX full pipeline produces redlined DOCX with general comment as first comment and PDF preview" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.170041" file="tests/e2e/tier1-features.test.ts" line="293" assertions="15" />
+      <testcase name="T1.7 (F7, F11): Text PDF reconstructs to DOCX with &apos;reconstructed&apos; warning and applies redlines" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.153855" file="tests/e2e/tier1-features.test.ts" line="328" assertions="8" />
+      <testcase name="T1.8 (F8, F11): Multi-chunk DOCX splits into &gt;= 2 chunks and respects concurrency limit &lt;= 4" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.334645" file="tests/e2e/tier1-features.test.ts" line="349" assertions="6" />
+      <testcase name="T1.9 (F9, F10): Custom playbook can be created via POST and retrieved via GET" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.00123" file="tests/e2e/tier1-features.test.ts" line="368" assertions="5" />
+      <testcase name="T1.10 (F10, F12): Dashboard HTML, frontend JS modules, and /api/reviews endpoint load cleanly" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.004223" file="tests/e2e/tier1-features.test.ts" line="434" assertions="10" />
+      <testcase name="T1.11 (F1): Existing /api/help route calls shared OpenRouter client" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.000978" file="tests/e2e/tier1-features.test.ts" line="456" assertions="5" />
+      <testcase name="T1.12 (F2, F10): Existing /api/mode and /api/demo-playbook routes work on Bun SQLite shim" classname="Tier 1 — Isolated Feature Happy-Path E2E Tests (F1–F12)" time="0.001081" file="tests/e2e/tier1-features.test.ts" line="473" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/self-test.test.ts" file="tests/e2e/self-test.test.ts" tests="14" assertions="155" failures="0" skipped="0" time="0.089709" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="E2E Test Infrastructure Self-Tests (Offline)" file="tests/e2e/self-test.test.ts" line="99" tests="14" assertions="155" failures="0" skipped="0" time="0.083" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="fixtures: clean NDA, other-agreement, non-agreement-legal, not-legal, and multi-chunk DOCX are valid OOXML ZIPs" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000515" file="tests/e2e/self-test.test.ts" line="112" assertions="11" />
+      <testcase name="fixtures: counterparty-redlined DOCX contains w:ins, w:del, and word/comments.xml by Counterparty Counsel" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000058" file="tests/e2e/self-test.test.ts" line="136" assertions="8" />
+      <testcase name="fixtures: inspectDocxZip parses both STORE (method 0) and DEFLATE (method 8) ZIP archives" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000353" file="tests/e2e/self-test.test.ts" line="148" assertions="10" />
+      <testcase name="fixtures: text.pdf and scanned.pdf are valid PDF 1.4 documents with/without text operators" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000045" file="tests/e2e/self-test.test.ts" line="171" assertions="11" />
+      <testcase name="mock-openrouter: health, models, both /v1/chat/completions and /chat/completions, and header recording" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000743" file="tests/e2e/self-test.test.ts" line="190" assertions="10" />
+      <testcase name="mock-openrouter: accurately discriminates all 13 classification routes" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.00147" file="tests/e2e/self-test.test.ts" line="230" assertions="39" />
+      <testcase name="mock-openrouter: extracts strictly unique anchors and detects counterparty-turn prompts" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000208" file="tests/e2e/self-test.test.ts" line="291" assertions="7" />
+      <testcase name="mock-openrouter: tracks maxInFlight concurrency and honors fault injection" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.081792" file="tests/e2e/self-test.test.ts" line="355" assertions="4" />
+      <testcase name="harness: assertStrictJsonSchema validates strict mode requirements" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000059" file="tests/e2e/self-test.test.ts" line="413" assertions="2" />
+      <testcase name="regression (a): classifier with full 10-playbook catalog in user message classifies SaaS MSA with Confidential Information and all 13 categories accurately" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.00165" file="tests/e2e/self-test.test.ts" line="433" assertions="39" />
+      <testcase name="regression (b): clean NDA chunk review with &apos;other party&apos; and playbook &apos;counterparty&apos; stays review_chunk" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000199" file="tests/e2e/self-test.test.ts" line="562" assertions="2" />
+      <testcase name="regression (c): ReviewSummary schema with { summary } routes to summarize, not review_chunk" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000151" file="tests/e2e/self-test.test.ts" line="603" assertions="4" />
+      <testcase name="regression (d): JSON paragraph array with keys preceding &apos;id&apos; extracts real paragraphId and exact-once anchor" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000151" file="tests/e2e/self-test.test.ts" line="636" assertions="6" />
+      <testcase name="regression (e): inspectDocxZip ignores self-closing &lt;w:t/&gt; tags inside comments" classname="E2E Test Infrastructure Self-Tests (Offline)" time="0.000058" file="tests/e2e/self-test.test.ts" line="685" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/mock-openrouter-parsing.test.ts" file="tests/e2e/mock-openrouter-parsing.test.ts" tests="7" assertions="19" failures="0" skipped="0" time="0.006" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="mock OpenRouter parses fenced paragraphs despite a long unclosed fence" classname="" time="0.000426" file="tests/e2e/mock-openrouter-parsing.test.ts" line="35" assertions="3" />
+    <testcase name="mock OpenRouter parses bracketed IDs after a malformed line" classname="" time="0.000614" file="tests/e2e/mock-openrouter-parsing.test.ts" line="52" assertions="3" />
+    <testcase name="mock OpenRouter parses parenthesized IDs after a malformed line" classname="" time="0.000493" file="tests/e2e/mock-openrouter-parsing.test.ts" line="56" assertions="3" />
+    <testcase name="mock OpenRouter parses colon-delimited IDs after a malformed line" classname="" time="0.000472" file="tests/e2e/mock-openrouter-parsing.test.ts" line="60" assertions="3" />
+    <testcase name="mock OpenRouter parses id= markers after a malformed line" classname="" time="0.000472" file="tests/e2e/mock-openrouter-parsing.test.ts" line="64" assertions="3" />
+    <testcase name="mock classifier prefers the cue nearest the top of the document over rule order" classname="" time="0.000049" file="tests/e2e/mock-openrouter-parsing.test.ts" line="68" assertions="2" />
+    <testcase name="mock classifier isolates the document section in linear time" classname="" time="0.001006" file="tests/e2e/mock-openrouter-parsing.test.ts" line="80" assertions="2" />
+  </testsuite>
+  <testsuite name="tests/e2e/openrouter-live.test.ts" file="tests/e2e/openrouter-live.test.ts" tests="6" assertions="0" failures="0" skipped="6" time="0.000638" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Live OpenRouter E2E Scenarios (L1–L4)" file="tests/e2e/openrouter-live.test.ts" line="24" tests="6" assertions="0" failures="0" skipped="6" time="0" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="(unnamed)" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="L1: Clean NDA auto-classification, redlining, DOCX inspection, and PDF preview against real OpenRouter" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" line="42" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="L2: Counterparty-redlined draft global assessment preserves Counterparty Counsel revisions and comments against real OpenRouter" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" line="74" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="L3: Non-agreement legal document and non-legal document triage against real OpenRouter" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" line="119" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="L4: PDF upload, reconstruction, redlining, and preview against real OpenRouter" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" line="153" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="(unnamed)" classname="Live OpenRouter E2E Scenarios (L1–L4)" time="0" file="tests/e2e/openrouter-live.test.ts" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/harness-deadlines.test.ts" file="tests/e2e/harness-deadlines.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="0.063131" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="startup cancels a stalled readiness request and cleans up the child" classname="" time="0.031615" file="tests/e2e/harness-deadlines.test.ts" line="25" assertions="6" />
+    <testcase name="review polling cancels a stalled request and reports the review timeout" classname="" time="0.031266" file="tests/e2e/harness-deadlines.test.ts" line="58" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/e2e/tier4-scenarios.test.ts" file="tests/e2e/tier4-scenarios.test.ts" tests="3" assertions="87" failures="0" skipped="0" time="0.631647" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)" file="tests/e2e/tier4-scenarios.test.ts" line="26" tests="3" assertions="87" failures="0" skipped="0" time="0.513" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="T4.1: Legal ops 5-document triage batch completes cleanly with zero cross-contamination" classname="Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)" time="0.355036" file="tests/e2e/tier4-scenarios.test.ts" line="49" assertions="55" />
+      <testcase name="T4.2: Concurrent DOCX + extractable PDF + scanned PDF isolate failures without blocking siblings" classname="Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)" time="0.153326" file="tests/e2e/tier4-scenarios.test.ts" line="147" assertions="10" />
+      <testcase name="T4.3: Dashboard HTML, JS/CSS/shared assets, and API endpoints return 200 with expected MIME types" classname="Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)" time="0.005822" file="tests/e2e/tier4-scenarios.test.ts" line="187" assertions="22" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/e2e/live-screenshots.test.ts" file="tests/e2e/live-screenshots.test.ts" tests="5" assertions="18" failures="0" skipped="0" time="0.812372" hostname="Arthurs-MacBook-Pro.local">
+    <testcase name="live screenshots launch Bun with a fresh admin token and the real OpenRouter endpoint" classname="" time="0.127719" file="tests/e2e/live-screenshots.test.ts" line="30" assertions="3" />
+    <testcase name="live screenshots preserve and redact server startup diagnostics" classname="" time="0.384664" file="tests/e2e/live-screenshots.test.ts" line="68" assertions="5" />
+    <testcase name="live screenshots refuse to start without an OpenRouter key" classname="" time="0.100533" file="tests/e2e/live-screenshots.test.ts" line="102" assertions="3" />
+    <testcase name="live screenshots find internal_comment text in any DOCX part and flag identical comments" classname="" time="0.097417" file="tests/e2e/live-screenshots.test.ts" line="126" assertions="4" />
+    <testcase name="live screenshots use Playwright&apos;s Chromium unless CHROME_PATH is set" classname="" time="0.101276" file="tests/e2e/live-screenshots.test.ts" line="150" assertions="3" />
+  </testsuite>
+  <testsuite name="tests/e2e/tier3-combinations.test.ts" file="tests/e2e/tier3-combinations.test.ts" tests="4" assertions="43" failures="0" skipped="0" time="0.911612" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)" file="tests/e2e/tier3-combinations.test.ts" line="22" tests="4" assertions="43" failures="0" skipped="0" time="0.797" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="T3.1: Counterparty-redlined DOCX + auto-classification + mock OpenRouter preserves revisions and injects global assessment" classname="Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)" time="0.166163" file="tests/e2e/tier3-combinations.test.ts" line="45" assertions="15" />
+      <testcase name="T3.2: Extractable Franchise PDF + auto-classification routes to universal rules with &apos;reconstructed&apos; warning" classname="Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)" time="0.326253" file="tests/e2e/tier3-combinations.test.ts" line="81" assertions="12" />
+      <testcase name="T3.3: Manual playbook override bypasses classifier even on non-legal document" classname="Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)" time="0.152847" file="tests/e2e/tier3-combinations.test.ts" line="119" assertions="6" />
+      <testcase name="T3.4: Clean DOCX processed against newly created custom playbook propagates custom rules to LLM prompt" classname="Tier 3 — Pairwise Feature Combinations E2E Tests (T3.1–T3.4)" time="0.153481" file="tests/e2e/tier3-combinations.test.ts" line="137" assertions="10" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="tests/docx/engine.test.ts" file="tests/docx/engine.test.ts" tests="11" assertions="137" failures="0" skipped="0" time="0.13642" hostname="Arthurs-MacBook-Pro.local">
+    <testsuite name="JubarteDocxEngine" file="tests/docx/engine.test.ts" line="23" tests="11" assertions="137" failures="0" skipped="0" time="0.129" hostname="Arthurs-MacBook-Pro.local">
+      <testcase name="reads paragraphs with stable unique pN IDs, index, text, and heading sectionPath" classname="JubarteDocxEngine" time="0.000983" file="tests/docx/engine.test.ts" line="26" assertions="74" />
+      <testcase name="applies replace, insert, delete, comment, and generalComment atomically and passes OOXML validation" classname="JubarteDocxEngine" time="0.021981" file="tests/docx/engine.test.ts" line="50" assertions="13" />
+      <testcase name="returns an untouched copy when ops is empty and no generalComment is provided" classname="JubarteDocxEngine" time="0.000621" file="tests/docx/engine.test.ts" line="105" assertions="2" />
+      <testcase name="honors accept and reject revision policies with an empty plan" classname="JubarteDocxEngine" time="0.049075" file="tests/docx/engine.test.ts" line="113" assertions="4" />
+      <testcase name="atomically rejects missing anchor (ANCHOR_NOT_FOUND) without mutating input" classname="JubarteDocxEngine" time="0.00077" file="tests/docx/engine.test.ts" line="129" assertions="8" />
+      <testcase name="atomically rejects ambiguous anchor (ANCHOR_AMBIGUOUS) when anchor occurs &gt;1 time" classname="JubarteDocxEngine" time="0.00106" file="tests/docx/engine.test.ts" line="162" assertions="7" />
+      <testcase name="atomically rejects unknown paragraphId (PARAGRAPH_NOT_FOUND)" classname="JubarteDocxEngine" time="0.000505" file="tests/docx/engine.test.ts" line="193" assertions="6" />
+      <testcase name="rejects a comment op whose redline comment is empty, so internal notes never become an empty balloon" classname="JubarteDocxEngine" time="0.001504" file="tests/docx/engine.test.ts" line="220" assertions="2" />
+      <testcase name="renders valid %PDF- bytes that differ between clean and redlined DOCX" classname="JubarteDocxEngine" time="0.027293" file="tests/docx/engine.test.ts" line="240" assertions="5" />
+      <testcase name="preserves counterparty changes (existingRevisions: keep) while adding new redline/comment ops" classname="JubarteDocxEngine" time="0.028432" file="tests/docx/engine.test.ts" line="258" assertions="10" />
+      <testcase name="converts Markdown to a valid DOCX readable by readParagraphs" classname="JubarteDocxEngine" time="0.002899" file="tests/docx/engine.test.ts" line="334" assertions="6" />
+    </testsuite>
+  </testsuite>
+</testsuites>

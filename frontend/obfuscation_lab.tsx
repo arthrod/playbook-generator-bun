@@ -413,9 +413,12 @@ export function ObfuscationLabScreen({
                         Appears benign on cursory visual skim
                       </span>
                     </div>
-                    <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed select-none">
+                    <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed select-none max-h-[460px] overflow-auto whitespace-pre-wrap">
                       {selectedTemplate.humanVisibleText}
                     </div>
+                    <p className="font-mono text-[10px] text-[var(--muted)] m-0">
+                      {selectedTemplate.humanVisibleText.length.toLocaleString()} characters rendered · scroll to read the full agreement as an attorney would
+                    </p>
                   </section>
 
                   {/* Lens 2: Forensic X-Ray */}

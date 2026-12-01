@@ -548,46 +548,7 @@ function DocumentStep({
         onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setName(e.currentTarget.value)}
       />
 
-      <div
-        className={
-          "border-2 border-dashed rounded-lg px-4 py-6 text-center mb-4 transition " +
-          (dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 bg-slate-50/50")
-        }
-        onDragOver={(e: TargetedDragEvent<HTMLDivElement>) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e: TargetedDragEvent<HTMLDivElement>) => {
-          e.preventDefault();
-          setDragging(false);
-          const f = e.dataTransfer?.files?.[0];
-          if (f) void readFile(f);
-        }}
-      >
-        <p className="text-sm text-slate-600 mb-2">
-          Drop a <strong>.docx, .pdf, or .txt</strong> file, or{" "}
-          <button
-            type="button"
-            className="underline text-slate-900"
-            onClick={() => inputRef.current?.click()}
-          >
-            browse
-          </button>
-        </p>
-        <p className="text-xs text-[var(--muted)]">
-          .docx and PDF are read <strong>in your browser</strong> — nothing is
-          uploaded. Scanned/image PDFs can't be read; paste those instead.
-        </p>
-        {extracting && (
-          <p
-            data-testid="extracting-indicator"
-            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--ink)]"
-          >
-            <span className="h-3 w-3 border-2 border-[var(--faint)] border-t-[var(--ink)] animate-spin" />
-            Extracting text from {filename ?? "your file"}…
-          </p>
-        )}
+      <div>
         <p className="mt-2 text-xs text-[var(--muted)]">
           No document handy?{" "}
           <button
@@ -603,20 +564,6 @@ function DocumentStep({
             Try a sample NDA
           </button>
         </p>
-        <input
-          ref={inputRef}
-          data-testid="file-input"
-          type="file"
-          accept=".docx,.pdf,.txt,.md,.rtf,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-          className="hidden"
-          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
-            const f = e.currentTarget.files?.[0];
-            if (f) void readFile(f);
-          }}
-        />
-        {filename && (
-          <p className="mt-2 text-xs font-medium text-slate-700">Attached: {filename}</p>
-        )}
       </div>
 
       <label className="block text-sm font-medium mb-1">Agreement text</label>
@@ -631,7 +578,7 @@ function DocumentStep({
       />
       <div className="mt-1 text-xs text-slate-400">
         {text.length.toLocaleString()} characters
-        {text.length > 14000 && " — long docs are truncated for the free model"}
+        {text.length > 14000 && " — agreement limit is 64,000 tokens"}
       </div>
 
       <label className="mt-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">

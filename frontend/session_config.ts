@@ -1,3 +1,4 @@
+import { DEFAULT_DECISION_MODEL } from "../shared/model_defaults";
 // Browser session-scoped OpenRouter BYOK settings and session ID management.
 // Stored exclusively in sessionStorage so credentials never persist across tabs
 // or get written to SQLite.
@@ -6,6 +7,8 @@ const SESSION_ID_KEY = "pb_session_id_v1";
 const SETTINGS_KEY = "pb_openrouter_settings_v1";
 
 export interface OpenRouterUserSettings {
+  adminKey?: string;
+  decisionModel?: string;
   apiKey: string;
   model: string;
 }
@@ -65,6 +68,8 @@ export function loadOpenRouterSettings(): OpenRouterUserSettings {
     if (!raw) return { apiKey: "", model: "" };
     const parsed = JSON.parse(raw) as Partial<OpenRouterUserSettings>;
     return {
+      adminKey: typeof parsed.adminKey === "string" ? parsed.adminKey.trim() : "",
+      decisionModel: parsed.decisionModel || DEFAULT_DECISION_MODEL,
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
       model: typeof parsed.model === "string" ? parsed.model.trim() : "",
     };
@@ -75,6 +80,8 @@ export function loadOpenRouterSettings(): OpenRouterUserSettings {
 
 export function saveOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
   const cleaned: OpenRouterUserSettings = {
+    adminKey: next.adminKey?.trim() || "",
+    decisionModel: next.decisionModel?.trim() || DEFAULT_DECISION_MODEL,
     apiKey: next.apiKey.trim(),
     model: next.model.trim(),
   };
@@ -115,6 +122,7 @@ export function buildSessionHeaders(
     "X-Session-Id": getSessionId(),
   };
   const settings = loadOpenRouterSettings();
+  headers["X-Decision-Model"] = settings.decisionModel || DEFAULT_DECISION_MODEL;
   if (settings.apiKey) {
     headers["X-OpenRouter-Api-Key"] = settings.apiKey;
   }

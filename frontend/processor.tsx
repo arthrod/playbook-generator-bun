@@ -1,3 +1,6 @@
+import { extractPdfText } from "./fileextract";
+import type { CounterReviewResponse } from "../shared/counter";
+import { DocumentExport } from "./document_export";
 import { Fragment, h, type TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -97,6 +100,7 @@ export function ProcessorScreen({
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loadingFixture, setLoadingFixture] = useState<string | null>(null);
+  const [report, setReport] = useState<{file: File; playbook: string; tokens:number; review:CounterReviewResponse} | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
@@ -192,6 +196,21 @@ export function ProcessorScreen({
 
     setUploading(true);
     try {
+      if (import.meta.env?.PROD) {
+        const file = selectedFile;
+        setReport(null);
+        const agreement = /\.pdf$/i.test(file.name)
+          ? await extractPdfText(file)
+          : (await (await (await import("./document_engine")).loadDocumentEngine()).readParagraphs(new Uint8Array(await file.arrayBuffer()))).map(p => p.text).join("\n\n");
+        const res = await fetch("/api/agreement/review", {
+          method:"POST", headers:buildSessionHeaders({"Content-Type":"application/json"}),
+          body:JSON.stringify({agreement, playbookId:selectedPlaybookId || undefined}),
+        });
+        const data = await res.json();
+        if (!res.ok) throw Error(data.error || "Agreement review failed.");
+        setReport({file, playbook:data.playbook, tokens:data.tokens, review:data.review});
+        return;
+      }
       const form = new FormData();
       form.append("file", selectedFile);
       if (selectedPlaybookId.trim() !== "") {
@@ -264,7 +283,7 @@ export function ProcessorScreen({
                 Process &amp; <mark>Redline Agreement</mark>.
               </h1>
               <p>
-                Upload a DOCX or PDF. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
+                Choose a sample agreement. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
               </p>
             </div>
             <div className="shrink-0">
@@ -277,37 +296,7 @@ export function ProcessorScreen({
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label
-                  htmlFor="processor-file"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
-                >
-                  Agreement File (.docx or .pdf)
-                </label>
-                <div className="pb-file-picker">
-                  <input
-                    id="processor-file"
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".docx,.pdf"
-                    onChange={(e) => {
-                      const files = e.currentTarget.files;
-                      setSelectedFile(files && files.length > 0 ? files[0]! : null);
-                    }}
-                    className="sr-only"
-                  />
-                  <label
-                    htmlFor="processor-file"
-                    className="demo-button !py-2 !px-3.5 shrink-0 cursor-pointer"
-                  >
-                    Choose File
-                  </label>
-                  <span
-                    className={`pb-file-name${selectedFile ? " has-file" : ""}`}
-                    title={selectedFile ? selectedFile.name : "No file chosen"}
-                  >
-                    {selectedFile ? selectedFile.name : "No file chosen"}
-                  </span>
-                </div>
+                <p>{selectedFile?.name ?? "Choose a sample agreement below."}</p>
               </div>
 
               <div>
@@ -379,6 +368,12 @@ export function ProcessorScreen({
           </form>
         </Card>
 
+        {report && selectedFile === report.file && <Card className="space-y-3"><h2>{report.playbook}</h2>
+          <p>{report.tokens.toLocaleString()} agreement tokens</p><p>{report.review.summary}</p>
+          {report.review.assessments.map(a => <details key={a.rule_id}><summary>{a.topic} · {a.status}</summary>
+            <blockquote>{a.evidence_quote}</blockquote><p>{a.deviation_note}</p><p>{a.escalate_when}</p></details>)}
+        </Card>}
+        {selectedFile && /\.docx$/i.test(selectedFile.name) && <DocumentExport key={selectedFile.name + selectedFile.lastModified} file={selectedFile} assessments={report?.file === selectedFile ? report.review.assessments : undefined}/>}
         <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] gap-6 items-start">
           <Card className="!p-5">
             <div className="flex items-center justify-between gap-2 pb-3 mb-4 pb-rule-bottom">
