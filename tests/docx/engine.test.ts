@@ -217,6 +217,26 @@ describe("JubarteDocxEngine", () => {
     expect(anchorErr.message).toContain("p9999");
   });
 
+  it("rejects a comment op whose redline comment is empty, so internal notes never become an empty balloon", async () => {
+    const paragraphs = await engine.readParagraphs(SMALL_DOCX);
+    const target = paragraphs.find((p) => p.text.trim().split(/\s+/).length >= 3)!;
+    const anchor = target.text.trim().split(/\s+/).slice(0, 3).join(" ");
+    for (const comment_in_redline of [null, "   "]) {
+      const ops: EditOp[] = [
+        {
+          op: "comment",
+          paragraphId: target.id,
+          anchor,
+          internal_comment: "Internal only: escalate to GC.",
+          comment_in_redline,
+        },
+      ];
+      await expect(
+        engine.applyPlan(SMALL_DOCX, ops, { author: "Playbook Reviewer" }),
+      ).rejects.toThrow(/requires a non-empty comment_in_redline/);
+    }
+  });
+
   it("renders valid %PDF- bytes that differ between clean and redlined DOCX", async () => {
     const redlined = await engine.applyPlan(SMALL_DOCX, EXPECTED_OPS, {
       author: "Playbook Reviewer",

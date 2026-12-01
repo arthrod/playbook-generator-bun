@@ -276,6 +276,13 @@ export class JubarteDocxEngine implements DocxEngine {
           `Operation #${i} (${op.op} on ${op.paragraphId}) requires a string newText`,
         );
       }
+      if (op.op === "comment" && !op.comment_in_redline?.trim()) {
+        // internal_comment must never be embedded, so a comment op without
+        // counterparty-facing text has nothing to place in the DOCX.
+        throw new Error(
+          `Operation #${i} (comment on ${op.paragraphId}) requires a non-empty comment_in_redline`,
+        );
+      }
     }
 
     const trimmedGeneralComment = opts.generalComment?.trim() ?? "";
