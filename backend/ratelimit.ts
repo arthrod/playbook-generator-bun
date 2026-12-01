@@ -21,7 +21,7 @@ export interface Limiter {
   take(ip: string): { ok: boolean; retryAfterS?: number };
 }
 
-export function createLimiter(now: () => number = Date.now): Limiter {
+export function createLimiter(now: () => number = () => Date.now()): Limiter {
   const perIp = new Map<string, number[]>();
   let global: number[] = [];
   return {

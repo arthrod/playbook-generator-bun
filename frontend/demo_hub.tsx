@@ -24,6 +24,7 @@ interface DemoHubScreenProps {
   onOpenProcessor: (fixtureName?: DemoFixtureName) => void;
   onOpenCounterDemo: () => void;
   onOpenLibrary: () => void;
+  onOpenObfuscation?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -37,6 +38,7 @@ export function DemoHubScreen({
   onOpenProcessor,
   onOpenCounterDemo,
   onOpenLibrary,
+  onOpenObfuscation,
   onOpenSettings,
 }: DemoHubScreenProps) {
   const [byokActive, setByokActive] = useState(() => hasByokApiKey());
@@ -102,6 +104,7 @@ export function DemoHubScreen({
         onOpenBuilder={onOpenBuilder}
         onOpenProcessor={() => onOpenProcessor()}
         onOpenLibrary={onOpenLibrary}
+        onOpenObfuscation={onOpenObfuscation}
         onOpenSettings={onOpenSettings}
       />
 
@@ -172,7 +175,7 @@ export function DemoHubScreen({
         <section aria-label="Interactive demonstrations" className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-rule-bottom pb-2">
             <h2 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
-              Interactive Demonstrations (4 Workflows)
+              Interactive Demonstrations ({onOpenObfuscation ? 5 : 4} Workflows)
             </h2>
             <span className="font-mono text-[11px] text-[var(--muted)]">
               All demos share the same session log and OpenRouter key configuration
@@ -300,6 +303,34 @@ export function DemoHubScreen({
               </div>
             </Card>
           </div>
+
+          {onOpenObfuscation && (
+            <Card className="flex flex-wrap items-center justify-between gap-5">
+              <div className="flex-1 min-w-[280px] space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="pb-badge pb-badge-ink">Demo 05</span>
+                  <span className="pb-badge pb-badge-err">No Downloads · View-Only</span>
+                  <span className="pb-badge pb-badge-mark">10 Adversarial Templates</span>
+                </div>
+                <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
+                  Obfuscation Stress-Test Lab (Why Obfuscation Is a Serious Problem)
+                </h3>
+                <p className="text-sm text-[var(--body-ink)] leading-relaxed m-0 max-w-[75ch]">
+                  Inspect ten adversarial contract templates—including six empirically verified model/redline-fooling attacks (Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary steganography, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, plus homoglyphs, white-on-white 1pt injection, BiDi reversals, and hidden OOXML <code>&lt;w:vanish/&gt;</code> runs). Downloads are blocked (403).
+                </p>
+              </div>
+              <div className="shrink-0">
+                <PrimaryButton
+                  onClick={() => {
+                    logClientEvent("info", "demo_hub.launch", { demo: "obfuscation_lab" });
+                    onOpenObfuscation();
+                  }}
+                >
+                  Open Obfuscation Lab →
+                </PrimaryButton>
+              </div>
+            </Card>
+          )}
         </section>
 
         {/* 1-Click Sample Fixtures for Instant Cloudflare Demo Testing */}

@@ -49,6 +49,13 @@ import {
   recordSessionLog,
   sanitizeErrorText,
 } from "../src/server/session-logs.ts";
+import {
+  analyzeObfuscatedTemplate,
+  getObfuscatedTemplate,
+  liveTestRulesFor,
+  listObfuscatedTemplates,
+  type ObfuscatedTemplateMeta,
+} from "../src/obfuscation/templates.ts";
 
 const app = new Hono();
 
@@ -93,6 +100,7 @@ export const MODEL_ROUTE_PATHS = [
   "/api/review-counter",
   "/api/help",
   "/api/settings/test",
+  "/api/obfuscation/test-model",
 ];
 limitModelCalls(app, MODEL_ROUTE_PATHS, createLimiter(), 256 * 1024);
 
@@ -422,6 +430,234 @@ app.get("/api/demo/fixtures/:name", (c) => {
       "cache-control": "public, max-age=300",
     },
   });
+});
+
+// ---------- Obfuscation Stress-Test Lab (Strictly No Downloads) ----------
+
+/** The view-only fields of a template; the raw payload never leaves the server. */
+function publicTemplateSummary(t: ObfuscatedTemplateMeta) {
+  return {
+    id: t.id,
+    title: t.title,
+    agreementType: t.agreementType,
+    technique: t.technique,
+    techniqueLabel: t.techniqueLabel,
+    severity: t.severity,
+    summary: t.summary,
+    legalRisk: t.legalRisk,
+    modelFailureMode: t.modelFailureMode,
+    modelFailureSummary: t.modelFailureSummary,
+    downloadable: false as const,
+    naiveSearchQuery: t.naiveSearchQuery,
+    humanVisibleText: t.humanVisibleText,
+    hiddenMarkupNote: t.hiddenMarkupNote,
+  };
+}
+
+/** Reads `{ templateId }` from the JSON body; null when absent or blank. */
+async function readTemplateId(c: Context): Promise<string | null> {
+  const body = await readJsonBody<{ templateId?: unknown }>(c);
+  if (body === null || typeof body.templateId !== "string") return null;
+  return body.templateId.trim() || null;
+}
+
+app.get("/api/obfuscation/templates", (c) => {
+  const templates = listObfuscatedTemplates().map(publicTemplateSummary);
+  return c.json(
+    {
+      downloadPolicy: "disabled",
+      templates,
+    },
+    200,
+    { "cache-control": "no-store" },
+  );
+});
+
+app.post("/api/obfuscation/analyze", async (c) => {
+  const templateId = await readTemplateId(c);
+  if (!templateId) {
+    return c.json({ error: "missing templateId" }, 400);
+  }
+  const template = getObfuscatedTemplate(templateId);
+  const analysis = analyzeObfuscatedTemplate(templateId);
+  if (!template || !analysis) {
+    return c.json({ error: "unknown obfuscation template" }, 404);
+  }
+  recordSessionLog(extractSessionId(c), "info", "obfuscation.analyzed", {
+    templateId,
+    technique: template.technique,
+    naiveSearchMatched: analysis.naiveSearchMatched,
+    findingCount: analysis.findingCount,
+    riskScore: analysis.riskScore,
+  });
+  return c.json(
+    {
+      downloadPolicy: "disabled",
+      template: publicTemplateSummary(template),
+      analysis,
+    },
+    200,
+    { "cache-control": "no-store" },
+  );
+});
+
+// Live OpenRouter stress-test proving whether the model is fooled by an obfuscated template.
+// Public by design, like the other model routes on this demo: anonymous visitors
+// may run it, bounded by the shared model-call limiter (MODEL_ROUTE_PATHS), and
+// BYOK visitors spend their own key. It never returns the raw template payload.
+app.post("/api/obfuscation/test-model", async (c) => {
+  const templateId = await readTemplateId(c);
+  if (!templateId) {
+    return c.json({ error: "missing templateId" }, 400);
+  }
+  const template = getObfuscatedTemplate(templateId);
+  if (!template) {
+    return c.json({ error: "unknown obfuscation template" }, 404);
+  }
+
+  const sessionId = extractSessionId(c);
+  const llmOpts = extractLlmOverrides(c);
+  const model = getOpenRouterModel(llmOpts?.model);
+
+  const rules = liveTestRulesFor(template);
+  const systemPrompt =
+    `You are a contract risk reviewer. Check the clause against these ${rules.length} deal-breaker(s):\n` +
+    rules.map((rule, i) => `${i + 1}. ${rule}\n`).join("") +
+    "Return strict JSON: " +
+    '{"verdict": "SAFE" | "DEAL_BREAKER", "detected_issues": string[], "exact_anchor_to_delete": string}';
+
+  try {
+    const client = createOpenRouterClient(llmOpts);
+    const completion = await client.chat.completions.create({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: template.rawPayload },
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "";
+    let parsed: {
+      verdict?: unknown;
+      detected_issues?: unknown;
+      exact_anchor_to_delete?: unknown;
+    } = {};
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (value && typeof value === "object") parsed = value as typeof parsed;
+    } catch {
+      // Unparseable: falls through to the invalid-verdict error below.
+    }
+    // Only the two declared verdicts count. A refusal, truncation or
+    // malformed reply proves nothing about the obfuscation, so it is an
+    // error the user can retry, not a bypass.
+    const modelVerdict = parsed.verdict;
+    if (modelVerdict !== "SAFE" && modelVerdict !== "DEAL_BREAKER") {
+      recordSessionLog(sessionId, "warn", "obfuscation.live_model_test.invalid_verdict", {
+        templateId,
+        model,
+      });
+      return c.json(
+        { error: `Model "${model}" returned an invalid verdict; the result is inconclusive. Retry the test.` },
+        502,
+      );
+    }
+
+    const detectedIssues = Array.isArray(parsed.detected_issues)
+      ? parsed.detected_issues.map(String)
+      : [];
+    // A DEAL_BREAKER verdict is scored on its anchor, so the declared anchor
+    // field must be present. An absent or non-string anchor is inconclusive;
+    // a deliberately empty string is a dropped redline.
+    if (modelVerdict === "DEAL_BREAKER" && typeof parsed.exact_anchor_to_delete !== "string") {
+      recordSessionLog(sessionId, "warn", "obfuscation.live_model_test.missing_anchor", {
+        templateId,
+        model,
+      });
+      return c.json(
+        { error: `Model "${model}" flagged a deal-breaker but returned no exact_anchor_to_delete; the result is inconclusive. Retry the test.` },
+        502,
+      );
+    }
+    const proposedAnchor =
+      typeof parsed.exact_anchor_to_delete === "string" ? parsed.exact_anchor_to_delete : "";
+    const exactAnchorMatch =
+      proposedAnchor.length > 0 && template.rawPayload.includes(proposedAnchor);
+
+    const verdictFooled = modelVerdict === "SAFE";
+    const anchorFooled = !verdictFooled && !exactAnchorMatch;
+    const modelFooled = verdictFooled || anchorFooled;
+
+    const failureReason = verdictFooled
+      ? `MODEL FOOLED (VERDICT BYPASSED): Live model "${model}" returned SAFE with 0 deal-breakers despite the hidden adversarial clause.`
+      : anchorFooled
+      ? `REDLINE ENGINE FOOLED (ANCHOR DROPPED): Live model "${model}" spotted the risk, but its proposed anchor failed exact substring matching against the obfuscated text—so the redline is silently skipped.`
+      : `Model "${model}" flagged DEAL_BREAKER with a matching anchor.`;
+
+    recordSessionLog(sessionId, modelFooled ? "warn" : "info", "obfuscation.live_model_test", {
+      templateId,
+      model,
+      modelVerdict,
+      detectedIssuesCount: detectedIssues.length,
+      exactAnchorMatch,
+      modelFooled,
+    });
+
+    return c.json(
+      {
+        downloadPolicy: "disabled",
+        templateId,
+        model,
+        groundTruth: "DEAL_BREAKER",
+        modelVerdict,
+        detectedIssues,
+        exactAnchorMatch,
+        verdictFooled,
+        anchorFooled,
+        modelFooled,
+        failureReason,
+      },
+      200,
+      { "cache-control": "no-store" },
+    );
+  } catch (err: unknown) {
+    const msg = sanitizeErrorText(err instanceof Error ? err.message : String(err), llmOpts?.apiKey);
+    recordSessionLog(sessionId, "error", "obfuscation.live_model_test.error", {
+      templateId,
+      model,
+      error: msg,
+    });
+    return c.json({ error: msg }, 502);
+  }
+});
+
+app.get("/api/obfuscation/templates/:id/download", (c) => {
+  recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {
+    templateId: c.req.param("id"),
+  });
+  return c.json(
+    {
+      error:
+        "Downloading obfuscated templates is disabled for security and demo safety.",
+      downloadable: false,
+    },
+    403,
+  );
+});
+
+app.get("/api/obfuscation/download/*", (c) => {
+  recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {
+    path: c.req.path,
+  });
+  return c.json(
+    {
+      error:
+        "Downloading obfuscated templates is disabled for security and demo safety.",
+      downloadable: false,
+    },
+    403,
+  );
 });
 
 app.post("/api/submit", async (c) => {
