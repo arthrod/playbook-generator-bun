@@ -139,7 +139,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.querySelector(".playbook-theme")).not.toBeNull();
       expect(root.querySelector("header.app-header")).not.toBeNull();
       expect(root.textContent).toContain("Process & Redline Agreement");
-      expect(root.textContent).toContain("Auto-Detect (13-Way Decision Model)");
+      expect(root.textContent).toContain("Auto-detect the playbook");
     } finally {
       try {
         render(null, root);

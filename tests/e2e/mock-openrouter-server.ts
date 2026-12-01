@@ -332,6 +332,16 @@ export function classifyDocumentPrompt(userText: string): ClassificationResult {
       label: "M&A Asset Purchase Agreement",
     },
     {
+      primary: /side letter|limited partnership agreement|most favored nation/,
+      id: "pb-fund-side-letter",
+      label: "Private Fund LP Side Letter",
+    },
+    {
+      primary: /machine learning models|ai document assistant|ai model providers/,
+      id: "pb-vendor-data-ai",
+      label: "Vendor Agreement: Data Rights, Retention and AI Training",
+    },
+    {
       primary: /mutual non-disclosure|non-disclosure agreement|\bnda\b/,
       secondary: /confidential information/,
       id: "pb-mutual-nda",

@@ -4,6 +4,7 @@ import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx"
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
 import { type DemoFixtureName, SAMPLE_DOCUMENTS } from "./demo_hub.tsx";
+import { openModelTranscript } from "./transcript.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -469,7 +470,7 @@ function ProcessorWorkspace({
                   onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
                   className="block w-full min-h-[44px] px-3 py-2 text-sm text-[var(--ink)]"
                 >
-                  <option value="">Auto-Detect (13-Way Decision Model)</option>
+                  <option value="">Auto-detect the playbook</option>
                   {playbooks.map((pb) => (
                     <option key={pb.id} value={pb.id}>
                       {pb.title}
@@ -616,14 +617,24 @@ function ProcessorWorkspace({
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 ${statusBadgeClass(
-                        selectedReview.status,
-                        selectedReview.outcome,
-                      )}`}
-                    >
-                      {formatStatusLabel(selectedReview)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={statusBadgeClass(
+                          selectedReview.status,
+                          selectedReview.outcome,
+                        )}
+                      >
+                        {formatStatusLabel(selectedReview)}
+                      </span>
+                      <button
+                        type="button"
+                        className="app-reset"
+                        onClick={() => openModelTranscript(selectedReview.id)}
+                        data-testid="review-open-transcript"
+                      >
+                        Model transcript
+                      </button>
+                    </div>
                   </div>
 
                   {selectedReview.error && (

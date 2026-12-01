@@ -269,7 +269,7 @@ export function DemoHubScreen({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="pb-badge pb-badge-ink">Demo 02</span>
-                  <span className="pb-badge pb-badge-mark">13-Way Auto-Detect</span>
+                  <span className="pb-badge pb-badge-mark">Auto-Detect</span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
                   Process &amp; Redline Agreement

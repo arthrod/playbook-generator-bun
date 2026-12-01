@@ -479,7 +479,7 @@ test("reports catalog failures and retries without disabling auto-detect", async
   await mountProcessor();
   await settle();
   const selector = root().querySelector("#processor-playbook");
-  expect(selector?.querySelector('option[value=""]')?.textContent).toContain("Auto-Detect");
+  expect(selector?.querySelector('option[value=""]')?.textContent).toContain("Auto-detect");
   expect(root().textContent).toContain("Could not load playbook catalog");
   expect(root().textContent).toContain("503");
 
