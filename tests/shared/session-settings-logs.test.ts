@@ -131,8 +131,50 @@ describe("Session-Exclusive Logs, OpenRouter BYOK Settings & Demo Fixtures", () 
       expect(bytes.byteLength).toBeGreaterThan(500);
     }
 
-    const bad = await appFetch(new Request("http://localhost/api/demo/fixtures/../../.env"));
-    expect(bad.status).toBe(404);
+    // Single-segment names reach the route; "../" paths would be normalized away
+    // by URL parsing and never test the allowlist.
+    for (const name of ["missing.docx", ".env", "constructor", "__proto__"]) {
+      const bad = await appFetch(new Request(`http://localhost/api/demo/fixtures/${name}`));
+      expect(bad.status).toBe(404);
+      expect(await bad.json()).toEqual({ error: "unknown demo fixture" });
+    }
+  });
+
+  test("POST /api/settings/test is rate-limited like the other model routes", async () => {
+    const mod = await import("../../backend/index.http.tsx");
+    expect(mod.MODEL_ROUTE_PATHS).toContain("/api/settings/test");
+  });
+
+  test("POST /api/settings/test strips the exact BYOK key from upstream errors in the response and the log", async () => {
+    const oddKey = "byok-custom-format-0042-zz";
+    const upstream = Bun.serve({
+      port: 0,
+      fetch() {
+        return Response.json({ error: { message: `Invalid key ${oddKey}` } }, { status: 401 });
+      },
+    });
+    const savedBase = process.env.OPENROUTER_BASE_URL;
+    process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${upstream.port}/v1`;
+    const sessionId = "session_settings_test_0042";
+    try {
+      const appFetch = await getAppFetch();
+      const res = await appFetch(
+        new Request("http://localhost/api/settings/test", {
+          method: "POST",
+          headers: { "x-openrouter-api-key": oddKey, "x-session-id": sessionId },
+        }),
+      );
+      expect(res.status).toBe(400);
+      const text = await res.text();
+      expect(text).not.toContain(oddKey);
+      expect(text).toContain("[REDACTED]");
+      expect(JSON.stringify(getSessionLogs(sessionId))).not.toContain(oddKey);
+    } finally {
+      clearSessionLogs(sessionId);
+      if (savedBase === undefined) delete process.env.OPENROUTER_BASE_URL;
+      else process.env.OPENROUTER_BASE_URL = savedBase;
+      upstream.stop(true);
+    }
   });
 
   test("ephemeral ReviewRuntimeContext stores and wipes BYOK credentials in memory only", () => {

@@ -6,6 +6,7 @@ import { FakeLlmProvider } from "../src/llm/fake.ts";
 import { createOpenRouterLlmProvider } from "../src/llm/openai.ts";
 import { JobWorker } from "../src/jobs/worker.ts";
 import { createReviewPipeline } from "../src/pipeline/review-pipeline.ts";
+import { releaseRuntimeContextIfTerminal } from "../src/server/runtime-context.ts";
 
 const port = Number(process.env.PORT || 3000);
 const llmMode = (process.env.LLM || "openrouter").trim().toLowerCase();
@@ -44,6 +45,7 @@ const worker = new JobWorker({
   leaseMs: positiveEnvNumber("WORKER_LEASE_MS", 60_000),
   maxAttempts: positiveEnvNumber("WORKER_MAX_ATTEMPTS", 3),
   onError: (err, job) => {
+    releaseRuntimeContextIfTerminal(job);
     const msg = err instanceof Error ? err.message : String(err);
     console.error(
       `[worker] job ${job?.id ?? "unknown"} (review=${job?.review_id ?? "unknown"}) failed: ${msg}`,

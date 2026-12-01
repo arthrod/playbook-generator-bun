@@ -43,21 +43,33 @@ export function DemoHubScreen({
   const [modelOverride, setModelOverride] = useState(
     () => loadOpenRouterSettings().model,
   );
-  const [serverStatus, setServerStatus] = useState<ServerStatus | null>(null);
+  const [serverStatus, setServerStatus] = useState<
+    { state: "loading" } | { state: "failed" } | { state: "ready"; data: ServerStatus }
+  >({ state: "loading" });
   const [logCount, setLogCount] = useState(() => getClientLogs().length);
   const [downloadingLogs, setDownloadingLogs] = useState(false);
 
   const sessionId = getSessionId();
 
   useEffect(() => {
-    void fetch("/api/settings/status", {
-      headers: { "X-Session-Id": sessionId },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: ServerStatus | null) => {
-        if (data) setServerStatus(data);
-      })
-      .catch(() => {});
+    const controller = new AbortController();
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/settings/status", {
+          headers: { "X-Session-Id": sessionId },
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          if (!controller.signal.aborted) setServerStatus({ state: "failed" });
+          return;
+        }
+        const data = (await res.json()) as ServerStatus;
+        if (!controller.signal.aborted) setServerStatus({ state: "ready", data });
+      } catch {
+        if (!controller.signal.aborted) setServerStatus({ state: "failed" });
+      }
+    }
+    void loadStatus();
 
     const unsubSettings = subscribeSettings(() => {
       setByokActive(hasByokApiKey());
@@ -67,6 +79,7 @@ export function DemoHubScreen({
       setLogCount(getClientLogs().length);
     });
     return () => {
+      controller.abort();
       unsubSettings();
       unsubLogs();
     };
@@ -126,15 +139,19 @@ export function DemoHubScreen({
             <span className="pb-mono-label text-[10px] text-[var(--muted)]">
               Inference:
             </span>
-            {byokActive ? (
+            {serverStatus.state === "loading" ? (
+              <span className="pb-badge">Checking server key…</span>
+            ) : serverStatus.state === "failed" ? (
+              <span className="pb-badge pb-badge-warn">Server status unavailable</span>
+            ) : byokActive ? (
               <span className="pb-badge pb-badge-ok">OpenRouter BYOK Key Active</span>
-            ) : serverStatus?.serverKeyConfigured ? (
+            ) : serverStatus.data.serverKeyConfigured ? (
               <span className="pb-badge pb-badge-mark">Server Default Key</span>
             ) : (
               <span className="pb-badge pb-badge-warn">Configure OpenRouter Key</span>
             )}
             <span className="font-mono text-[11px] text-[var(--muted)]">
-              Model: <strong className="text-[var(--ink)]">{modelOverride || serverStatus?.defaultModel || "openrouter/free"}</strong>
+              Model: <strong className="text-[var(--ink)]">{modelOverride || (serverStatus.state === "ready" && serverStatus.data.defaultModel) || "openrouter/free"}</strong>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">

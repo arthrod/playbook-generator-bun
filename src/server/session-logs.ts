@@ -1,3 +1,9 @@
+import {
+  redactSecretText,
+  redactSecrets as redactSharedSecrets,
+  sanitizeErrorText,
+} from "../../shared/secret_redaction.ts";
+
 export type SessionLogLevel = "info" | "warn" | "error";
 
 export interface ServerSessionLogEntry {
@@ -9,8 +15,6 @@ export interface ServerSessionLogEntry {
 }
 
 const SESSION_ID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
-const SECRET_KEY_RE = /(api[_-]?key|authorization|token|secret|password)/i;
-const SECRET_VALUE_RE = /\b(sk-or-v1-[a-zA-Z0-9_-]{8,}|sk-[a-zA-Z0-9_-]{16,}|Bearer\s+[a-zA-Z0-9._-]{10,})\b/gi;
 
 const MAX_ENTRIES_PER_SESSION = 300;
 const MAX_SESSIONS = 200;
@@ -23,30 +27,10 @@ export function normalizeSessionId(raw: string | undefined | null): string | nul
   return trimmed;
 }
 
-export function redactSecretText(input: string): string {
-  return input.replace(SECRET_VALUE_RE, "[REDACTED]");
-}
+export { redactSecretText, sanitizeErrorText };
 
-export function redactSecrets(value: unknown, depth = 0): unknown {
-  if (depth > 6) return "[TRUNCATED]";
-  if (typeof value === "string") {
-    return redactSecretText(value);
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => redactSecrets(item, depth + 1));
-  }
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (SECRET_KEY_RE.test(k)) {
-        out[k] = "[REDACTED]";
-      } else {
-        out[k] = redactSecrets(v, depth + 1);
-      }
-    }
-    return out;
-  }
-  return value;
+export function redactSecrets(value: unknown): unknown {
+  return redactSharedSecrets(value, 6);
 }
 
 interface SessionBucket {

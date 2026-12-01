@@ -2,17 +2,41 @@
 
 This repository ships a complete, multi-workflow demo (Demo Hub, Playbook Builder, Process & Redline Pipeline, Counterparty Draft Review, My Playbooks Library, OpenRouter BYOK Settings, and Session-Exclusive Download Logs) ready to host on **Cloudflare Containers** or behind **Cloudflare Tunnel**.
 
-## Option 1: Cloudflare Containers (`wrangler.jsonc` + `Dockerfile`)
+## Option 1: Cloudflare Containers (`wrangler.jsonc` + `cloudflare/worker.ts` + `Dockerfile`)
 
-1. Install Wrangler (`npm i -g wrangler`) and log in (`wrangler login`).
-2. Optionally configure a fallback server OpenRouter key (visitors can also bring their own key in **Settings**):
+`cloudflare/worker.ts` is the Worker entry. It forwards every request to one
+Durable Object (`PlaybookDemoContainer`), which starts the Bun server image
+built from `Dockerfile` and proxies to it on port 8080. One named instance
+serves all traffic because review jobs, BYOK runtime contexts and session logs
+live in that container.
+
+1. Install Wrangler (`npm i -g wrangler`), log in (`wrangler login`), and have
+   Docker running: `wrangler deploy` builds the image locally.
+2. Optionally set a fallback server OpenRouter key and an admin token
+   (visitors can also bring their own key in **Settings**):
    ```sh
    wrangler secret put OPENROUTER_API_KEY
+   wrangler secret put ADMIN_TOKEN
    ```
+   Worker secrets are not visible inside the container, so the Worker passes
+   them to the container explicitly when it starts it.
 3. Build and deploy:
    ```sh
    wrangler deploy
    ```
+
+**Storage is disposable on Cloudflare Containers.** The container disk does
+not survive a restart: reviews, jobs and saved playbooks are lost when the
+container is replaced or stops after 15 minutes without traffic. Treat this
+deployment as a demo. For durable reviews, run the Docker image with a volume:
+
+```sh
+docker build -t playbook-demo .
+docker run -p 8080:8080 -v playbook-data:/data playbook-demo
+```
+
+The image keeps its SQLite file in `/data`; without a mounted volume it lasts
+only as long as the container.
 
 ## Option 2: Cloudflare Tunnel (`cloudflared`)
 
@@ -25,6 +49,6 @@ cloudflared tunnel --url http://localhost:8080
 
 ## Security & Privacy Notes for Public Cloudflare Demos
 
-- **BYOK OpenRouter Keys**: Users can enter their own `sk-or-v1-...` key in **Settings**. Keys are stored exclusively in browser `sessionStorage`, sent per request via `X-OpenRouter-Api-Key`, held in ephemeral server RAM only for the duration of an async review job, and never written to SQLite or disk.
+- **BYOK OpenRouter Keys**: Users can enter their own `sk-or-v1-...` key in **Settings**. Keys are stored exclusively in browser `sessionStorage`, sent via `X-OpenRouter-Api-Key` only on requests that call the model (extract, elicit, counter review, help, review upload, connection test), held in server RAM only until the review finishes or fails for the last time (retries reuse it; an unused context expires after 2 hours), and never written to SQLite or disk.
 - **Session-Exclusive Logs**: Every browser tab generates an isolated `sessionId` in `sessionStorage`. `GET /api/session/logs` returns only that session's server events, and **Download Logs** exports a redacted JSON bundle strictly for the active session.
 - **Admin Library Guard**: Leave `ADMIN_TOKEN` unset on public demos so `/api/playbooks` stays locked and only the fictional Sample Mutual NDA (`/api/demo-playbook`) is publicly browsable.

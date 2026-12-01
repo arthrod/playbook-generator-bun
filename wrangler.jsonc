@@ -1,14 +1,33 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "playbook-generator-demo",
+  "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-01-01",
   "containers": [
     {
       "class_name": "PlaybookDemoContainer",
-      "image": "./Dockerfile",
-      "max_instances": 4
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
     }
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PLAYBOOK_DEMO",
+        "class_name": "PlaybookDemoContainer"
+      }
+    ]
+  },
+  "exports": {
+    "PlaybookDemoContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
   "vars": {
     "OPENROUTER_MODEL": "openrouter/free",
     "LLM": "openrouter"

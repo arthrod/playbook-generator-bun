@@ -64,6 +64,7 @@ type ActiveSurface = "hub" | "builder" | "processor" | "library" | "settings";
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
   const builderOperation = useRef(0);
+  const navigation = useRef(0);
   // Initial landing page is the Cloudflare-ready Demo Hub showcasing all workflows.
   const [surface, setSurface] = useState<ActiveSurface>("hub");
   const [processorFixture, setProcessorFixture] = useState<DemoFixtureName | null>(null);
@@ -85,6 +86,7 @@ function App() {
   });
 
   function openSurface(next: ActiveSurface, fixture: DemoFixtureName | null = null) {
+    navigation.current++;
     setCounterRecord(null);
     setProcessorFixture(fixture);
     setSurface(next);
@@ -92,12 +94,14 @@ function App() {
   }
 
   async function openCounterDemo() {
+    const request = ++navigation.current;
     try {
       const demo = await fetchDemoPlaybook();
+      if (request !== navigation.current) return;
       setCounterRecord(demo.payload);
       logClientEvent("info", "nav.counter_demo", { playbook: demo.name });
     } catch {
-      openSurface("library");
+      if (request === navigation.current) openSurface("library");
     }
   }
 
@@ -239,7 +243,7 @@ function App() {
           rules={Array.isArray(counterRecord.rules) ? counterRecord.rules : []}
           playbookName={counterRecord.name}
           partyVocabulary={counterRecord.party_vocabulary}
-          onClose={() => setCounterRecord(null)}
+          onClose={() => openSurface("library")}
           onOpenHub={() => openSurface("hub")}
           onOpenBuilder={() => openSurface("builder")}
           onOpenProcessor={() => openSurface("processor")}

@@ -73,11 +73,23 @@ export function loadOpenRouterSettings(): OpenRouterUserSettings {
   }
 }
 
-export function saveOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
+export function validateOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
   const cleaned: OpenRouterUserSettings = {
     apiKey: next.apiKey.trim(),
     model: next.model.trim(),
   };
+  const printableAscii = /^[\x21-\x7E]+$/;
+  if (cleaned.apiKey && !printableAscii.test(cleaned.apiKey)) {
+    throw new Error("The OpenRouter API key must contain only printable ASCII characters without spaces.");
+  }
+  if (cleaned.model && !printableAscii.test(cleaned.model)) {
+    throw new Error("The OpenRouter model must contain only printable ASCII characters without spaces.");
+  }
+  return cleaned;
+}
+
+export function saveOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
+  const cleaned = validateOpenRouterSettings(next);
   try {
     window.sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(cleaned));
   } catch {
@@ -108,12 +120,15 @@ export function maskApiKey(key: string): string {
 }
 
 export function buildSessionHeaders(
-  extra?: Record<string, string>,
+  base?: Record<string, string>,
+  opts?: { withLlmCredentials?: boolean },
 ): Record<string, string> {
   const headers: Record<string, string> = {
-    ...(extra ?? {}),
+    ...(base ?? {}),
     "X-Session-Id": getSessionId(),
   };
+  if (!opts?.withLlmCredentials) return headers;
+
   const settings = loadOpenRouterSettings();
   if (settings.apiKey) {
     headers["X-OpenRouter-Api-Key"] = settings.apiKey;

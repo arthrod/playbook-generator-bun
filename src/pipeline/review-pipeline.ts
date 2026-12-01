@@ -104,14 +104,16 @@ export function createReviewPipeline(
     try {
       await runReviewBody(reviewId, activeLlm, sessionId, claim);
     } catch (err) {
+      // The context stays: the worker may retry this job, and the retry must
+      // use the same key and model. The worker releases it on terminal failure.
       recordSessionLog(sessionId, "error", "review.failed", {
         reviewId,
+        attempt: claim?.attempt ?? null,
         error: err instanceof Error ? err.message : String(err),
       });
       throw err;
-    } finally {
-      clearReviewRuntimeContext(reviewId);
     }
+    clearReviewRuntimeContext(reviewId);
   };
 
   async function runReviewBody(

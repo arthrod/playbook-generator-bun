@@ -109,7 +109,7 @@ async function callElicitBrief(
   });
   const r = await fetch("/api/elicit-brief", {
     method: "POST",
-    headers: buildSessionHeaders({ "content-type": "application/json" }),
+    headers: buildSessionHeaders({ "content-type": "application/json" }, { withLlmCredentials: true }),
     body: JSON.stringify({ brief, document_text }),
   });
   if (!r.ok) {
@@ -135,7 +135,7 @@ async function callExtract(
   });
   const r = await fetch("/api/extract", {
     method: "POST",
-    headers: buildSessionHeaders({ "content-type": "application/json" }),
+    headers: buildSessionHeaders({ "content-type": "application/json" }, { withLlmCredentials: true }),
     body: JSON.stringify({ brief, document_text, source_filename }),
   });
   if (!r.ok) {
@@ -207,7 +207,7 @@ async function callReviewCounter(
   });
   const r = await fetch("/api/review-counter", {
     method: "POST",
-    headers: buildSessionHeaders({ "content-type": "application/json" }),
+    headers: buildSessionHeaders({ "content-type": "application/json" }, { withLlmCredentials: true }),
     body: JSON.stringify({ rules, counterparty_text, party_vocabulary }),
   });
   if (!r.ok) {
@@ -226,7 +226,7 @@ async function callHelp(brief: Partial<PlaybookBrief>, question: string): Promis
   logClientEvent("info", "client.help.request");
   const r = await fetch("/api/help", {
     method: "POST",
-    headers: buildSessionHeaders({ "content-type": "application/json" }),
+    headers: buildSessionHeaders({ "content-type": "application/json" }, { withLlmCredentials: true }),
     body: JSON.stringify({ brief, question }),
   });
   if (!r.ok) throw new Error(`/api/help ${r.status}: ${await r.text()}`);

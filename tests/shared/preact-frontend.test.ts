@@ -59,6 +59,8 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
     const origDocument = globalThis.document;
     const origWindow = globalThis.window;
     const origFetch = globalThis.fetch;
+    const root = win.document.createElement("div");
+    win.document.body.appendChild(root);
 
     try {
       (globalThis as unknown as { document: unknown }).document = win.document;
@@ -86,9 +88,6 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
           headers: { "content-type": "application/json" },
         });
       };
-
-      const root = win.document.createElement("div");
-      win.document.body.appendChild(root);
 
       render(
         h(Card, {
@@ -140,12 +139,15 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.querySelector("header.app-header")).not.toBeNull();
       expect(root.textContent).toContain("Process & Redline Agreement");
       expect(root.textContent).toContain("Auto-Detect (13-Way Decision Model)");
-      render(null, root);
     } finally {
-      (globalThis as unknown as { document: unknown }).document = origDocument;
-      (globalThis as unknown as { window: unknown }).window = origWindow;
-      (globalThis as unknown as { fetch: unknown }).fetch = origFetch;
-      await win.happyDOM.close();
+      try {
+        render(null, root);
+      } finally {
+        (globalThis as unknown as { document: unknown }).document = origDocument;
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+        (globalThis as unknown as { fetch: unknown }).fetch = origFetch;
+        await win.happyDOM.close();
+      }
     }
   });
 });

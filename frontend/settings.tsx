@@ -10,6 +10,7 @@ import {
   maskApiKey,
   saveOpenRouterSettings,
   subscribeSettings,
+  validateOpenRouterSettings,
 } from "./session_config.ts";
 import {
   buildSessionLogBundle,
@@ -51,6 +52,7 @@ export function SettingsScreen({
     message: string;
   } | null>(null);
   const [logBundle, setLogBundle] = useState<SessionLogBundle | null>(null);
+  const [clearLogsError, setClearLogsError] = useState<string | null>(null);
   const [downloadingLogs, setDownloadingLogs] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -95,16 +97,21 @@ export function SettingsScreen({
     e.preventDefault();
     setErrorMessage(null);
     setTestResult(null);
-    const saved = saveOpenRouterSettings({ apiKey, model });
-    logClientEvent("info", "settings.saved", {
-      hasByokKey: Boolean(saved.apiKey),
-      modelOverride: saved.model || null,
-    });
-    setSavedNotice(
-      saved.apiKey
-        ? `Saved OpenRouter key (${maskApiKey(saved.apiKey)}) for this browser session.`
-        : "Saved settings (using server default OpenRouter key).",
-    );
+    setSavedNotice(null);
+    try {
+      const saved = saveOpenRouterSettings({ apiKey, model });
+      logClientEvent("info", "settings.saved", {
+        hasByokKey: Boolean(saved.apiKey),
+        modelOverride: saved.model || null,
+      });
+      setSavedNotice(
+        saved.apiKey
+          ? `Saved OpenRouter key (${maskApiKey(saved.apiKey)}) for this browser session.`
+          : "Saved settings (using server default OpenRouter key).",
+      );
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    }
   }
 
   function handleClearKey(): void {
@@ -121,12 +128,14 @@ export function SettingsScreen({
     setTesting(true);
     setErrorMessage(null);
     setTestResult(null);
-    // Persist current form values to sessionStorage before testing so headers match.
-    saveOpenRouterSettings({ apiKey, model });
     try {
+      const draft = validateOpenRouterSettings({ apiKey, model });
+      const headers = buildSessionHeaders();
+      if (draft.apiKey) headers["X-OpenRouter-Api-Key"] = draft.apiKey;
+      if (draft.model) headers["X-OpenRouter-Model"] = draft.model;
       const res = await fetch("/api/settings/test", {
         method: "POST",
-        headers: buildSessionHeaders(),
+        headers,
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -173,8 +182,12 @@ export function SettingsScreen({
   }
 
   async function handleClearLogs(): Promise<void> {
-    await clearSessionLogsAll();
-    logClientEvent("info", "session.logs.cleared");
+    setClearLogsError(null);
+    if (await clearSessionLogsAll()) {
+      logClientEvent("info", "session.logs.cleared");
+    } else {
+      setClearLogsError("Could not clear server logs. Client logs were cleared.");
+    }
     await refreshLogPreview();
   }
 
@@ -415,6 +428,7 @@ export function SettingsScreen({
             </GhostButton>
           </div>
 
+          {clearLogsError && <ErrorBox message={clearLogsError} />}
           <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 max-h-[280px] overflow-y-auto">
             {!logBundle || logBundle.entries.length === 0 ? (
               <p className="font-mono text-xs text-[var(--muted)] m-0">

@@ -28,7 +28,10 @@ const MAX_POLL_INTERVAL_MS = 9600;
 async function fetchReviewResponse(path: string, token: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(path, {
     ...init,
-    headers: buildSessionHeaders({ Authorization: `Bearer ${token}` }),
+    headers: buildSessionHeaders(
+      { Authorization: `Bearer ${token}` },
+      { withLlmCredentials: path === "/api/reviews" && init?.method === "POST" },
+    ),
   });
   const isUpload = init?.method === "POST";
   if (res.ok || (!isUpload && res.status !== 401 && res.status !== 503)) return res;

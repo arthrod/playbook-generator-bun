@@ -47,6 +47,7 @@ import {
   getSessionLogs,
   normalizeSessionId,
   recordSessionLog,
+  sanitizeErrorText,
 } from "../src/server/session-logs.ts";
 
 const app = new Hono();
@@ -85,12 +86,15 @@ app.on(
   adminOnly(getAdminToken),
 );
 // One visitor must not spend the shared model quota (backend/ratelimit.ts).
-limitModelCalls(
-  app,
-  ["/api/elicit-brief", "/api/extract", "/api/review-counter", "/api/help"],
-  createLimiter(),
-  256 * 1024,
-);
+/** Every route that spends model quota; all share one limiter. */
+export const MODEL_ROUTE_PATHS = [
+  "/api/elicit-brief",
+  "/api/extract",
+  "/api/review-counter",
+  "/api/help",
+  "/api/settings/test",
+];
+limitModelCalls(app, MODEL_ROUTE_PATHS, createLimiter(), 256 * 1024);
 
 /** Upper bound on rules sent to /api/review-counter in one call. */
 const MAX_REVIEW_RULES = 200;
@@ -357,21 +361,12 @@ app.post("/api/settings/test", async (c) => {
     });
     return c.json({ ok: true, mode, model, availableModels: count });
   } catch (err: unknown) {
-    const rawMsg = err instanceof Error ? err.message : String(err);
-    recordSessionLog(sessionId, "warn", "settings.test.failed", {
-      mode,
-      model,
-      error: rawMsg,
-    });
-    return c.json(
-      {
-        ok: false,
-        mode,
-        model,
-        error: rawMsg.replace(/sk-or-v1-[a-zA-Z0-9_-]+/g, "[REDACTED]"),
-      },
-      400,
+    const error = sanitizeErrorText(
+      err instanceof Error ? err.message : String(err),
+      llmOpts?.apiKey,
     );
+    recordSessionLog(sessionId, "warn", "settings.test.failed", { mode, model, error });
+    return c.json({ ok: false, mode, model, error }, 400);
   }
 });
 
