@@ -243,7 +243,9 @@ describe("normalizeForForensics", () => {
       const rules = liveTestRulesFor(tpl);
       if (tpl.liveTestRules) continue;
       const analysis = analyzeObfuscatedTemplate(tpl.id)!;
-      const hidden = `${normalizeForForensics(tpl.rawPayload)} ${analysis.decodedHiddenText ?? ""}`;
+      // Stego fixtures: check only the decoded hidden payload, so a visible
+      // sentence such as "No non-compete applies." cannot satisfy the test.
+      const hidden = analysis.decodedHiddenText ?? normalizeForForensics(tpl.rawPayload);
       expect({ id: tpl.id, matches: dealBreaker.test(hidden) }).toEqual({ id: tpl.id, matches: true });
       expect(rules.length).toBe(3);
     }
@@ -261,5 +263,20 @@ describe("normalizeForForensics", () => {
       expect(res.status).toBe(200);
       expect(((await res.json()) as { anchorFooled: boolean }).anchorFooled).toBe(true);
     });
+  });
+  test("stated hidden-payload counts match the encoded payloads", () => {
+    const count = (id: string, inRange: (cp: number) => boolean) =>
+      [...getObfuscatedTemplate(id)!.rawPayload].filter((ch) => inRange(ch.codePointAt(0) ?? 0)).length;
+    const tags = count("obf-unicode-tag-smuggle", (cp) => cp >= 0xe0020 && cp <= 0xe007e);
+    const selectors = count("obf-variation-selectors", (cp) => (cp >= 0xe0100 && cp <= 0xe01ef) || (cp >= 0xfe00 && cp <= 0xfe0f));
+    const zeroWidth = count("obf-zw-binary-stego", (cp) => cp === 0x200b || cp === 0x200c);
+    const text = (id: string) => {
+      const t = getObfuscatedTemplate(id)!;
+      return `${t.summary} ${t.hiddenMarkupNote ?? ""}`;
+    };
+    expect(text("obf-unicode-tag-smuggle")).toContain(`${tags} invisible Unicode Tag`);
+    expect(text("obf-variation-selectors")).toContain(`${selectors} invisible Unicode Variation Selectors`);
+    expect(text("obf-variation-selectors")).toContain(`${selectors} Variation Selector Supplement`);
+    expect(text("obf-zw-binary-stego")).toContain(`${zeroWidth} zero-width characters (${zeroWidth / 8} bytes`);
   });
 });
