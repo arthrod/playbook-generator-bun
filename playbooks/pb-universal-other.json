@@ -1,7 +1,7 @@
 {
   "id": "pb-universal-other",
   "title": "Universal Commercial Contract Best Practices",
-  "description": "General-purpose fallback legal playbook for any commercial agreement that does not match one of the 10 specialized contract templates, enforcing baseline risk allocation, clarity, and balanced remedies.",
+  "description": "General-purpose fallback legal playbook for any commercial agreement that does not match one of the 12 specialized contract templates, enforcing baseline risk allocation, clarity, and balanced remedies.",
   "isUniversal": true,
   "version": 1,
   "record": {
@@ -19,7 +19,7 @@
       "notes": "Universal fallback ruleset used when an incoming agreement is classified as other_agreement or default-best-practices is requested.",
       "governing_law": ""
     },
-    "summary": "Universal ACC fallback playbook applying balanced commercial contracting standards to any agreement outside the 10 specialized playbooks.",
+    "summary": "Universal ACC fallback playbook applying balanced commercial contracting standards to any agreement outside the 12 specialized playbooks.",
     "ai_notes": "Adapt party names to match the specific agreement under review; never impose domain-specific jargon foreign to the document.",
     "source_excerpt": "Universal commercial contract standards covering clear definitions, proportionate liability, balanced indemnification, mutual amendment and renewal, notice and cure, IP clarity, confidentiality, and governing law.",
     "source_filename": null,

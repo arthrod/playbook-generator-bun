@@ -1,5 +1,7 @@
 # Product
 
+<!-- impeccable:product-schema 1 -->
+
 ## Register
 
 product
@@ -12,9 +14,19 @@ web
 
 In-house legal counsel, commercial attorneys, and contract managers reviewing third-party agreements or codifying house negotiating positions across varied deal types (NDAs, SaaS, loans, leases, employment, M&A, DPAs, consulting, and supply agreements). They work at desktops under bright office light, scanning dense contract text and redlines under deadline pressure.
 
+Second audience: legal-tech evaluators and prospective users trying the public demo at playbooks.arthur.law. They arrive without an account, may bring their own OpenRouter key, and judge the product on whether they can trust it. For them, transparency is the point: they need to see exactly what each model call was told (including the playbook rules) and exactly what it answered.
+
 ## Product Purpose
 
 Turn any pasted or uploaded agreement into a structured, ACC-style negotiating playbook and process incoming DOCX or PDF agreements into deliverable-ready redlines with an Attorney Skim View. Success means an attorney can build defensible clause positions, upload a counterparty draft, verify every redline section-by-section with internal notes separated from external DOCX comments, and ship the redlined document with confidence.
+
+## Capabilities
+
+- Playbook Builder: agreement in, ACC-style negotiating positions out, confirmed before saving.
+- Process & Redline: DOCX/PDF upload, auto-classification against the playbook catalog, chunked review, redlined DOCX with internal notes kept out of counterparty comments.
+- Public demo: Demo Hub entry, bring-your-own OpenRouter key per browser session, reviews private to the visitor's browser, an admin token for full access.
+- Obfuscation Stress-Test Lab: view-only adversarial clauses showing where search, models and exact-anchor redlining get fooled.
+- Live model transcript: every model call's full prompt and reply, recorded in the visitor's session log, visible as it happens and downloadable.
 
 ## Positioning
 
@@ -34,6 +46,7 @@ No detestable blue, indigo, violet, or sky gradients; no generic SaaS rounded ca
 - Structure over prose: every screen presents scannable sections, explicit risk/outcome states, and clear separation between internal attorney notes and deliverable counterparty comments.
 - Earned familiarity and zero noise: flat surfaces, 1px ink borders, square geometry, and high-contrast type keep visual attention on contract language rather than UI chrome.
 - Human confirmation before commitment: nothing is silently saved or sent; every workflow exposes clear status, provenance, and recovery paths.
+- Show the machine's work: the exact prompt and the exact reply behind any AI output are one click away, never summarized or hidden.
 
 ## Accessibility & Inclusion
 

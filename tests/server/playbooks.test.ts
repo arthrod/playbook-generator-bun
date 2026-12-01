@@ -71,7 +71,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     const res1 = await fullApp.request("/api/processing/playbooks");
     expect(res1.status).toBe(200);
     const list1 = (await res1.json()) as CatalogPlaybook[];
-    expect(list1.length).toBe(11);
+    expect(list1.length).toBe(13);
     expect(list1.some((p) => p.id === "pb-mutual-nda")).toBe(true);
     expect(
       list1.some((p) => p.id === "pb-universal-other" && p.isUniversal),
@@ -80,7 +80,7 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
     const res2 = await fullApp.request("/api/processing/playbooks");
     expect(res2.status).toBe(200);
     const list2 = (await res2.json()) as CatalogPlaybook[];
-    expect(list2.length).toBe(11);
+    expect(list2.length).toBe(13);
   });
 
   it("retrieves playbooks by ID, resolves default-best-practices alias, and returns 404 for unknown", async () => {

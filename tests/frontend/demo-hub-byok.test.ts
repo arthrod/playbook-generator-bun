@@ -361,6 +361,6 @@ test("Demo Hub counts the Obfuscation Lab card in the workflow heading only when
     expect(root.textContent).toContain("Interactive Demonstrations (4 Workflows)");
     await act(() => render(h(DemoHubScreen, { ...hubProps, onOpenObfuscation: () => {} }), root));
     expect(root.textContent).toContain("Interactive Demonstrations (5 Workflows)");
-    expect(root.textContent).toContain("Demo 05");
+    expect(root.textContent).toContain("Obfuscation Stress-Test Lab");
   });
 });

@@ -288,7 +288,7 @@ test("loads a Demo Hub fixture in visitor mode and uploads it with session and a
   });
   const entry = "../../frontend/index.tsx?processor-demo-fixture";
   await act(async () => { await import(entry); });
-  await act(() => button("Load Clean NDA →").click());
+  await act(() => button("Review NDA →").click());
   await settle();
   const fixture = requests.find(({ path }) => path === "/api/demo/fixtures/small.docx");
   expect(fixture).toBeDefined();
@@ -479,7 +479,7 @@ test("reports catalog failures and retries without disabling auto-detect", async
   await mountProcessor();
   await settle();
   const selector = root().querySelector("#processor-playbook");
-  expect(selector?.querySelector('option[value=""]')?.textContent).toContain("Auto-Detect");
+  expect(selector?.querySelector('option[value=""]')?.textContent).toContain("Auto-detect");
   expect(root().textContent).toContain("Could not load playbook catalog");
   expect(root().textContent).toContain("503");
 

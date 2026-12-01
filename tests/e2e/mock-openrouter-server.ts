@@ -137,7 +137,7 @@ function detectRequestKind(
     return "review_counter";
   }
 
-  // 2. 13-way document classification
+  // 2. 15-way document classification
   if (
     (propKeys.includes("category") && propKeys.includes("matched_playbook_id")) ||
     /classif/i.test(schemaName) ||
@@ -273,11 +273,11 @@ export function classifyDocumentPrompt(userText: string): ClassificationResult {
       detected_document_type: "Franchise Agreement",
       confidence: 0.91,
       rationale:
-        "Valid commercial agreement not covered by the 10 specialized playbooks; routing to universal rules.",
+        "Valid commercial agreement not covered by the 12 specialized playbooks; routing to universal rules.",
     };
   }
 
-  // 4. The 10 specialized playbooks from PROJECT.md § F3
+  // 4. The 12 specialized playbooks from PROJECT.md § F3
   // Primary patterns capture explicit agreement titles and strong domain cues (excluding
   // generic clauses like "confidential information" that appear in most commercial contracts).
   const specificRules: Array<{
@@ -330,6 +330,16 @@ export function classifyDocumentPrompt(userText: string): ClassificationResult {
       primary: /asset purchase|merger|acquisition/,
       id: "pb-ma-apa",
       label: "M&A Asset Purchase Agreement",
+    },
+    {
+      primary: /side letter|limited partnership agreement|most favored nation/,
+      id: "pb-fund-side-letter",
+      label: "Private Fund LP Side Letter",
+    },
+    {
+      primary: /machine learning models|ai document assistant|ai model providers/,
+      id: "pb-vendor-data-ai",
+      label: "Vendor Agreement: Data Rights, Retention and AI Training",
     },
     {
       primary: /mutual non-disclosure|non-disclosure agreement|\bnda\b/,

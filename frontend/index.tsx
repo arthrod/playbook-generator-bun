@@ -23,6 +23,7 @@ import { LibraryScreen } from "./library.tsx";
 import { CounterReviewScreen } from "./counter.tsx";
 import { ProcessorScreen } from "./processor.tsx";
 import { type DemoFixtureName, DemoHubScreen } from "./demo_hub.tsx";
+import { ModelTranscriptPanel } from "./transcript.tsx";
 import { SettingsScreen } from "./settings.tsx";
 import { ObfuscationLabScreen } from "./obfuscation_lab.tsx";
 import { logClientEvent } from "./session_logs.ts";
@@ -474,6 +475,7 @@ function App() {
     <>
       <div hidden={surface !== "builder" || counterRecord !== null}>{builder}</div>
       {renderWorkspace()}
+      <ModelTranscriptPanel />
     </>
   );
 }

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
-import type { DemoFixtureName } from "./demo_hub.tsx";
+import { type DemoFixtureName, SAMPLE_DOCUMENTS } from "./demo_hub.tsx";
+import { openModelTranscript } from "./transcript.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -195,7 +196,7 @@ export function ProcessorScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[280px]">
               <p className="app-eyebrow">
-                / Playbook processing pipeline <span>·</span> 13-way auto-detect <span>·</span> Deliverable redlines
+                / Playbook processing pipeline <span>·</span> 15-way auto-detect <span>·</span> Deliverable redlines
               </p>
               <h1>
                 Process &amp; <mark>Redline Agreement</mark>.
@@ -469,7 +470,7 @@ function ProcessorWorkspace({
                   onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
                   className="block w-full min-h-[44px] px-3 py-2 text-sm text-[var(--ink)]"
                 >
-                  <option value="">Auto-Detect (13-Way Decision Model)</option>
+                  <option value="">Auto-detect the playbook</option>
                   {playbooks.map((pb) => (
                     <option key={pb.id} value={pb.id}>
                       {pb.title}
@@ -489,35 +490,20 @@ function ProcessorWorkspace({
             {errorMessage && <ErrorBox message={errorMessage} />}
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 Quick demo files:
               </span>
-              <button
-                type="button"
-                disabled={uploading || loadingFixture !== null}
-                onClick={() => void onLoadFixture("small.docx")}
-                className="pb-badge hover:bg-[var(--mark)] cursor-pointer"
-              >
-                {loadingFixture === "small.docx" ? "Loading…" : "Clean NDA (small.docx)"}
-              </button>
-              <button
-                type="button"
-                disabled={uploading || loadingFixture !== null}
-                onClick={() => void onLoadFixture("counterparty-redlined.docx")}
-                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
-              >
-                {loadingFixture === "counterparty-redlined.docx"
-                  ? "Loading…"
-                  : "Counterparty Turn"}
-              </button>
-              <button
-                type="button"
-                disabled={uploading || loadingFixture !== null}
-                onClick={() => void onLoadFixture("not-legal.docx")}
-                className="pb-badge pb-badge-err hover:bg-[var(--mark)] cursor-pointer"
-              >
-                {loadingFixture === "not-legal.docx" ? "Loading…" : "Non-Legal Recipe"}
-              </button>
+              {SAMPLE_DOCUMENTS.map((sample) => (
+                <button
+                  key={sample.file}
+                  type="button"
+                  disabled={uploading || loadingFixture !== null}
+                  onClick={() => void onLoadFixture(sample.file)}
+                  className={`pb-badge${sample.badge === "ok" ? "" : ` pb-badge-${sample.badge}`} hover:bg-[var(--mark)] cursor-pointer`}
+                >
+                  {loadingFixture === sample.file ? "Loading…" : sample.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
@@ -582,7 +568,7 @@ function ProcessorWorkspace({
                           </span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                          <span className="pb-mono-label text-[10px] text-[var(--ink)]">
+                          <span className="pb-mono-label text-[11px] text-[var(--ink)]">
                             {rev.kind}
                           </span>
                           <span>·</span>
@@ -616,7 +602,7 @@ function ProcessorWorkspace({
                   Review Inspector
                 </p>
                 <p className="text-sm text-[var(--body-ink)] m-0 leading-relaxed max-w-[60ch]">
-                  Select a review from the queue to inspect its 13-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
+                  Select a review from the queue to inspect its 15-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
                 </p>
               </Card>
             ) : (
@@ -631,14 +617,24 @@ function ProcessorWorkspace({
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 ${statusBadgeClass(
-                        selectedReview.status,
-                        selectedReview.outcome,
-                      )}`}
-                    >
-                      {formatStatusLabel(selectedReview)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={statusBadgeClass(
+                          selectedReview.status,
+                          selectedReview.outcome,
+                        )}
+                      >
+                        {formatStatusLabel(selectedReview)}
+                      </span>
+                      <button
+                        type="button"
+                        className="app-reset"
+                        onClick={() => openModelTranscript(selectedReview.id)}
+                        data-testid="review-open-transcript"
+                      >
+                        Model transcript
+                      </button>
+                    </div>
                   </div>
 
                   {selectedReview.error && (
@@ -650,7 +646,7 @@ function ProcessorWorkspace({
                       {selectedReview.classification && (
                         <div className="pb-meta-panel space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                               Decision Model
                             </span>
                             <span
@@ -682,7 +678,7 @@ function ProcessorWorkspace({
                           }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                               Prior-Draft Assessment
                             </span>
                             <span
@@ -716,7 +712,7 @@ function ProcessorWorkspace({
 
                   {selectedReview.warnings.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                      <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                         Warnings:
                       </span>
                       {selectedReview.warnings.map((w) => (
@@ -744,7 +740,7 @@ function ProcessorWorkspace({
                         <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
                         </h3>
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
+                        <span className="font-mono text-[11px] text-[var(--muted)]">
                           Internal notes stay here · External comments enter DOCX
                         </span>
                       </div>
@@ -813,7 +809,7 @@ function ProcessorWorkspace({
                               </div>
 
                               <div className="pb-note-internal">
-                                <span className="pb-mono-label text-[10px] mr-2">
+                                <span className="pb-mono-label text-[11px] mr-2">
                                   Internal Attorney Note:
                                 </span>
                                 {op.internal_comment}
@@ -821,7 +817,7 @@ function ProcessorWorkspace({
 
                               {op.comment_in_redline ? (
                                 <div className="pb-note-external">
-                                  <span className="pb-mono-label text-[10px] mr-2">
+                                  <span className="pb-mono-label text-[11px] mr-2">
                                     In Deliverable Redline DOCX:
                                   </span>
                                   {op.comment_in_redline}

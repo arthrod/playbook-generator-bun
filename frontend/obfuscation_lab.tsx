@@ -230,7 +230,7 @@ export function ObfuscationLabScreen({
               Obfuscated templates are strictly sandboxed for in-browser forensic demonstration and cannot be downloaded or exported.
             </span>
           </div>
-          <span className="font-mono text-[10px] text-[var(--status-err-fg)]">
+          <span className="font-mono text-[11px] text-[var(--status-err-fg)]">
             {templates.length} templates loaded · server-side forensic engine
           </span>
         </div>
@@ -313,7 +313,7 @@ export function ObfuscationLabScreen({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-rule-bottom-ink pb-4">
                     <div className="flex-1 min-w-[240px]">
-                      <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
+                      <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
                         {selectedTemplate.agreementType} · {selectedTemplate.techniqueLabel}
                       </p>
                       <h2 className="!text-xl m-0 text-[var(--ink)]">
@@ -342,7 +342,7 @@ export function ObfuscationLabScreen({
                     >
                       <div className="border border-[var(--status-err-border)] bg-[var(--status-err-bg)] p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[10px] text-[var(--status-err-fg)]">
+                          <span className="pb-mono-label text-[11px] text-[var(--status-err-fg)]">
                             Naive Ctrl+F / Regex Search
                           </span>
                           <span className="pb-badge pb-badge-err">
@@ -359,7 +359,7 @@ export function ObfuscationLabScreen({
 
                       <div className="border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[10px] text-[var(--status-ok-fg)]">
+                          <span className="pb-mono-label text-[11px] text-[var(--status-ok-fg)]">
                             Forensic Unicode &amp; OOXML Scan
                           </span>
                           <span className="pb-badge pb-badge-ok">
@@ -380,7 +380,7 @@ export function ObfuscationLabScreen({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className="pb-mono-label text-[10px] text-[var(--muted)] block mb-0.5">
+                        <span className="pb-mono-label text-[11px] text-[var(--muted)] block mb-0.5">
                           Live LLM Stress-Test (OpenRouter)
                         </span>
                         <p className="text-xs text-[var(--body-ink)] m-0">
@@ -437,7 +437,7 @@ export function ObfuscationLabScreen({
                       <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                         Lens 1 · What an Attorney Visually Sees (Rendered Page)
                       </h3>
-                      <span className="font-mono text-[10px] text-[var(--muted)]">
+                      <span className="font-mono text-[11px] text-[var(--muted)]">
                         Appears benign on cursory visual skim
                       </span>
                     </div>
@@ -453,7 +453,7 @@ export function ObfuscationLabScreen({
                         <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Lens 2 · Forensic Unicode &amp; Markup X-Ray (Copy/Download Disabled)
                         </h3>
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
+                        <span className="font-mono text-[11px] text-[var(--muted)]">
                           Hidden codepoints &amp; tags exposed inline
                         </span>
                       </div>
@@ -484,7 +484,7 @@ export function ObfuscationLabScreen({
 
                   {/* Legal Risk Impact */}
                   <div className="pb-meta-panel-warn space-y-1.5">
-                    <span className="pb-mono-label text-[10px] text-[var(--status-warn-fg)]">
+                    <span className="pb-mono-label text-[11px] text-[var(--status-warn-fg)]">
                       Why This Is a Serious Legal &amp; AI Security Problem
                     </span>
                     <p className="text-sm text-[var(--status-warn-fg)] m-0 leading-relaxed">

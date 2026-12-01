@@ -1,0 +1,174 @@
+{
+  "id": "pb-fund-side-letter",
+  "title": "Private Fund LP Side Letter",
+  "description": "Side letter between a private fund (venture fund, SPV, rolling or scout vehicle) and a Limited Partner modifying or supplementing the LPA: MFN elections, fee and carry terms, transfers, excuse rights, confidentiality and FOIA, reporting, and regulatory or tax status.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Private Fund LP Side Letter Playbook",
+    "agreement_type": "private fund side letter",
+    "party_vocabulary": "General Partner / Limited Partner",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Hold side letter concessions to what the fund can administer at scale: narrow MFN, no fee or carry economics borne by other LPs, transfers that keep the fund within its Investment Company Act exemption and outside ERISA plan-asset status, and FOIA or confidentiality terms that protect portfolio companies.",
+      "name": "Private Fund LP Side Letter Playbook",
+      "audience": "legal",
+      "our_side": "general partner / fund",
+      "contract_type": "private fund side letter",
+      "granularity": "default",
+      "notes": "GP-side positions for reviewing LP side letter requests against the LPA. Positions assume a fund relying on Section 3(c)(1) or 3(c)(7) of the Investment Company Act and offered under Regulation D.",
+      "governing_law": "Delaware"
+    },
+    "summary": "GP-side playbook for LP side letter requests: scope MFN rights, keep fee and carry concessions from shifting cost to other LPs, condition transfers on investor eligibility and the fund's exemptions, and bound confidentiality, reporting and regulatory undertakings.",
+    "ai_notes": "Use General Partner / Limited Partner terminology. Compare every request against the LPA and the MFN pool; flag any term that changes economics for, or must be disclosed to, other Limited Partners.",
+    "source_excerpt": "Side letter requests covering most-favored-nation elections, management fee and carried interest reductions, transfers to affiliates, excuse rights, FOIA and confidentiality, bespoke reporting, and tax or ERISA status.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "sl-mfn-scope",
+        "topic": "Most-Favored-Nation Election",
+        "preferred": "Limit MFN rights to terms granted to Limited Partners with an equal or smaller capital commitment, elected within 30 days of the General Partner's MFN disclosure, and exclude terms tied to an investor's regulatory, tax, legal or policy status, advisory committee seats, and fee or carry terms conditioned on commitment size.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Extend MFN to terms granted to Limited Partners whose commitments are up to 25% larger, keeping the same carve-outs and election window.",
+            "risk": "yellow"
+          },
+          {
+            "rank": 2,
+            "text": "Grant MFN without a commitment-size tier but keep the status-based, advisory committee and economics carve-outs.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "An unlimited MFN that reaches every term granted to any Limited Partner, past or future, with no carve-outs and no election deadline.",
+        "risk": "red",
+        "sample_language": "The General Partner shall make available to the Limited Partner any rights granted to another limited partner whose Commitment is equal to or less than the Limited Partner's Commitment, other than Excluded Terms, provided the Limited Partner elects such rights in writing within thirty (30) days after receipt of the General Partner's MFN notice.",
+        "escalate_when": "The Limited Partner requires an uncapped MFN, refuses the status-based carve-outs, or is an anchor investor whose MFN would reprice terms already granted.",
+        "source_quote": "The Limited Partner shall be entitled to the benefit of any more favorable term granted to any other investor in the Fund.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "An open-ended MFN makes every later concession available to this investor and cannot be administered across thousands of vehicles."
+      },
+      {
+        "id": "sl-fee-carry",
+        "topic": "Management Fee and Carried Interest Concessions",
+        "preferred": "Grant fee or carry reductions only under a published commitment-size schedule in the LPA or offering documents, borne solely by the General Partner, and disclosed to all Limited Partners.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow a bespoke reduction for a strategic investor if the General Partner bears its full cost and the term is disclosed to the other Limited Partners before their final close.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Rebates or offsets paid from fund assets, so that other Limited Partners bear the cost of one investor's lower fee or carry, or undisclosed economic preferences.",
+        "risk": "red",
+        "sample_language": "Any reduction of the Management Fee or Carried Interest applicable to the Limited Partner shall be borne solely by the General Partner and shall not reduce distributions to, or increase expenses allocated to, any other limited partner.",
+        "escalate_when": "The request moves fund expenses or distributions between Limited Partners, or the General Partner will not disclose the concession to other investors.",
+        "source_quote": "The Management Fee payable by the Limited Partner shall be reduced by fifty percent (50%), with the difference credited against Fund Expenses.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Economic preferences that shift cost to other investors raise fiduciary and disclosure issues for the adviser; the SEC's 2023 preferential-treatment rule was vacated in 2024, but disclosure obligations under the Advisers Act antifraud provisions remain."
+      },
+      {
+        "id": "sl-transfers",
+        "topic": "Transfers to Affiliates",
+        "preferred": "Permit transfers to the Limited Partner's controlled affiliates with General Partner consent not to be unreasonably withheld, conditioned on the transferee being an accredited investor (and a qualified purchaser for a 3(c)(7) fund), giving the LPA representations, and the transfer not causing the fund to exceed 100 beneficial owners under Section 3(c)(1), become a publicly traded partnership, or hold ERISA plan assets.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit affiliate transfers without consent on 10 business days' notice, subject to the same eligibility, exemption and plan-asset conditions.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "A free right to transfer to any affiliate or successor without consent, eligibility review, or conditions protecting the fund's Investment Company Act exemption and plan-asset status.",
+        "risk": "red",
+        "sample_language": "The Limited Partner may Transfer all or part of its Interest to an Affiliate with the prior written consent of the General Partner, not to be unreasonably withheld, provided the transferee satisfies the eligibility requirements of the Partnership Agreement and such Transfer would not cause the Partnership to lose its exemption under the Investment Company Act or to hold Plan Assets.",
+        "escalate_when": "The transferee's eligibility cannot be confirmed, the fund is near the 100-owner limit, or benefit-plan investors would approach 25% of any class.",
+        "source_quote": "The Limited Partner may transfer its Interest to any Affiliate at any time without the consent of the General Partner.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "An unconditioned transfer can break the fund's 3(c)(1) or 3(c)(7) exemption, admit an ineligible investor, or trigger plan-asset status."
+      },
+      {
+        "id": "sl-excuse",
+        "topic": "Excuse Rights",
+        "preferred": "Excuse the Limited Partner from an investment only where participation would violate applicable law or its written investment policy delivered at closing, on notice within 10 business days of the capital call.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Add excuse for specified sectors listed in a schedule to the side letter, on the same notice terms.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "Discretionary opt-outs from any investment, or excuse rights the General Partner learns of only after a capital call is funded.",
+        "risk": "yellow",
+        "sample_language": "The Limited Partner shall be excused from participating in an Investment to the extent participation would violate applicable law or the investment policy delivered to the General Partner at the Limited Partner's admission, provided the Limited Partner notifies the General Partner within ten (10) Business Days after the related capital call notice.",
+        "escalate_when": "The Limited Partner asks for discretionary excuse or a sector list broad enough to remove it from most investments.",
+        "source_quote": "The Limited Partner may elect not to participate in any Investment in its sole discretion.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Discretionary excuse turns a commitment into an option and complicates allocations and capital calls."
+      },
+      {
+        "id": "sl-confidentiality-foia",
+        "topic": "Confidentiality and Public Records Disclosure",
+        "preferred": "Allow disclosure required by a public records or freedom-of-information law, limited to fund-level information, with prompt notice to the General Partner and use of available exemptions for portfolio company information.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Permit disclosure of fund-level returns and the Limited Partner's own commitment, distributions and fees, with portfolio company information withheld.",
+            "risk": "green"
+          }
+        ],
+        "avoid": "A general right to disclose fund or portfolio company information, or a waiver of the General Partner's right to notice and to seek protective treatment.",
+        "risk": "yellow",
+        "sample_language": "If the Limited Partner is required by a public records law to disclose Confidential Information, it shall notify the General Partner promptly, disclose only fund-level information, and claim all available exemptions for information concerning Portfolio Companies.",
+        "escalate_when": "The Limited Partner will not limit disclosure to fund-level information or refuses notice before disclosure.",
+        "source_quote": "The Limited Partner may disclose any information received from the Fund as it deems appropriate.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Portfolio companies share non-public information on the expectation that it stays with the fund."
+      },
+      {
+        "id": "sl-reporting",
+        "topic": "Bespoke Reporting and Information Rights",
+        "preferred": "Provide the reports the LPA gives all Limited Partners; supply additional reports only in the fund's standard formats, at the Limited Partner's cost, and never portfolio company information beyond what other Limited Partners receive.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Deliver a reasonable additional template (for example an ESG or regulatory questionnaire) once a year, at the General Partner's cost.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Open-ended obligations to produce custom reports on request, or access to portfolio company information not available to other Limited Partners.",
+        "risk": "yellow",
+        "sample_language": "The General Partner shall use commercially reasonable efforts to provide such additional information as the Limited Partner reasonably requests to satisfy its regulatory reporting obligations, at the Limited Partner's expense, to the extent available to the General Partner in the ordinary course.",
+        "escalate_when": "The requested reports require data the fund does not collect or information that would give this investor an informational advantage.",
+        "source_quote": "The General Partner shall provide any information the Limited Partner requests within ten (10) days.",
+        "raise_mode": "reactive",
+        "confidence": 1,
+        "rationale": "Custom reporting does not scale across a platform of funds and can create selective-disclosure problems."
+      },
+      {
+        "id": "sl-regulatory-tax",
+        "topic": "Regulatory, Tax and ERISA Undertakings",
+        "preferred": "Give efforts-based covenants only: use commercially reasonable efforts to structure investments to limit UBTI or ECI where consistent with the fund's objectives, and to operate so that fund assets are not plan assets, without guaranteeing tax outcomes.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Offer a blocker or parallel vehicle for tax-exempt or non-U.S. Limited Partners at their cost, where the General Partner already operates one.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Guarantees of a tax result, indemnities for an investor's tax liability, or undertakings that require the fund to forgo investments for one investor's status.",
+        "risk": "red",
+        "sample_language": "The General Partner shall use commercially reasonable efforts to structure Investments so as to minimize UBTI to the Limited Partner, to the extent consistent with the investment objectives of the Partnership, it being understood that the General Partner makes no representation as to the tax consequences to the Limited Partner.",
+        "escalate_when": "The Limited Partner asks for a tax indemnity or a covenant that would restrict the fund's investment program.",
+        "source_quote": "The General Partner covenants that the Limited Partner will not recognize any UBTI from its investment in the Fund.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "The fund cannot control an investor's tax position; outcome guarantees convert a structuring preference into fund liability."
+      }
+    ]
+  }
+}

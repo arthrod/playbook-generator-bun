@@ -27,4 +27,9 @@ describe("shared secret redaction", () => {
     );
     expect(sanitizeErrorText("plain failure", undefined)).toBe("plain failure");
   });
+  it("keeps token counts while blanking token-valued fields", () => {
+    expect(
+      redactSecrets({ usage: { prompt_tokens: 11, total_tokens: 18 }, token: "t", access_token: "a", password: "p" }),
+    ).toEqual({ usage: { prompt_tokens: 11, total_tokens: 18 }, token: "[REDACTED]", access_token: "[REDACTED]", password: "[REDACTED]" });
+  });
 });

@@ -10,6 +10,7 @@ import { callHelp } from "./session.ts";
 import type { PlaybookBrief, Stage } from "../shared/types.ts";
 
 import { downloadSessionLogs } from "./session_logs.ts";
+import { openModelTranscript } from "./transcript.tsx";
 
 export type WorkspaceView =
   | "hub"
@@ -120,6 +121,14 @@ function AppHeader({
               Settings
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => openModelTranscript()}
+            className="app-reset"
+            data-testid="header-open-transcript"
+          >
+            Model Transcript
+          </button>
           <button
             type="button"
             onClick={() => void downloadSessionLogs()}

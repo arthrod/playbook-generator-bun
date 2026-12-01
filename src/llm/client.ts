@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { traceModelCall } from "../server/model-trace.ts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -146,13 +147,20 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
       "OPENROUTER_API_KEY is not configured in environment or .env",
     );
   }
-  return new OpenAI({
+  const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
     defaultHeaders: config.defaultHeaders,
     timeout: opts?.timeoutMs ?? 60_000,
     maxRetries: opts?.maxRetries ?? 1,
   });
+  // Every chat completion is recorded in full in the caller's session log
+  // when it runs inside withModelTrace() (src/server/model-trace.ts).
+  const completions = client.chat.completions;
+  const create = completions.create.bind(completions);
+  completions.create = ((body: Parameters<typeof create>[0], options?: Parameters<typeof create>[1]) =>
+    traceModelCall(body, () => create(body, options))) as typeof completions.create;
+  return client;
 }
 
 /**

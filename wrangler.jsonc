@@ -3,6 +3,10 @@
   "name": "playbook-generator-demo",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-01-01",
+  "routes": [
+    { "pattern": "playbooks.arthur.law", "custom_domain": true },
+    { "pattern": "www.playbooks.arthur.law", "custom_domain": true }
+  ],
   "containers": [
     {
       "class_name": "PlaybookDemoContainer",
