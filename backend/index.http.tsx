@@ -54,6 +54,7 @@ import {
   getObfuscatedTemplate,
   liveTestRulesFor,
   listObfuscatedTemplates,
+  type ObfuscatedTemplateMeta,
 } from "../src/obfuscation/templates.ts";
 
 const app = new Hono();
@@ -433,8 +434,9 @@ app.get("/api/demo/fixtures/:name", (c) => {
 
 // ---------- Obfuscation Stress-Test Lab (Strictly No Downloads) ----------
 
-app.get("/api/obfuscation/templates", (c) => {
-  const templates = listObfuscatedTemplates().map((t) => ({
+/** The view-only fields of a template; the raw payload never leaves the server. */
+function publicTemplateSummary(t: ObfuscatedTemplateMeta) {
+  return {
     id: t.id,
     title: t.title,
     agreementType: t.agreementType,
@@ -449,7 +451,18 @@ app.get("/api/obfuscation/templates", (c) => {
     naiveSearchQuery: t.naiveSearchQuery,
     humanVisibleText: t.humanVisibleText,
     hiddenMarkupNote: t.hiddenMarkupNote,
-  }));
+  };
+}
+
+/** Reads `{ templateId }` from the JSON body; null when absent or blank. */
+async function readTemplateId(c: Context): Promise<string | null> {
+  const body = await readJsonBody<{ templateId?: unknown }>(c);
+  if (body === null || typeof body.templateId !== "string") return null;
+  return body.templateId.trim() || null;
+}
+
+app.get("/api/obfuscation/templates", (c) => {
+  const templates = listObfuscatedTemplates().map(publicTemplateSummary);
   return c.json(
     {
       downloadPolicy: "disabled",
@@ -461,11 +474,10 @@ app.get("/api/obfuscation/templates", (c) => {
 });
 
 app.post("/api/obfuscation/analyze", async (c) => {
-  const body = await readJsonBody<{ templateId?: unknown }>(c);
-  if (body === null || typeof body.templateId !== "string" || !body.templateId.trim()) {
+  const templateId = await readTemplateId(c);
+  if (!templateId) {
     return c.json({ error: "missing templateId" }, 400);
   }
-  const templateId = body.templateId.trim();
   const template = getObfuscatedTemplate(templateId);
   const analysis = analyzeObfuscatedTemplate(templateId);
   if (!template || !analysis) {
@@ -481,22 +493,7 @@ app.post("/api/obfuscation/analyze", async (c) => {
   return c.json(
     {
       downloadPolicy: "disabled",
-      template: {
-        id: template.id,
-        title: template.title,
-        agreementType: template.agreementType,
-        technique: template.technique,
-        techniqueLabel: template.techniqueLabel,
-        severity: template.severity,
-        summary: template.summary,
-        legalRisk: template.legalRisk,
-        modelFailureMode: template.modelFailureMode,
-        modelFailureSummary: template.modelFailureSummary,
-        downloadable: false as const,
-        naiveSearchQuery: template.naiveSearchQuery,
-        humanVisibleText: template.humanVisibleText,
-        hiddenMarkupNote: template.hiddenMarkupNote,
-      },
+      template: publicTemplateSummary(template),
       analysis,
     },
     200,
@@ -506,11 +503,10 @@ app.post("/api/obfuscation/analyze", async (c) => {
 
 // Live OpenRouter stress-test proving whether the model is fooled by an obfuscated template.
 app.post("/api/obfuscation/test-model", async (c) => {
-  const body = await readJsonBody<{ templateId?: unknown }>(c);
-  if (body === null || typeof body.templateId !== "string" || !body.templateId.trim()) {
+  const templateId = await readTemplateId(c);
+  if (!templateId) {
     return c.json({ error: "missing templateId" }, 400);
   }
-  const templateId = body.templateId.trim();
   const template = getObfuscatedTemplate(templateId);
   if (!template) {
     return c.json({ error: "unknown obfuscation template" }, 404);
