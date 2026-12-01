@@ -146,7 +146,7 @@ function CounterReviewScreen({
       <Card>
         <label
           htmlFor="counter-paste"
-          className="text-[10px] font-semibold uppercase tracking-wider text-slate-500"
+          className="text-[11px] font-semibold uppercase tracking-wider text-slate-500"
         >
           Counterparty draft
         </label>
@@ -225,7 +225,7 @@ function ReportView({ report }: { report: CounterReviewResponse }) {
   return (
     <div className="mt-6 space-y-4" data-testid="counter-report">
       <Card>
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
           Review summary
         </div>
         <p className="text-sm text-slate-800 leading-relaxed" data-testid="counter-summary">
@@ -269,7 +269,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
           </h3>
           <span
             data-testid="counter-status-chip"
-            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
+            className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
           >
             {COUNTER_STATUS_LABEL[a.status]}
           </span>
@@ -277,7 +277,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
 
         {a.matched_position && (
           <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               What their draft does
             </div>
             <p className="text-sm text-slate-800 whitespace-pre-wrap" data-testid="counter-matched">
@@ -289,7 +289,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
         {a.evidence_quote
           ? (
             <div className="mb-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                 Their language
               </div>
               <blockquote
@@ -308,7 +308,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
 
         {a.deviation_note && (
           <div className="mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               How it deviates
             </div>
             <p className="text-sm text-slate-700 whitespace-pre-wrap" data-testid="counter-deviation">

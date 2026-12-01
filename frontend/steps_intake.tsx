@@ -191,7 +191,7 @@ function ElicitStep({
 
   return (
     <Card>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
         AI elicitation
       </div>
       <h2 className="text-xl font-semibold mb-1">Confirm context</h2>
@@ -247,7 +247,7 @@ function ElicitStep({
                     : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
                 }
               >
-                <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
+                <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-0.5">
                   Your answer
                 </div>
                 {display || "Pick a suggestion or write your own…"}
@@ -334,7 +334,7 @@ function ElicitStep({
                 : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
             }
           >
-            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
+            <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-0.5">
               Your answer
             </div>
             {govLawCustom.trim() || govLaw || "No jurisdiction selected"}

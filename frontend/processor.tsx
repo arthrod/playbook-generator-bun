@@ -490,7 +490,7 @@ function ProcessorWorkspace({
             {errorMessage && <ErrorBox message={errorMessage} />}
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 Quick demo files:
               </span>
               {SAMPLE_DOCUMENTS.map((sample) => (
@@ -568,7 +568,7 @@ function ProcessorWorkspace({
                           </span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                          <span className="pb-mono-label text-[10px] text-[var(--ink)]">
+                          <span className="pb-mono-label text-[11px] text-[var(--ink)]">
                             {rev.kind}
                           </span>
                           <span>·</span>
@@ -646,7 +646,7 @@ function ProcessorWorkspace({
                       {selectedReview.classification && (
                         <div className="pb-meta-panel space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                               Decision Model
                             </span>
                             <span
@@ -678,7 +678,7 @@ function ProcessorWorkspace({
                           }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                               Prior-Draft Assessment
                             </span>
                             <span
@@ -712,7 +712,7 @@ function ProcessorWorkspace({
 
                   {selectedReview.warnings.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                      <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                         Warnings:
                       </span>
                       {selectedReview.warnings.map((w) => (
@@ -740,7 +740,7 @@ function ProcessorWorkspace({
                         <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
                         </h3>
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
+                        <span className="font-mono text-[11px] text-[var(--muted)]">
                           Internal notes stay here · External comments enter DOCX
                         </span>
                       </div>
@@ -809,7 +809,7 @@ function ProcessorWorkspace({
                               </div>
 
                               <div className="pb-note-internal">
-                                <span className="pb-mono-label text-[10px] mr-2">
+                                <span className="pb-mono-label text-[11px] mr-2">
                                   Internal Attorney Note:
                                 </span>
                                 {op.internal_comment}
@@ -817,7 +817,7 @@ function ProcessorWorkspace({
 
                               {op.comment_in_redline ? (
                                 <div className="pb-note-external">
-                                  <span className="pb-mono-label text-[10px] mr-2">
+                                  <span className="pb-mono-label text-[11px] mr-2">
                                     In Deliverable Redline DOCX:
                                   </span>
                                   {op.comment_in_redline}

@@ -186,7 +186,7 @@ function ReviewStep({
         )}
         {session.summary && (
           <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               AI summary
             </div>
             {session.summary}
@@ -194,7 +194,7 @@ function ReviewStep({
         )}
         {session.ai_notes && (
           <div className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">
               Notes for you
             </div>
             {session.ai_notes}
@@ -495,7 +495,7 @@ function ElicitRuleCard({
                 {rule.topic || "Untitled topic"}
               </h3>
               <span
-                className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 border ${riskColor(rule.risk)}`}
+                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border ${riskColor(rule.risk)}`}
               >
                 {rule.risk}
               </span>
@@ -524,7 +524,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="pb-mono-label text-[10px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--mark)]"
+                className="pb-mono-label text-[11px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--mark)]"
               >
                 Link
               </button>
@@ -533,7 +533,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="pb-mono-label text-[10px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                className="pb-mono-label text-[11px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
               >
                 Linking… cancel
               </button>
@@ -542,7 +542,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onLinkWith}
-                className={"pb-mono-label text-[10px] px-3 py-1.5 border " +
+                className={"pb-mono-label text-[11px] px-3 py-1.5 border " +
                   (linkedToSource
                     ? "border-[var(--status-err-border)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
                     : "border-[var(--ink)] bg-[var(--mark)] text-[var(--ink)]")}
@@ -566,7 +566,7 @@ function ElicitRuleCard({
                 : "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)]")
             }
           >
-            <div className="pb-mono-label text-[10px] mb-1 text-[var(--muted)]">
+            <div className="pb-mono-label text-[11px] mb-1 text-[var(--muted)]">
               {customized || isCustomPreferred ? "Your preferred position" : "AI recommended (still yours until you change it)"}
             </div>
             <div className="text-sm font-medium text-[var(--ink)] whitespace-pre-wrap">
@@ -578,7 +578,7 @@ function ElicitRuleCard({
 
           {/* Elicitation: preferred alternatives as chips */}
           <div className="mb-4">
-            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-2">
+            <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-2">
               Pick a preferred position
             </div>
             <div className="space-y-2">
@@ -652,7 +652,7 @@ function ElicitRuleCard({
 
           {/* Risk elicitation */}
           <div className="mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Risk (red / yellow / green)
             </div>
             <div className="flex flex-wrap gap-2">
@@ -666,7 +666,7 @@ function ElicitRuleCard({
 
           {/* Raise mode */}
           <div className="mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Raise proactively or only react?
             </div>
             <div className="flex flex-wrap gap-2">
@@ -684,7 +684,7 @@ function ElicitRuleCard({
 
           {/* Escalate */}
           <div className="mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Escalate deviations to
             </div>
             <div className="flex flex-wrap gap-2">
@@ -716,7 +716,7 @@ function ElicitRuleCard({
 
           {/* Avoid — editable */}
           <div className="mb-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
               Positions to avoid (NO-GO)
             </div>
             <textarea
@@ -730,7 +730,7 @@ function ElicitRuleCard({
           {/* Fallbacks left after pick */}
           {rule.alternates.length > 0 && (
             <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                 Remaining fallbacks (if preferred is rejected in negotiation)
               </div>
               <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
@@ -825,7 +825,7 @@ function ConfirmStep({
 
   return (
     <Card>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
         Final check
       </div>
       <h2 className="text-2xl font-semibold mb-2">Confirm this playbook</h2>
@@ -860,7 +860,7 @@ function ConfirmStep({
               return (
                 <li key={r.id} className="text-sm flex gap-2 items-start">
                   <span
-                    className={`mt-0.5 shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${riskColor(r.risk)}`}
+                    className={`mt-0.5 shrink-0 text-[11px] font-bold uppercase px-1.5 py-0.5 rounded border ${riskColor(r.risk)}`}
                   >
                     {r.risk[0]}
                   </span>
@@ -953,7 +953,7 @@ function ConfirmStep({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         {label}
       </div>
       <div className="text-sm font-medium text-slate-900 mt-0.5 break-words">{value}</div>

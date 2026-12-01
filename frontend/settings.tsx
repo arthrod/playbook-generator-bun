@@ -231,7 +231,7 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
                 01 · OpenRouter Inference Configuration
               </p>
               <h2 className="!text-xl m-0">API Key &amp; Model Override</h2>
@@ -401,7 +401,7 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
                 02 · Session-Exclusive Diagnostics
               </p>
               <h2 className="!text-xl m-0">Download Session Logs</h2>
