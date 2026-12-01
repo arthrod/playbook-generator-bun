@@ -9,19 +9,19 @@ import {
   UNIVERSAL_PLAYBOOK_ID,
 } from "../../playbooks/catalog.ts";
 
-describe("playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)", () => {
-  it("exposes 11 playbooks: 10 specific + 1 universal fallback", () => {
+describe("playbooks/catalog.ts (12 specific + 1 universal ACC playbooks)", () => {
+  it("exposes 13 playbooks: 12 specific + 1 universal fallback", () => {
     const all = getCatalogPlaybooks();
-    expect(all.length).toBe(11);
+    expect(all.length).toBe(13);
 
     const specific = all.filter((p) => !p.isUniversal);
     const universal = all.filter((p) => p.isUniversal);
-    expect(specific.length).toBe(10);
+    expect(specific.length).toBe(12);
     expect(universal.length).toBe(1);
     expect(universal[0].id).toBe(UNIVERSAL_PLAYBOOK_ID);
 
     const uniqueIds = new Set(all.map((p) => p.id));
-    expect(uniqueIds.size).toBe(11);
+    expect(uniqueIds.size).toBe(13);
   });
 
   it("resolves alias default-best-practices to pb-universal-other and returns null for unknown IDs", () => {
@@ -36,9 +36,9 @@ describe("playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)", () =>
     expect(getCatalogPlaybookById("does-not-exist")).toBeNull();
   });
 
-  it("returns exactly 10 non-universal summaries for the 13-way Decision Model", () => {
+  it("returns exactly 12 non-universal summaries for the 15-way Decision Model", () => {
     const summaries = getDecisionCatalogSummaries();
-    expect(summaries.length).toBe(10);
+    expect(summaries.length).toBe(12);
     for (const s of summaries) {
       expect(s.id).not.toBe(UNIVERSAL_PLAYBOOK_ID);
       expect(s.title.trim().length).toBeGreaterThan(3);
@@ -58,7 +58,7 @@ describe("playbooks/catalog.ts (10 specific + 1 universal ACC playbooks)", () =>
     );
   });
 
-  it("passes assertPlaybookRecord for all 11 playbooks with 6-8 substantive rules and zero SaaS leakage on non-SaaS agreements", () => {
+  it("passes assertPlaybookRecord for all 13 playbooks with 6-8 substantive rules and zero SaaS leakage on non-SaaS agreements", () => {
     const all = getCatalogPlaybooks();
     for (const pb of all) {
       expect(() => assertPlaybookRecord(pb.record)).not.toThrow();

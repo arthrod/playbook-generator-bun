@@ -225,6 +225,28 @@ const PLAYBOOK_MATCHERS: readonly PlaybookMatcher[] = [
       "escrow",
     ],
   },
+  {
+    id: "pb-fund-side-letter",
+    label: "Private Fund LP Side Letter",
+    strong: [
+      "side letter",
+      "limited partnership agreement",
+      "most favored nation",
+      "management fee",
+    ],
+    secondary: ["limited partner", "general partner", "capital call", "excuse", "ubti", "carried interest"],
+  },
+  {
+    id: "pb-vendor-data-ai",
+    label: "Vendor Agreement: Data Rights, Retention and AI Training",
+    strong: [
+      "machine learning models",
+      "ai document assistant",
+      "ai model providers",
+      "license to customer data",
+    ],
+    secondary: ["customer data", "aggregated data", "outputs", "retention", "service providers"],
+  },
 ];
 
 const NON_LEGAL_CUES: readonly string[] = [

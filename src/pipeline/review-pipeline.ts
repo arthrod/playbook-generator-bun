@@ -204,7 +204,7 @@ export function createReviewPipeline(
     // 3. Extract paragraphs for classification & chunked review
     const paragraphs: Paragraph[] = await docxEngine.readParagraphs(workingDocx);
 
-    // 4. Resolve playbook: 13-way auto classification vs manual selection
+    // 4. Resolve playbook: 15-way auto classification vs manual selection
     let classification: ClassificationResult | null = null;
     let selectedPlaybook: CatalogPlaybook | null = null;
 

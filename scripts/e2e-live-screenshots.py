@@ -271,7 +271,7 @@ def main() -> int:
                 # 2. Switch to Processor Dashboard
                 page.click("text=Process & Redline Agreement")
                 page.wait_for_selector("#processor-file", timeout=10000)
-                page.wait_for_selector("text=11 playbooks loaded in catalog", timeout=10000)
+                page.wait_for_selector("text=13 playbooks loaded in catalog", timeout=10000)
                 page.wait_for_timeout(300)
                 page.screenshot(path=str(OUT_DIR / "02-processor-upload.png"), full_page=True)
                 print("[e2e] Saved 02-processor-upload.png")

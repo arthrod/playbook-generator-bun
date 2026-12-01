@@ -15,7 +15,7 @@ import { FakeLlmProvider } from "../../src/llm/fake.ts";
 const CATALOG = getDecisionCatalogSummaries();
 const VALID_IDS = CATALOG.map((c) => c.id);
 
-describe("13-way Document Classification Model (src/review/classifier.ts)", () => {
+describe("15-way Document Classification Model (src/review/classifier.ts)", () => {
   it("extractClassificationSample returns full document losslessly when within maxChars", () => {
     const paragraphs: Paragraph[] = [
       { id: "p0", index: 0, text: "MUTUAL NON-DISCLOSURE AGREEMENT", sectionPath: [] },
@@ -59,7 +59,7 @@ describe("13-way Document Classification Model (src/review/classifier.ts)", () =
       CATALOG,
     );
 
-    expect(CATALOG.length).toBe(10);
+    expect(CATALOG.length).toBe(12);
     for (const item of CATALOG) {
       expect(system).toContain(item.id);
       expect(system).toContain(item.title);
@@ -298,6 +298,6 @@ it("describes the number of routing outcomes using the supplied catalog", () => 
   const { system } = buildClassificationPrompt("Example franchise", "sample.docx", extended);
 
   expect(system).toContain('id="pb-franchise"');
-  expect(system).toContain("11 specific commercial agreement playbooks");
-  expect(system).toContain("14 mutually exclusive outcomes");
+  expect(system).toContain("13 specific commercial agreement playbooks");
+  expect(system).toContain("16 mutually exclusive outcomes");
 });

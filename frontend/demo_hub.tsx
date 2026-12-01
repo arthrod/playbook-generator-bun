@@ -15,9 +15,61 @@ import {
 } from "./session_logs.ts";
 
 export type DemoFixtureName =
+  | "lp-side-letter.docx"
+  | "vendor-ai-terms.docx"
   | "small.docx"
   | "counterparty-redlined.docx"
   | "not-legal.docx";
+
+interface SampleDocument {
+  file: DemoFixtureName;
+  label: string;
+  badge: "ok" | "warn" | "err";
+  description: string;
+  action: string;
+}
+
+/** Bundled documents the Redline Pipeline can load in one click. */
+export const SAMPLE_DOCUMENTS: readonly SampleDocument[] = [
+  {
+    file: "lp-side-letter.docx",
+    label: "LP Side Letter",
+    badge: "warn",
+    description:
+      "An LP's side letter asking for an uncapped MFN, a fee rebate charged to fund expenses, free affiliate transfers, discretionary excuse and a UBTI guarantee. Matches the Private Fund LP Side Letter playbook.",
+    action: "Review Side Letter",
+  },
+  {
+    file: "vendor-ai-terms.docx",
+    label: "AI Vendor Terms",
+    badge: "warn",
+    description:
+      "An AI document tool's terms that train on customer data, claim the outputs, keep data indefinitely and cap liability at 12 months' fees. Matches the Vendor Data Rights and AI Training playbook.",
+    action: "Review Vendor Terms",
+  },
+  {
+    file: "small.docx",
+    label: "Clean NDA",
+    badge: "ok",
+    description: "A standard mutual NDA. Matches the Mutual NDA playbook and produces clean redlines.",
+    action: "Review NDA",
+  },
+  {
+    file: "counterparty-redlined.docx",
+    label: "Counterparty Turn",
+    badge: "warn",
+    description:
+      "Carries the other side's tracked changes and margin comments, so the review answers them instead of redlining over them.",
+    action: "Review Counterparty Draft",
+  },
+  {
+    file: "not-legal.docx",
+    label: "Triage Gate",
+    badge: "err",
+    description: "A cake recipe. Shows the classifier refusing a non-legal upload without redlining it.",
+    action: "Run Triage Test",
+  },
+];
 
 interface DemoHubScreenProps {
   onOpenBuilder: () => void;
@@ -347,70 +399,29 @@ export function DemoHubScreen({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="pb-meta-panel flex flex-col justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="pb-badge pb-badge-ok">Clean NDA</span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">small.docx</span>
-                </div>
-                <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
-                  Standard Mutual NDA. Auto-matches <code>pb-mutual-nda</code>, applies clean redlines, and populates Attorney Skim View.
-                </p>
-              </div>
-              <GhostButton
-                onClick={() => {
-                  logClientEvent("info", "demo_hub.sample_fixture", { fixture: "small.docx" });
-                  onOpenProcessor("small.docx");
-                }}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {SAMPLE_DOCUMENTS.map((sample) => (
+              <div
+                key={sample.file}
+                className={`${sample.badge === "warn" ? "pb-meta-panel-warn" : "pb-meta-panel"} flex flex-col justify-between gap-3`}
               >
-                Load Clean NDA →
-              </GhostButton>
-            </div>
-
-            <div className="pb-meta-panel-warn flex flex-col justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="pb-badge pb-badge-warn">Counterparty Turn</span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">counterparty-redlined.docx</span>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className={`pb-badge pb-badge-${sample.badge}`}>{sample.label}</span>
+                    <span className="font-mono text-[10px] text-[var(--muted)]">{sample.file}</span>
+                  </div>
+                  <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">{sample.description}</p>
                 </div>
-                <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
-                  Contains tracked changes &amp; margin comments by Counterparty Counsel. Triggers Global Assessment mode to avoid redline ping-pong.
-                </p>
+                <GhostButton
+                  onClick={() => {
+                    logClientEvent("info", "demo_hub.sample_fixture", { fixture: sample.file });
+                    onOpenProcessor(sample.file);
+                  }}
+                >
+                  {sample.action} →
+                </GhostButton>
               </div>
-              <GhostButton
-                onClick={() => {
-                  logClientEvent("info", "demo_hub.sample_fixture", {
-                    fixture: "counterparty-redlined.docx",
-                  });
-                  onOpenProcessor("counterparty-redlined.docx");
-                }}
-              >
-                Load Counterparty Draft →
-              </GhostButton>
-            </div>
-
-            <div className="pb-meta-panel flex flex-col justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="pb-badge pb-badge-err">Triage Gate</span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">not-legal.docx</span>
-                </div>
-                <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
-                  Non-legal chocolate cake recipe. Verifies the 13-way Decision Model rejects non-legal uploads without redlining.
-                </p>
-              </div>
-              <GhostButton
-                onClick={() => {
-                  logClientEvent("info", "demo_hub.sample_fixture", {
-                    fixture: "not-legal.docx",
-                  });
-                  onOpenProcessor("not-legal.docx");
-                }}
-              >
-                Load Non-Legal Test →
-              </GhostButton>
-            </div>
+            ))}
           </div>
         </Card>
 

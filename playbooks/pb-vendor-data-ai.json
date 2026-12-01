@@ -1,0 +1,169 @@
+{
+  "id": "pb-vendor-data-ai",
+  "title": "Vendor Agreement: Data Rights, Retention and AI Training",
+  "description": "Customer-side review of vendor and technology services agreements, including AI tools, that process customer or investor data: model training on customer data, ownership of inputs and outputs, aggregated data, retention and deletion, AI subprocessors, security incidents and Regulation S-P service-provider duties.",
+  "isUniversal": false,
+  "version": 1,
+  "record": {
+    "name": "Vendor Data Rights, Retention and AI Training Playbook",
+    "agreement_type": "vendor technology services agreement",
+    "party_vocabulary": "Customer / Vendor",
+    "brief": {
+      "intent": "full_playbook",
+      "focus": "Keep customer and investor data out of vendor model training, retain ownership of inputs and outputs, bound aggregated-data rights, enforce deletion and zero-retention for AI subprocessors, and flow down security-incident and Regulation S-P obligations.",
+      "name": "Vendor Data Rights, Retention and AI Training Playbook",
+      "audience": "legal",
+      "our_side": "customer",
+      "contract_type": "vendor technology services agreement",
+      "granularity": "default",
+      "notes": "Customer-side positions for a financial services platform whose vendors may receive investor personal information and fund data.",
+      "governing_law": "New York"
+    },
+    "summary": "Customer-side playbook for vendor agreements that touch customer or investor data: no training on customer data, customer ownership of inputs and outputs, tightly defined aggregated data, deletion on a clock, zero-retention AI subprocessors, and 72-hour incident notice.",
+    "ai_notes": "Use Customer / Vendor terminology. Read definitions first: 'Customer Data', 'Usage Data', 'Aggregated Data' and 'Service Improvement' often carry the training right.",
+    "source_excerpt": "Vendor terms covering license to customer data, service improvement and model training, aggregated and de-identified data, retention after termination, subprocessors including model providers, and security incident notice.",
+    "source_filename": null,
+    "rules": [
+      {
+        "id": "vd-no-training",
+        "topic": "No Model Training on Customer Data",
+        "preferred": "Prohibit the Vendor and its subprocessors from using Customer Data, including prompts, uploaded files and outputs, to train, fine-tune, evaluate or otherwise improve any model or service other than to provide the services to Customer.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow training only on Customer's written opt-in for a named purpose, revocable at any time, with data removed from future training on revocation.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "A license to use Customer Data to 'improve the Services' or 'develop new products' that is broad enough to include model training, or an opt-out buried in a settings page.",
+        "risk": "red",
+        "sample_language": "Vendor shall not, and shall ensure its Subprocessors do not, use Customer Data (including inputs, prompts, files and Outputs) to train, fine-tune, evaluate or improve any artificial intelligence or machine learning model, except solely to provide the Services to Customer.",
+        "escalate_when": "The Vendor will not exclude training from its improvement license or cannot bind its model providers to the same restriction.",
+        "source_quote": "Customer grants Vendor a perpetual, irrevocable license to use Customer Data to improve and develop Vendor's products and services, including its machine learning models.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Training on customer data cannot be undone and can expose confidential and investor information through later model outputs."
+      },
+      {
+        "id": "vd-ownership-outputs",
+        "topic": "Ownership of Inputs and Outputs",
+        "preferred": "Customer owns all Customer Data and all Outputs generated from it; the Vendor assigns any rights it has in Outputs and receives only a limited license to process them to provide the services.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Customer owns Customer Data; the Vendor grants Customer an exclusive, perpetual, royalty-free license to Outputs.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Vendor ownership of Outputs, or a license back to the Vendor to reuse Outputs for other customers.",
+        "risk": "red",
+        "sample_language": "As between the parties, Customer owns all right, title and interest in Customer Data and Outputs. Vendor hereby assigns to Customer any rights it may have in Outputs and may use Customer Data and Outputs solely to provide the Services.",
+        "escalate_when": "The Vendor claims ownership of Outputs or of work product derived from Customer's documents.",
+        "source_quote": "All outputs, insights and derivative works generated by the Services are the property of Vendor.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Outputs often restate the confidential inputs they were generated from."
+      },
+      {
+        "id": "vd-aggregated-data",
+        "topic": "Aggregated and De-identified Data",
+        "preferred": "Permit only aggregated usage metrics about the operation of the service that do not include Customer Data content, cannot identify Customer, its investors or its portfolio companies, and are never used for model training or shared with third parties.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Allow de-identified data meeting a stated de-identification standard, with a contractual commitment not to re-identify and the training prohibition still applying.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "An undefined 'aggregated' or 'anonymized' data right that covers content, permits sale or sharing, or is carved out of the training prohibition.",
+        "risk": "yellow",
+        "sample_language": "Vendor may collect Usage Metrics solely to operate, secure and support the Services, provided Usage Metrics do not contain Customer Data content and cannot reasonably be used to identify Customer, its investors or its portfolio companies.",
+        "escalate_when": "The aggregated-data right covers document content or is used to justify training.",
+        "source_quote": "Vendor may use aggregated and anonymized Customer Data for any purpose.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "'Aggregated data' carve-outs are the usual route by which content-level rights survive a no-training clause."
+      },
+      {
+        "id": "vd-retention-deletion",
+        "topic": "Retention and Deletion",
+        "preferred": "Delete Customer Data within 30 days after termination or Customer's request, purge backups on the Vendor's normal rotation (not exceeding 90 days), and certify deletion in writing.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Return Customer Data in a standard export format before deletion, with deletion within 60 days and backups purged within 180 days.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Retention for an undefined period, retention 'as needed for business purposes', or no obligation to delete backups or data held by subprocessors.",
+        "risk": "red",
+        "sample_language": "Within thirty (30) days after termination or Customer's written request, Vendor shall delete all Customer Data, cause its Subprocessors to do the same, and certify such deletion in writing; backup copies shall be purged in the ordinary course and in any event within ninety (90) days.",
+        "escalate_when": "The Vendor cannot commit to deletion by its subprocessors or retains data for analytics after termination.",
+        "source_quote": "Vendor may retain Customer Data following termination for so long as reasonably necessary for its business purposes.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "Records-retention and privacy obligations require knowing where investor data lives after the relationship ends."
+      },
+      {
+        "id": "vd-ai-subprocessors",
+        "topic": "Subprocessors and Model Providers",
+        "preferred": "List all subprocessors, including model and inference providers; give 30 days' notice and an objection right for new ones; require zero data retention and no-training commitments from model providers, flowed down in writing.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a model provider with limited abuse-monitoring retention (for example 30 days) if it is contractually barred from training and from human review except for abuse investigations.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Unlisted model providers, the right to add subprocessors without notice, or reliance on a model provider's consumer terms.",
+        "risk": "yellow",
+        "sample_language": "Vendor shall engage only the Subprocessors listed in Exhibit B, shall give Customer thirty (30) days' notice of any new Subprocessor, and shall ensure that each provider of an artificial intelligence model processes Customer Data with zero data retention and no right to use it for training.",
+        "escalate_when": "The Vendor cannot name its model provider or the provider's terms allow training or extended retention.",
+        "source_quote": "Vendor may engage third-party service providers, including AI model providers, at its discretion.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "The model provider is where training and retention risk actually sits; the vendor's promises are only as good as its flow-down."
+      },
+      {
+        "id": "vd-incident-regsp",
+        "topic": "Security Incidents and Regulation S-P",
+        "preferred": "Require notice of any security incident affecting Customer Data as soon as possible and no later than 72 hours after discovery, with cooperation, root-cause reporting and costs of notification borne by the Vendor; for investor personal information, oblige the Vendor to meet Regulation S-P service-provider requirements, including its 72-hour notice to Customer.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept notice within 72 hours of confirmation (rather than discovery) if the Vendor gives an initial alert within 24 hours of discovery.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Notice 'without undue delay' with no outer limit, notice only of confirmed breaches, or no cooperation and cost obligations.",
+        "risk": "red",
+        "sample_language": "Vendor shall notify Customer of any Security Incident affecting Customer Data as soon as practicable and in any event within seventy-two (72) hours after becoming aware of it, and shall take the measures, and provide the information, that Customer reasonably requires to meet its obligations under applicable law, including Regulation S-P.",
+        "escalate_when": "The Vendor processes investor personal information but will not accept a 72-hour outer limit.",
+        "source_quote": "Vendor will notify Customer of any confirmed data breach without undue delay.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "The 2024 amendments to Regulation S-P require covered institutions to oversee service providers, including 72-hour notice of breaches affecting customer information."
+      },
+      {
+        "id": "vd-liability",
+        "topic": "Liability for Data and AI Output Claims",
+        "preferred": "Carve breaches of data-protection, confidentiality and no-training obligations, and third-party claims that Outputs infringe intellectual property, out of the general cap, subject to a separate super-cap of at least three times annual fees.",
+        "alternates": [
+          {
+            "rank": 1,
+            "text": "Accept a super-cap of two times annual fees for data and AI-output claims, with uncapped liability for willful misconduct.",
+            "risk": "yellow"
+          }
+        ],
+        "avoid": "Data and AI-output claims subject to the general cap of twelve months' fees, or no indemnity for infringing Outputs.",
+        "risk": "yellow",
+        "sample_language": "The limitations in Section 10.1 shall not apply to Vendor's breach of Sections 5 (Data Protection), 6 (No Training) or 7 (Confidentiality), or to Vendor's indemnity for claims that Outputs infringe third-party intellectual property, for which Vendor's aggregate liability shall not exceed three (3) times the fees paid in the preceding twelve months.",
+        "escalate_when": "The Vendor refuses any carve-out for data breaches or infringing Outputs.",
+        "source_quote": "In no event shall Vendor's aggregate liability exceed the fees paid by Customer in the twelve (12) months preceding the claim.",
+        "raise_mode": "proactive",
+        "confidence": 1,
+        "rationale": "A twelve-month fee cap is small relative to the cost of a data incident or an infringement claim built on vendor outputs."
+      }
+    ]
+  }
+}

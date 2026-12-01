@@ -15,6 +15,8 @@ import pbSoftwareLicense from "./pb-software-license.json";
 import pbConsultingIca from "./pb-consulting-ica.json";
 import pbVendorSupply from "./pb-vendor-supply.json";
 import pbMaApa from "./pb-ma-apa.json";
+import pbFundSideLetter from "./pb-fund-side-letter.json";
+import pbVendorDataAi from "./pb-vendor-data-ai.json";
 import pbUniversalOther from "./pb-universal-other.json";
 
 export const UNIVERSAL_PLAYBOOK_ID = "pb-universal-other" as const;
@@ -31,6 +33,8 @@ const CATALOG_PLAYBOOKS: readonly CatalogPlaybook[] = [
   pbConsultingIca as CatalogPlaybook,
   pbVendorSupply as CatalogPlaybook,
   pbMaApa as CatalogPlaybook,
+  pbFundSideLetter as CatalogPlaybook,
+  pbVendorDataAi as CatalogPlaybook,
   pbUniversalOther as CatalogPlaybook,
 ];
 
@@ -39,7 +43,7 @@ const CATALOG_BY_ID = new Map<string, CatalogPlaybook>(
 );
 
 /**
- * Returns all 11 catalog playbooks (10 specific agreements + 1 universal fallback).
+ * Returns all 13 catalog playbooks (12 specific agreements + 1 universal fallback).
  */
 export function getCatalogPlaybooks(): CatalogPlaybook[] {
   return [...CATALOG_PLAYBOOKS];
@@ -57,8 +61,8 @@ export function getCatalogPlaybookById(id: string): CatalogPlaybook | null {
 }
 
 /**
- * Returns ONLY the 10 specific (non-universal) playbooks as compact
- * `{ id, title, description }` summaries for the 13-way Decision Model.
+ * Returns ONLY the 12 specific (non-universal) playbooks as compact
+ * `{ id, title, description }` summaries for the 15-way Decision Model.
  * (The universal playbook corresponds to category `"other_agreement"`.)
  */
 export function getDecisionCatalogSummaries(): DecisionCatalogSummary[] {

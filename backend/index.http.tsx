@@ -67,6 +67,8 @@ app.use("/api/*", (c, next) => withModelTrace({ sessionKey: sessionLogKey(c) }, 
 
 const REPO_ROOT = join(import.meta.dir, "..");
 const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
+  "lp-side-letter.docx": "lp-side-letter.docx",
+  "vendor-ai-terms.docx": "vendor-ai-terms.docx",
   "small.docx": "small.docx",
   "counterparty-redlined.docx": "counterparty-redlined.docx",
   "not-legal.docx": "not-legal.docx",
