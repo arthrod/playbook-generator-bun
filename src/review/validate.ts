@@ -137,6 +137,11 @@ export function validateChunkOps(
   return { valid, skipped };
 }
 
+/**
+ * One op per `op|paragraphId|anchor`. When both attempts emit a valid op for
+ * the same key, the attempt-1 op wins: two competing edits on one anchor would
+ * reach the DOCX as overlapping replacements.
+ */
 function opDedupeKey(op: EditOp): string {
   return `${op.op}|${op.paragraphId}|${op.anchor}`;
 }
