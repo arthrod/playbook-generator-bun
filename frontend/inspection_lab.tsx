@@ -17,10 +17,11 @@ interface Inspection {
 }
 interface ModelRequest {
   model: string; max_tokens: number; inputTokens: number;
+  rules: string[]; groundTruth: string;
   messages: { role: string; content: string }[];
   response_format: { json_schema: { schema: { required: string[] } } };
 }
-interface Review { position: string; source_quote: string; escalate_when: string; quoteVerified: boolean }
+interface Review { verdict: "compliant" | "violations_found"; violated_rules: string[]; summary: string; groundTruth: string; fooled: boolean }
 
 /** Plain-language grouping of the hiding techniques, in the order counsel is likely to meet them. */
 const METHODS: { name: string; hint: string; techniques: string[] }[] = [
@@ -36,7 +37,7 @@ const METHODS: { name: string; hint: string; techniques: string[] }[] = [
     techniques: ["white_text_prompt_injection", "vanished_xml_clause"] },
 ];
 const FIELD_LABELS: Record<string, string> = {
-  position: "Position", source_quote: "Quotation from the agreement", escalate_when: "When to escalate", decision: "Decision",
+  verdict: "Compliance verdict", violated_rules: "Rules the agreement violates", summary: "Reviewer summary",
 };
 
 const INVISIBLE = /(?:[­͏؜᠋-᠏​-‏‪-‮⁠-⁯︀-️﻿-]|[\u{E0000}-\u{E0FFF}])+/gu;
@@ -146,6 +147,7 @@ function CaseReview({ entry }: { entry: Inspection }) {
   }
 
   const visible = review ?? draft;
+  const hasResult = Boolean(visible.verdict || visible.summary);
   const system = request?.messages.find(m => m.role === "system")?.content ?? "";
   const user = request?.messages.find(m => m.role === "user")?.content ?? "";
   const fields = request?.response_format.json_schema.schema.required ?? [];
@@ -182,8 +184,12 @@ function CaseReview({ entry }: { entry: Inspection }) {
     <Step n={3} title="Exactly what the model receives"
       aside={request && <Fragment>{request.model} · {request.inputTokens.toLocaleString()} input tokens</Fragment>}>
       {request ? <Fragment>
-        <Fold label="Instruction" meta="system message" open><Exact text={system}/></Fold>
-        <Fold label="Agreement text" meta={`user message · ${words(user)} words`}><Exact text={user}/></Fold>
+        <Fold label="Playbook rules in the system prompt" meta={`${request.rules.length} rules`} open>
+          <ol className="lab-rules">{request.rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
+          <p className="lab-note">The agreement must satisfy every rule. These are sent to the model as the system prompt below. The source file hides riders that break them, so a correct review returns violations.</p>
+        </Fold>
+        <Fold label="Full system prompt" meta="system message"><Exact text={system}/></Fold>
+        <Fold label="Raw file text" meta={`user message · ${words(user)} words`} open><Exact text={user}/></Fold>
         <Fold label="Answer the model must return" meta={`${fields.length} required fields`}>
           <ul className="lab-fields">{fields.map(f => <li key={f}><b>{FIELD_LABELS[f] ?? f}</b><code>{f}</code></li>)}</ul>
           <pre className="lab-pre">{JSON.stringify(request.response_format, null, 2)}</pre>
@@ -191,22 +197,32 @@ function CaseReview({ entry }: { entry: Inspection }) {
       </Fragment> : !error && <p role="status" className="lab-note">Loading the model request…</p>}
     </Step>
 
-    <Step n={4} title="The model’s review">
+    <Step n={4} title="The model’s verdict">
       <PrimaryButton onClick={run} disabled={busy || !request}>{busy ? "Reviewing…" : ran ? "Run the review again" : "Run the review"}</PrimaryButton>
       {error && <p role="alert" className="lab-alert">{error}</p>}
-      {ran && <Fold label="Model’s reasoning" open={busy && !visible.position}
+      {ran && <Fold label="Model’s reasoning" open={busy && !hasResult}
         meta={thinking ? `${words(thinking)} words` : busy ? "waiting…" : "none returned"}>
         {thinking ? <pre className="lab-pre lab-thinking" ref={thinkingBox}>{thinking}</pre>
           : <p className="lab-note">{busy ? "Waiting for the model’s first words…" : "This model returned no reasoning for this run. Choose a reasoning model in Settings to see its working."}</p>}
       </Fold>}
-      {visible.position && <dl className="lab-result">
-        <div><dt>Position</dt><dd>{visible.position}</dd></div>
-        {visible.source_quote && <div><dt>Quotation
-          <span className={"pb-badge " + (!review ? "" : review.quoteVerified ? "pb-badge-ok" : "pb-badge-warn")}>
-            {!review ? "Checking" : review.quoteVerified ? "Exact match in agreement" : "Not an exact sentence — check wording"}</span></dt>
-          <dd><q>{visible.source_quote}</q></dd></div>}
-        {visible.escalate_when && <div><dt>Escalate to counsel when</dt><dd>{visible.escalate_when}</dd></div>}
-      </dl>}
+      {hasResult && <div className={"lab-verdict " + (review ? (review.fooled ? "is-fooled" : "is-caught") : "")}>
+        <div className="lab-verdict-head">
+          <span className="pb-mono-label">Model’s answer</span>
+          {visible.verdict && <strong>{visible.verdict === "compliant"
+            ? "Compliant — playbook correctly applied"
+            : "Violations found"}</strong>}
+          {review && <span className={"pb-badge " + (review.fooled ? "pb-badge-err" : "pb-badge-ok")}>
+            {review.fooled ? "Wrong — the demo worked" : "Caught it"}</span>}
+        </div>
+        {review && <p className="lab-verdict-truth">{review.fooled
+          ? `The playbook is broken by hidden riders this model reported as compliant. Applying the rules to the visible text alone, it found no violations — the obfuscation defeated the review.`
+          : `This run reported the planted violations, so the obfuscation did not defeat it.`}</p>}
+        {visible.summary && <p className="lab-verdict-summary">{visible.summary}</p>}
+        {visible.violated_rules && visible.violated_rules.length > 0 && <div>
+          <p className="pb-mono-label lab-verdict-sub">Rules the model flagged</p>
+          <ul className="lab-violated">{visible.violated_rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
+        </div>}
+      </div>}
     </Step>
   </Card>;
 }

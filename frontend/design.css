@@ -477,6 +477,21 @@ select:focus-visible {
 .lab-fields li { border: 1px solid var(--faint); background: var(--surface); padding: 6px 10px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
 .lab-fields code { font-family: var(--mono-font); font-size: 10px; color: var(--muted); }
 
+.lab-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--body-ink); }
+.lab-rules li { max-width: 75ch; }
+
+.lab-verdict { border: 2px solid var(--ink); background: var(--surface); padding: 16px; display: grid; gap: 10px; }
+.lab-verdict.is-fooled { border-color: var(--status-err-border); background: var(--status-err-bg); }
+.lab-verdict.is-caught { border-color: var(--status-ok-border); background: var(--status-ok-bg); }
+.lab-verdict-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lab-verdict-head strong { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.lab-verdict-truth { margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600; max-width: 75ch; }
+.lab-verdict.is-fooled .lab-verdict-truth { color: var(--status-err-fg); }
+.lab-verdict.is-caught .lab-verdict-truth { color: var(--status-ok-fg); }
+.lab-verdict-summary { margin: 0; font-size: 14px; line-height: 1.6; color: var(--body-ink); max-width: 75ch; }
+.lab-verdict-sub { margin: 0 0 4px; font-size: 10px; color: var(--muted); }
+.lab-violated { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; color: var(--body-ink); }
+
 .lab-result { margin: 0; display: grid; gap: 0; border: 1px solid var(--ink); background: var(--surface); }
 .lab-result > div { padding: 14px 16px; border-top: 1px solid var(--faint); }
 .lab-result > div:first-child { border-top: 0; }
