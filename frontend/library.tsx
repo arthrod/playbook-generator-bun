@@ -79,7 +79,7 @@ function LibraryScreen({
               </h1>
               <p>
                 {mode === "demo"
-                  ? "A sample playbook stored in this val’s SQLite database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
+                  ? "A sample playbook stored in this server’s database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
                   : "Every playbook you have saved, latest version first. Open one to read it, export it, duplicate it into a new draft, or browse its history."}
               </p>
             </div>
@@ -91,7 +91,7 @@ function LibraryScreen({
           </div>
         </section>
 
-      {mode === "loading" && <p role="status" className="pb-mono-label text-[11px] text-[var(--muted)]">Checking library availability…</p>}
+      {mode === "loading" && <p role="status" className="pb-mono-label text-[11px] tk-text-muted">Checking library availability…</p>}
       {mode === "error" && <ErrorBox message="Could not check library availability. Close and reopen the library to retry." />}
       {mode === "demo" && (
         <DemoLibrary onDuplicate={onDuplicate} onReviewCounter={onReviewCounter} />
@@ -99,8 +99,8 @@ function LibraryScreen({
       {mode === "stored" && !token && <Card>
         <form onSubmit={(e) => { e.preventDefault(); if (enteredToken.trim()) { onTokenChange(enteredToken.trim()); setEnteredToken(""); } }}>
           <label htmlFor="library-token" className="block text-sm font-semibold mb-2">Admin access token</label>
-          <p className="text-sm text-slate-600 mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
-          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
+          <p className="text-sm tk-text-body-ink mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
+          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border tk-border-ink rounded px-3 py-2 text-sm mb-3" />
           <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Open library</PrimaryButton>
         </form>
       </Card>}
@@ -156,17 +156,17 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
   return (
     <div className="space-y-4" data-testid="library-list">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-600" data-testid="library-count">
+        <span className="text-xs font-semibold tk-text-body-ink" data-testid="library-count">
           {rows ? `${rows.length} playbook${rows.length === 1 ? "" : "s"}` : error ? "Unable to load" : "Loading…"}
         </span>
-        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+        <label className="flex items-center gap-2 text-xs tk-text-body-ink cursor-pointer select-none">
           <input
             type="checkbox"
             checked={hideVault}
             onChange={(e: TargetedEvent<HTMLInputElement, Event>) => setHideVault(e.currentTarget.checked)}
             aria-label="Hide private-vault playbooks"
             data-testid="library-hide-vault"
-            className="h-4 w-4 accent-slate-900"
+            className="h-4 w-4 tk-accent-ink"
           />
           Hide private-vault
         </label>
@@ -176,7 +176,7 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
 
       {rows && rows.length === 0 && !error && (
         <Card className="text-center py-10">
-          <p className="text-sm text-slate-500" data-testid="library-empty">
+          <p className="text-sm tk-text-muted" data-testid="library-empty">
             No playbooks yet. Save one from the flow and it will show up here.
           </p>
         </Card>
@@ -191,24 +191,24 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
           data-family={p.family_id}
           className="w-full text-left"
         >
-          <Card className="hover:border-slate-400 transition">
+          <Card className="tk-hover-border-ink transition">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-slate-900 text-base">{p.name}</h3>
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                  <h3 className="font-semibold tk-text-ink text-base">{p.name}</h3>
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded tk-bg-paper tk-text-body-ink border tk-border-faint">
                     {versionLabel(p.version)}
                   </span>
                   {p.vault_only && (
                     <span
                       data-testid="vault-badge"
-                      className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
+                      className="pb-mono-label text-[11px] px-2 py-0.5 rounded tk-bg-status-warn-bg tk-text-status-warn-fg border tk-border-status-warn-border"
                     >
                       🔒 Vault
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs tk-text-muted mt-1">
                   {p.rule_count} rule{p.rule_count === 1 ? "" : "s"}
                   {p.contract_type ? ` · ${p.contract_type}` : ""}
                   {p.intent && INTENT_LABEL[p.intent as keyof typeof INTENT_LABEL]
@@ -216,7 +216,7 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
                     : ""}
                 </p>
               </div>
-              <span className="text-[11px] text-slate-400 shrink-0">
+              <span className="text-[11px] tk-text-muted shrink-0">
                 {relativeDate(p.created_at)}
               </span>
             </div>
@@ -270,14 +270,14 @@ function DemoLibrary({
       data-testid="demo-playbook-card"
       className="w-full text-left"
     >
-      <Card className="hover:border-slate-400 transition">
+      <Card className="tk-hover-border-ink transition">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold text-slate-900 text-base">{row.payload.name}</h3>
-          <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+          <h3 className="font-semibold tk-text-ink text-base">{row.payload.name}</h3>
+          <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded tk-bg-paper tk-text-body-ink border tk-border-faint">
             Sample
           </span>
         </div>
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-xs tk-text-muted mt-1">
           {row.rule_count} rules · {row.contract_type ?? "playbook"} · stored in SQLite
         </p>
       </Card>
@@ -340,7 +340,7 @@ function PlaybookDetail({
   if (!row) {
     return (
       <Card className="text-center py-10">
-        <p className="text-sm text-slate-500">Loading playbook…</p>
+        <p className="text-sm tk-text-muted">Loading playbook…</p>
       </Card>
     );
   }
@@ -354,20 +354,20 @@ function PlaybookDetail({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h2 className="text-2xl font-semibold text-slate-900">{record.name}</h2>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+              <h2 className="text-2xl font-semibold tk-text-ink">{record.name}</h2>
+              <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded tk-bg-paper tk-text-body-ink border tk-border-faint">
                 {versionLabel(row.version)}
               </span>
               {row.vault_only && (
                 <span
                   data-testid="vault-badge"
-                  className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
+                  className="pb-mono-label text-[11px] px-2 py-0.5 rounded tk-bg-status-warn-bg tk-text-status-warn-fg border tk-border-status-warn-border"
                 >
                   🔒 Vault
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs tk-text-muted">
               Playbook #{row.id} · {rules.length} rule{rules.length === 1 ? "" : "s"}
               {record.brief?.contract_type ? ` · ${record.brief.contract_type}` : ""}
               {record.brief?.our_side && record.brief.our_side !== "unknown"
@@ -379,8 +379,8 @@ function PlaybookDetail({
         </div>
 
         {record.summary && (
-          <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="mt-4 rounded border tk-border-faint tk-bg-paper p-3 text-sm tk-text-ink">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
               Summary
             </div>
             {record.summary}
@@ -409,7 +409,7 @@ function PlaybookDetail({
 
       {rules.length === 0 ? (
         <Card>
-          <p className="text-sm text-slate-500 text-center py-6">
+          <p className="text-sm tk-text-muted text-center py-6">
             This playbook has no rules.
           </p>
         </Card>
@@ -426,37 +426,37 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
     <div data-testid="detail-rule">
     <Card>
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded tk-bg-paper tk-text-body-ink border tk-border-faint">
           #{priority}
         </span>
-        <h3 className="font-semibold text-slate-900 text-base">
+        <h3 className="font-semibold tk-text-ink text-base">
           {rule.topic || "Untitled topic"}
         </h3>
         <span
-          className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${riskColor(rule.risk)}`}
+          className={`pb-mono-label text-[11px] px-2 py-0.5 rounded border ${riskColor(rule.risk)}`}
         >
           {rule.risk}
         </span>
       </div>
       {rule.rationale && (
-        <p className="text-xs text-slate-500 mb-3 leading-relaxed">{rule.rationale}</p>
+        <p className="text-xs tk-text-muted mb-3 leading-relaxed">{rule.rationale}</p>
       )}
 
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 mb-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-600">
+      <div className="rounded-lg border tk-border-status-ok-border tk-bg-status-ok-bg px-3 py-2.5 mb-3">
+        <div className="pb-mono-label text-[11px] mb-1 tk-text-body-ink">
           Preferred position
         </div>
-        <div className="text-sm font-medium text-slate-900 whitespace-pre-wrap">
-          {rule.preferred || <span className="text-slate-400 font-normal">—</span>}
+        <div className="text-sm font-medium tk-text-ink whitespace-pre-wrap">
+          {rule.preferred || <span className="tk-text-muted font-normal">—</span>}
         </div>
       </div>
 
       {rule.alternates?.length > 0 && (
-        <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+        <div className="mb-3 rounded border tk-border-faint tk-bg-paper px-3 py-2">
+          <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
             Fallbacks (in order)
           </div>
-          <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
+          <ol className="list-decimal list-inside text-xs tk-text-body-ink space-y-0.5">
             {rule.alternates.map((a) => <li key={a.rank + a.text.slice(0, 24)}>{a.text}</li>)}
           </ol>
         </div>
@@ -464,34 +464,34 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
 
       {rule.avoid && (
         <div className="mb-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
+          <div className="pb-mono-label text-[11px] tk-text-status-err-fg mb-1">
             Avoid (no-go)
           </div>
-          <p className="text-sm text-rose-950 bg-rose-50/40 border border-rose-200 rounded px-2 py-1.5 whitespace-pre-wrap">
+          <p className="text-sm tk-text-status-err-fg tk-bg-status-err-bg border tk-border-status-err-border rounded px-2 py-1.5 whitespace-pre-wrap">
             {rule.avoid}
           </p>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs tk-text-body-ink">
         {rule.escalate_when && (
           <span>
-            <span className="font-semibold text-slate-500">Escalate to:</span> {rule.escalate_when}
+            <span className="font-semibold tk-text-muted">Escalate to:</span> {rule.escalate_when}
           </span>
         )}
         {rule.raise_mode && rule.raise_mode !== "either" && (
           <span>
-            <span className="font-semibold text-slate-500">Raise:</span> {rule.raise_mode}
+            <span className="font-semibold tk-text-muted">Raise:</span> {rule.raise_mode}
           </span>
         )}
       </div>
 
       {rule.sample_language && (
         <div className="mt-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
             Sample language
           </div>
-          <pre className="whitespace-pre-wrap font-mono text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-slate-700">
+          <pre className="whitespace-pre-wrap font-mono text-xs tk-bg-paper border tk-border-faint rounded px-2 py-1.5 tk-text-ink">
             {rule.sample_language}
           </pre>
         </div>
@@ -536,10 +536,10 @@ function VersionHistory({
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] tk-text-muted mb-1">
               Version history
             </div>
-            <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>
+            <h2 className="text-2xl font-semibold tk-text-ink">{name}</h2>
           </div>
           <GhostButton onClick={onBack}>Back to library</GhostButton>
         </div>
@@ -548,7 +548,7 @@ function VersionHistory({
       {error && <ErrorBox message={error} />}
       {!versions && !error && (
         <Card className="text-center py-8">
-          <p className="text-sm text-slate-500">Loading history…</p>
+          <p className="text-sm tk-text-muted">Loading history…</p>
         </Card>
       )}
 
@@ -561,25 +561,25 @@ function VersionHistory({
           data-version={v.version}
           className="w-full text-left"
         >
-          <Card className="hover:border-slate-400 transition">
+          <Card className="tk-hover-border-ink transition">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-white">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded tk-bg-ink text-white">
                   {versionLabel(v.version)}
                 </span>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm tk-text-ink">
                   {v.rule_count} rule{v.rule_count === 1 ? "" : "s"}
                 </span>
                 {v.vault_only && (
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                  <span className="pb-mono-label text-[11px] px-2 py-0.5 rounded tk-bg-status-warn-bg tk-text-status-warn-fg border tk-border-status-warn-border">
                     🔒 Vault
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-slate-400">{relativeDate(v.created_at)}</span>
+              <span className="text-[11px] tk-text-muted">{relativeDate(v.created_at)}</span>
             </div>
             <p
-              className="text-xs mt-2 font-medium text-slate-600"
+              className="text-xs mt-2 font-medium tk-text-body-ink"
               data-testid="history-diff"
             >
               {summarizeDiff(v.diff_from_previous)}

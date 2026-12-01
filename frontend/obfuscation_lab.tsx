@@ -221,16 +221,16 @@ export function ObfuscationLabScreen({
         </section>
 
         {/* Security Policy Banner */}
-        <div className="border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="border tk-border-status-err-border tk-bg-status-err-bg px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="pb-badge pb-badge-err" data-testid="no-download-policy-badge">
               Downloads Disabled (403)
             </span>
-            <span className="text-xs text-[var(--status-err-fg)] font-medium">
+            <span className="text-xs tk-text-status-err-fg font-medium">
               Obfuscated templates are strictly sandboxed for in-browser forensic demonstration and cannot be downloaded or exported.
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[var(--status-err-fg)]">
+          <span className="font-mono text-[11px] tk-text-status-err-fg">
             {templates.length} templates loaded · server-side forensic engine
           </span>
         </div>
@@ -248,7 +248,7 @@ export function ObfuscationLabScreen({
             </div>
 
             {loading ? (
-              <p className="font-mono text-xs text-[var(--muted)] m-0">
+              <p className="font-mono text-xs tk-text-muted m-0">
                 Loading obfuscation templates…
               </p>
             ) : (
@@ -273,7 +273,7 @@ export function ObfuscationLabScreen({
                         data-testid={`obf-template-${tpl.id}`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--ink)] leading-snug">
+                          <span className="text-sm font-semibold tk-text-ink leading-snug">
                             {tpl.title}
                           </span>
                           <span
@@ -289,7 +289,7 @@ export function ObfuscationLabScreen({
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <span className="pb-badge">{tpl.techniqueLabel}</span>
                         </div>
-                        <p className="text-[11px] text-[var(--muted)] mt-1.5 mb-0">
+                        <p className="text-[11px] tk-text-muted mt-1.5 mb-0">
                           {tpl.agreementType}
                         </p>
                       </button>
@@ -304,7 +304,7 @@ export function ObfuscationLabScreen({
           <div>
             {!selectedTemplate ? (
               <Card>
-                <p className="text-sm text-[var(--muted)] m-0">
+                <p className="text-sm tk-text-muted m-0">
                   Select an obfuscated template to inspect its visual render, naive search failure, and Unicode/OOXML forensic X-ray.
                 </p>
               </Card>
@@ -313,10 +313,10 @@ export function ObfuscationLabScreen({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-rule-bottom-ink pb-4">
                     <div className="flex-1 min-w-[240px]">
-                      <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+                      <p className="pb-mono-label text-[11px] tk-text-muted m-0 mb-1">
                         {selectedTemplate.agreementType} · {selectedTemplate.techniqueLabel}
                       </p>
-                      <h2 className="!text-xl m-0 text-[var(--ink)]">
+                      <h2 className="!text-xl m-0 tk-text-ink">
                         {selectedTemplate.title}
                       </h2>
                     </div>
@@ -340,33 +340,33 @@ export function ObfuscationLabScreen({
                       className="grid grid-cols-1 md:grid-cols-2 gap-4"
                       data-testid="obf-proof-grid"
                     >
-                      <div className="border border-[var(--status-err-border)] bg-[var(--status-err-bg)] p-4 space-y-1.5">
+                      <div className="border tk-border-status-err-border tk-bg-status-err-bg p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[11px] text-[var(--status-err-fg)]">
+                          <span className="pb-mono-label text-[11px] tk-text-status-err-fg">
                             Naive Ctrl+F / Regex Search
                           </span>
                           <span className="pb-badge pb-badge-err">
                             {analysis.naiveSearchMatched ? "Matched" : "0 Matches — Bypassed"}
                           </span>
                         </div>
-                        <p className="font-mono text-xs text-[var(--ink)] m-0">
+                        <p className="font-mono text-xs tk-text-ink m-0">
                           Query: <strong>&ldquo;{analysis.naiveSearchQuery}&rdquo;</strong>
                         </p>
-                        <p className="text-xs text-[var(--status-err-fg)] m-0 leading-relaxed">
+                        <p className="text-xs tk-text-status-err-fg m-0 leading-relaxed">
                           Standard text search and unhardened keyword rules completely miss the hidden risk.
                         </p>
                       </div>
 
-                      <div className="border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-4 space-y-1.5">
+                      <div className="border tk-border-status-ok-border tk-bg-status-ok-bg p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[11px] text-[var(--status-ok-fg)]">
+                          <span className="pb-mono-label text-[11px] tk-text-status-ok-fg">
                             Forensic Unicode &amp; OOXML Scan
                           </span>
                           <span className="pb-badge pb-badge-ok">
                             {analysis.findingCount} Artifact{analysis.findingCount === 1 ? "" : "s"} Caught
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--status-ok-fg)] m-0 leading-relaxed">
+                        <p className="text-xs tk-text-status-ok-fg m-0 leading-relaxed">
                           {analysis.verdict}
                         </p>
                       </div>
@@ -375,15 +375,15 @@ export function ObfuscationLabScreen({
 
                   {/* Live OpenRouter Model Stress-Test Proof */}
                   <section
-                    className="border border-[var(--ink)] bg-[var(--paper)] p-4 space-y-3"
+                    className="border tk-border-ink tk-bg-paper p-4 space-y-3"
                     data-testid="obf-live-model-section"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className="pb-mono-label text-[11px] text-[var(--muted)] block mb-0.5">
+                        <span className="pb-mono-label text-[11px] tk-text-muted block mb-0.5">
                           Live LLM Stress-Test (OpenRouter)
                         </span>
-                        <p className="text-xs text-[var(--body-ink)] m-0">
+                        <p className="text-xs tk-text-body-ink m-0">
                           {selectedTemplate.modelFailureSummary}
                         </p>
                       </div>
@@ -402,8 +402,8 @@ export function ObfuscationLabScreen({
                         data-testid="obf-live-model-result"
                         className={
                           liveTest.modelFooled
-                            ? "border border-[var(--status-err-border)] bg-[var(--status-err-bg)] p-3.5 space-y-2"
-                            : "border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-3.5 space-y-2"
+                            ? "border tk-border-status-err-border tk-bg-status-err-bg p-3.5 space-y-2"
+                            : "border tk-border-status-ok-border tk-bg-status-ok-bg p-3.5 space-y-2"
                         }
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -420,11 +420,11 @@ export function ObfuscationLabScreen({
                               ? "REDLINE ENGINE FOOLED — ANCHOR DROPPED"
                               : "MODEL CAUGHT RISK"}
                           </span>
-                          <span className="font-mono text-[11px] text-[var(--muted)]">
+                          <span className="font-mono text-[11px] tk-text-muted">
                             Model: {liveTest.model} · Verdict: <strong>{liveTest.modelVerdict}</strong> (Ground Truth: {liveTest.groundTruth}) · Exact Anchor: <strong>{liveTest.exactAnchorMatch ? "YES" : "NO"}</strong>
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--ink)] m-0 leading-relaxed font-medium">
+                        <p className="text-xs tk-text-ink m-0 leading-relaxed font-medium">
                           {liveTest.failureReason}
                         </p>
                       </div>
@@ -434,14 +434,14 @@ export function ObfuscationLabScreen({
                   {/* Lens 1: What an Attorney Sees */}
                   <section className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                      <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                         Lens 1 · What an Attorney Visually Sees (Rendered Page)
                       </h3>
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                      <span className="font-mono text-[11px] tk-text-muted">
                         Appears benign on cursory visual skim
                       </span>
                     </div>
-                    <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed select-none">
+                    <div className="border tk-border-faint tk-bg-paper p-4 text-sm tk-text-body-ink leading-relaxed select-none">
                       {selectedTemplate.humanVisibleText}
                     </div>
                   </section>
@@ -450,22 +450,22 @@ export function ObfuscationLabScreen({
                   {analysis && (
                     <section className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                        <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                           Lens 2 · Forensic Unicode &amp; Markup X-Ray (Copy/Download Disabled)
                         </h3>
-                        <span className="font-mono text-[11px] text-[var(--muted)]">
+                        <span className="font-mono text-[11px] tk-text-muted">
                           Hidden codepoints &amp; tags exposed inline
                         </span>
                       </div>
                       <div
-                        className="border border-[var(--ink)] bg-[var(--paper)] p-4 font-mono text-xs leading-relaxed break-words select-none"
+                        className="border tk-border-ink tk-bg-paper p-4 font-mono text-xs leading-relaxed break-words select-none"
                         data-testid="obf-xray-view"
                       >
                         {analysis.xraySegments.map((seg, idx) =>
                           seg.flag ? (
                             <mark
                               key={idx}
-                              className="bg-[var(--mark)] text-[var(--ink)] font-bold px-1 mx-0.5 border border-[var(--ink)]"
+                              className="tk-bg-mark tk-text-ink font-bold px-1 mx-0.5 border tk-border-ink"
                             >
                               {seg.text}
                             </mark>
@@ -475,7 +475,7 @@ export function ObfuscationLabScreen({
                         )}
                       </div>
                       {selectedTemplate.hiddenMarkupNote && (
-                        <p className="font-mono text-[11px] text-[var(--muted)] m-0">
+                        <p className="font-mono text-[11px] tk-text-muted m-0">
                           {selectedTemplate.hiddenMarkupNote}
                         </p>
                       )}
@@ -484,10 +484,10 @@ export function ObfuscationLabScreen({
 
                   {/* Legal Risk Impact */}
                   <div className="pb-meta-panel-warn space-y-1.5">
-                    <span className="pb-mono-label text-[11px] text-[var(--status-warn-fg)]">
+                    <span className="pb-mono-label text-[11px] tk-text-status-warn-fg">
                       Why This Is a Serious Legal &amp; AI Security Problem
                     </span>
-                    <p className="text-sm text-[var(--status-warn-fg)] m-0 leading-relaxed">
+                    <p className="text-sm tk-text-status-warn-fg m-0 leading-relaxed">
                       <strong>{selectedTemplate.summary}</strong> {selectedTemplate.legalRisk}
                     </p>
                   </div>
@@ -496,7 +496,7 @@ export function ObfuscationLabScreen({
                   {analysis && analysis.findings.length > 0 && (
                     <section className="space-y-2">
                       <div className="flex items-center justify-between gap-2 pb-rule-bottom pb-2">
-                        <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                        <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                           Lens 3 · Detected Obfuscation Artifacts ({analysis.findings.length})
                         </h3>
                         <PrimaryButton
@@ -510,18 +510,18 @@ export function ObfuscationLabScreen({
                         {analysis.findings.slice(0, 12).map((f, idx) => (
                           <li
                             key={`${f.kind}-${f.offset}-${idx}`}
-                            className="border border-[var(--faint)] bg-[var(--paper)] px-3.5 py-2.5 text-xs space-y-1"
+                            className="border tk-border-faint tk-bg-paper px-3.5 py-2.5 text-xs space-y-1"
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="pb-badge pb-badge-ink">{f.kind}</span>
                               {f.codePoint && (
                                 <span className="pb-badge pb-badge-mark">{f.codePoint}</span>
                               )}
-                              <span className="font-mono text-[11px] text-[var(--muted)]">
+                              <span className="font-mono text-[11px] tk-text-muted">
                                 offset {f.offset}
                               </span>
                             </div>
-                            <p className="text-[var(--body-ink)] m-0">{f.explanation}</p>
+                            <p className="tk-text-body-ink m-0">{f.explanation}</p>
                           </li>
                         ))}
                       </ul>

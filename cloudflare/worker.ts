@@ -1,23 +1,23 @@
 /**
- * Cloudflare Containers entry: a Worker that forwards every request to one
- * Durable Object, which runs the Bun server image (./Dockerfile) on port 8080.
+ * Cloudflare entry: a Worker that forwards every request to one Durable
+ * Object, which runs the Bun server image (./Dockerfile) on port 8080.
  *
  * One named instance serves all traffic, because review jobs, BYOK runtime
- * contexts and session logs live in that container's memory and SQLite file.
- * The container disk is not durable: reviews disappear when the container is
- * replaced or stops after the inactivity timeout (see docs/CLOUDFLARE.md).
+ * contexts and session logs live in that server's memory and SQLite file.
+ * Its disk is not durable: reviews disappear when the server is replaced or
+ * stops after the inactivity timeout (see docs/CLOUDFLARE.md).
  *
  * Secrets are Worker secrets (`wrangler secret put OPENROUTER_API_KEY`,
  * `wrangler secret put ADMIN_TOKEN`). Worker secrets are not visible to the
- * container process, so they are passed explicitly in start({ env }).
+ * server process, so they are passed explicitly in start({ env }).
  */
 import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8080;
-// The Durable Object reaches its own container through ctx.container.getTcpPort():
-// an in-VM socket, not a network hop, and the container serves plain HTTP on it
+// The Durable Object reaches its own server through getTcpPort(): an in-VM
+// socket, not a network hop, and the server speaks plain HTTP on it
 // (Cloudflare's documented pattern). TLS terminates at Cloudflare's edge.
-const CONTAINER_ORIGIN = "http://container"; // NOSONAR: in-VM socket, see above
+const SERVER_ORIGIN = "http://server"; // NOSONAR: in-VM socket, see above
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
 const INSTANCE_NAME = "playbook-demo";
 
@@ -32,10 +32,10 @@ export interface Env {
   CF_VERSION_METADATA?: { id: string };
 }
 
-const STARTED_BY_KEY = "containerStartedByVersion";
+const STARTED_BY_KEY = "startedByVersion";
 
-/** Container environment: only variables that are set, so unset ones keep image defaults. */
-export function containerEnv(env: Env): Record<string, string> {
+/** Server environment: only variables that are set, so unset ones keep image defaults. */
+export function serverEnv(env: Env): Record<string, string> {
   const out: Record<string, string> = {};
   for (const name of ["OPENROUTER_API_KEY", "ADMIN_TOKEN", "OPENROUTER_MODEL", "LLM", "TRUST_PROXY"] as const) {
     const value = env[name]?.trim();
@@ -54,48 +54,49 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
     await this.starting;
 
     const incoming = new URL(request.url);
-    const url = new URL(incoming.pathname + incoming.search, CONTAINER_ORIGIN);
+    const url = new URL(incoming.pathname + incoming.search, SERVER_ORIGIN);
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
-    return this.container().getTcpPort(PORT).fetch(forwarded);
+    return this.server().getTcpPort(PORT).fetch(forwarded);
   }
 
-  private container(): ContainerHandle {
-    const container = this.ctx.container;
-    if (!container) throw new Error("PlaybookDemoContainer has no container binding");
-    return container;
+  private server(): ServerHandle {
+    // `container` is the platform's name for this property; it cannot be renamed.
+    const server = this.ctx.container;
+    if (!server) throw new Error("The Durable Object has no server image bound");
+    return server;
   }
 
   private async startAndWaitForPort(): Promise<void> {
-    const container = this.container();
-    // A running container keeps the image it was started with. After a new
-    // deploy, replace a container started by an older version, so the new
+    const server = this.server();
+    // A running server keeps the image it was started with. After a new
+    // deploy, replace a server started by an older version, so the new
     // image actually serves instead of waiting for the inactivity timeout.
     const version = this.env.CF_VERSION_METADATA?.id;
-    if (container.running && version) {
+    if (server.running && version) {
       const startedBy = await this.ctx.storage.get<string>(STARTED_BY_KEY);
       if (startedBy !== version) {
-        await container.destroy();
-        for (let i = 0; i < 50 && container.running; i++) {
+        await server.destroy();
+        for (let i = 0; i < 50 && server.running; i++) {
           await new Promise((resolve) => setTimeout(resolve, 200));
         }
       }
     }
-    if (!container.running) {
-      container.start({
-        image: container.images.base,
+    if (!server.running) {
+      server.start({
+        image: server.images.base,
         // OpenRouter is reached over the Internet.
         enableInternet: true,
-        env: containerEnv(this.env),
+        env: serverEnv(this.env),
       });
       if (version) await this.ctx.storage.put(STARTED_BY_KEY, version);
     }
-    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+    await server.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 
-    const port = container.getTcpPort(PORT);
+    const port = server.getTcpPort(PORT);
     for (let attempt = 0; attempt < 150; attempt++) {
       try {
-        const response = await port.fetch(`${CONTAINER_ORIGIN}/api/mode`, {
+        const response = await port.fetch(`${SERVER_ORIGIN}/api/mode`, {
           signal: AbortSignal.timeout(1000),
         });
         await response.body?.cancel();
@@ -105,7 +106,7 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
       }
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    throw new Error(`Container did not become ready on port ${PORT}`);
+    throw new Error(`Server did not become ready on port ${PORT}`);
   }
 }
 

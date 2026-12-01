@@ -11,13 +11,13 @@ mock.module("cloudflare:workers", () => ({
   },
 }));
 
-const { PlaybookDemoContainer, containerEnv, default: worker } = await import(
+const { PlaybookDemoContainer, serverEnv, default: worker } = await import(
   "../../cloudflare/worker.ts"
 );
 
-it("passes only the configured secrets and vars into the container environment", () => {
+it("passes only the configured secrets and vars into the server environment", () => {
   expect(
-    containerEnv({
+    serverEnv({
       PLAYBOOK_DEMO: {} as never,
       OPENROUTER_API_KEY: " server-key ",
       ADMIN_TOKEN: "",
@@ -26,12 +26,12 @@ it("passes only the configured secrets and vars into the container environment",
   ).toEqual({ OPENROUTER_API_KEY: "server-key", LLM: "openrouter" });
 });
 
-it("starts the container once, waits for the server, and forwards requests to port 8080", async () => {
+it("starts the server once, waits for the server, and forwards requests to port 8080", async () => {
   const started: unknown[] = [];
   const forwarded: string[] = [];
   let running = false;
   let probes = 0;
-  const container = {
+  const server = {
     get running() {
       return running;
     },
@@ -59,7 +59,7 @@ it("starts the container once, waits for the server, and forwards requests to po
   const env = { PLAYBOOK_DEMO: {} as never, ADMIN_TOKEN: "admin-secret" };
   const storage = new Map<string, unknown>();
   const durable = new PlaybookDemoContainer(
-    { container, storage: { get: async (k: string) => storage.get(k), put: async (k: string, v: unknown) => void storage.set(k, v) } } as never,
+    { container: server, storage: { get: async (k: string) => storage.get(k), put: async (k: string, v: unknown) => void storage.set(k, v) } } as never,
     env,
   );
 
@@ -71,7 +71,7 @@ it("starts the container once, waits for the server, and forwards requests to po
   expect(started).toEqual([
     { image: "image-ref", enableInternet: true, env: { ADMIN_TOKEN: "admin-secret" } },
   ]);
-  expect(forwarded).toEqual(["http://container/api/reviews?x=1", "http://container/"]);
+  expect(forwarded).toEqual(["http://server/api/reviews?x=1", "http://server/"]);
 });
 
 it("routes every request to the single named Durable Object", async () => {
@@ -89,10 +89,10 @@ it("routes every request to the single named Durable Object", async () => {
   expect(names).toEqual(["playbook-demo"]);
 });
 
-it("replaces a container started by an older deploy, and reuses one started by this deploy", async () => {
+it("replaces a server started by an older deploy, and reuses one started by this deploy", async () => {
   let running = true;
   const events: string[] = [];
-  const container = {
+  const server = {
     get running() { return running; },
     images: { base: "image-ref" },
     start() { events.push("start"); running = true; },
@@ -102,9 +102,9 @@ it("replaces a container started by an older deploy, and reuses one started by t
       return { async fetch() { return new Response("{}"); } };
     },
   };
-  const storage = new Map<string, unknown>([["containerStartedByVersion", "v-old"]]);
+  const storage = new Map<string, unknown>([["startedByVersion", "v-old"]]);
   const ctx = {
-    container,
+    container: server,
     storage: {
       get: async (k: string) => storage.get(k),
       put: async (k: string, v: unknown) => void storage.set(k, v),
@@ -114,7 +114,7 @@ it("replaces a container started by an older deploy, and reuses one started by t
 
   await durable.fetch(new Request("https://demo.example/"));
   expect(events).toEqual(["destroy", "start"]);
-  expect(storage.get("containerStartedByVersion")).toBe("v-new");
+  expect(storage.get("startedByVersion")).toBe("v-new");
 
   await durable.fetch(new Request("https://demo.example/"));
   expect(events).toEqual(["destroy", "start"]);

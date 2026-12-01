@@ -26,6 +26,36 @@ import type {
 const STATE_KEY = "playbook-from-doc.session.v3";
 const MAX_UPLOAD_CHARS = 200_000;
 
+// ---------- API failures ----------
+
+/**
+ * Turns a failed response into one sentence a visitor can act on. The server
+ * answers with `{ error }`; anything else (a proxy page, an empty body) falls
+ * back to a message chosen by status, never the raw body.
+ */
+async function apiError(what: string, r: Response): Promise<Error> {
+  const body = await r.text().catch(() => "");
+  let detail = "";
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object" && typeof (parsed as { error?: unknown }).error === "string") {
+      detail = (parsed as { error: string }).error;
+    }
+  } catch {
+    // Not JSON: use the status fallback below.
+  }
+  if (!detail) {
+    detail = r.status === 429
+      ? "Too many requests right now. Wait a minute and try again."
+      : r.status === 401 || r.status === 403
+      ? "That token was not accepted."
+      : r.status >= 500
+      ? "The server could not complete this request. Try again in a moment."
+      : `The request was rejected (status ${r.status}).`;
+  }
+  return new Error(`${what} ${detail.slice(0, 400)}`);
+}
+
 // ---------- session persistence ----------
 
 function emptySession(): ClientSession {
@@ -113,9 +143,8 @@ async function callElicitBrief(
     body: JSON.stringify({ brief, document_text }),
   });
   if (!r.ok) {
-    const errText = await r.text();
     logClientEvent("error", "client.elicit_brief.error", { status: r.status });
-    throw new Error(`/api/elicit-brief ${r.status}: ${errText}`);
+    throw await apiError("Could not read the agreement.", r);
   }
   const json = (await r.json()) as ElicitBriefResponse;
   logClientEvent("info", "client.elicit_brief.ok", {
@@ -139,9 +168,8 @@ async function callExtract(
     body: JSON.stringify({ brief, document_text, source_filename }),
   });
   if (!r.ok) {
-    const errText = await r.text();
     logClientEvent("error", "client.extract.error", { status: r.status });
-    throw new Error(`/api/extract ${r.status}: ${errText}`);
+    throw await apiError("Could not draft the playbook.", r);
   }
   const data = (await r.json()) as ExtractResponse;
   logClientEvent("info", "client.extract.ok", { rules: data.rules.length });
@@ -157,7 +185,7 @@ async function callSubmit(
     headers: buildSessionHeaders({ "content-type": "application/json" }),
     body: JSON.stringify(family_id ? { playbook, family_id } : { playbook }),
   });
-  if (!r.ok) throw new Error(`/api/submit ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw await apiError("Could not save the playbook.", r);
   const data = (await r.json()) as SubmitResponse;
   logClientEvent("info", "client.submit.ok", { playbookId: data.playbook_id });
   return data;
@@ -168,21 +196,21 @@ async function callSubmit(
 async function fetchPlaybooks(includeVault: boolean, token: string): Promise<PlaybookSummary[]> {
   const qs = includeVault ? "" : "?vault=exclude";
   const r = await fetch(`/api/playbooks${qs}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error(`/api/playbooks ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw await apiError("Could not load the library.", r);
   const json = (await r.json()) as PlaybooksListResponse;
   return json.playbooks;
 }
 
 async function fetchDemoPlaybook(): Promise<PlaybookRow> {
   const r = await fetch("/api/demo-playbook");
-  if (!r.ok) throw new Error(`/api/demo-playbook ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw await apiError("Could not load the sample playbook.", r);
   const json = (await r.json()) as PlaybookDetailResponse;
   return json.playbook;
 }
 
 async function fetchPlaybook(id: number, token: string): Promise<PlaybookRow> {
   const r = await fetch(`/api/playbooks/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error(`/api/playbooks/${id} ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw await apiError("Could not load that playbook.", r);
   const json = (await r.json()) as PlaybookDetailResponse;
   return json.playbook;
 }
@@ -190,7 +218,7 @@ async function fetchPlaybook(id: number, token: string): Promise<PlaybookRow> {
 async function fetchFamilyVersions(familyId: string, token: string): Promise<FamilyVersionEntry[]> {
   const r = await fetch(`/api/playbooks/family/${encodeURIComponent(familyId)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) {
-    throw new Error(`/api/playbooks/family/${familyId} ${r.status}: ${await r.text()}`);
+    throw await apiError("Could not load the version history.", r);
   }
   const json = (await r.json()) as FamilyVersionsResponse;
   return json.versions;
@@ -211,9 +239,8 @@ async function callReviewCounter(
     body: JSON.stringify({ rules, counterparty_text, party_vocabulary }),
   });
   if (!r.ok) {
-    const errText = await r.text();
     logClientEvent("error", "client.review_counter.error", { status: r.status });
-    throw new Error(`/api/review-counter ${r.status}: ${errText}`);
+    throw await apiError("Could not review the draft.", r);
   }
   const data = (await r.json()) as CounterReviewResponse;
   logClientEvent("info", "client.review_counter.ok", {
@@ -229,7 +256,7 @@ async function callHelp(brief: Partial<PlaybookBrief>, question: string): Promis
     headers: buildSessionHeaders({ "content-type": "application/json" }, { withLlmCredentials: true }),
     body: JSON.stringify({ brief, question }),
   });
-  if (!r.ok) throw new Error(`/api/help ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw await apiError("Could not answer that.", r);
   const json = (await r.json()) as { explanation: string };
   return json.explanation;
 }
@@ -237,9 +264,9 @@ async function callHelp(brief: Partial<PlaybookBrief>, question: string): Promis
 // ---------- helpers ----------
 
 function riskColor(risk: RiskLevel): string {
-  if (risk === "green") return "bg-emerald-100 text-emerald-800 border-emerald-300";
-  if (risk === "red") return "bg-rose-100 text-rose-800 border-rose-300";
-  return "bg-amber-100 text-amber-900 border-amber-300";
+  if (risk === "green") return "tk-bg-status-ok-bg tk-text-status-ok-fg tk-border-status-ok-border";
+  if (risk === "red") return "tk-bg-status-err-bg tk-text-status-err-fg tk-border-status-err-border";
+  return "tk-bg-status-warn-bg tk-text-status-warn-fg tk-border-status-warn-border";
 }
 
 function effectiveRule(session: ClientSession, rule: PlaybookRule): PlaybookRule {

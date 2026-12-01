@@ -4,6 +4,7 @@
 // and polls for new entries while the panel is open.
 import { h } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { copyText } from "./clipboard.ts";
 import { getSessionId } from "./session_config.ts";
 
 const OPEN_EVENT = "pb:transcript-open";
@@ -88,7 +89,15 @@ function formatDuration(ms: number | undefined): string | null {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
+/** The whole exchange as plain text: what a reviewer pastes into a note or an email. */
+function callAsText(call: ModelCall): string {
+  const sent = call.messages.map((m) => `[${m.role}]\n${messageText(m.content)}`).join("\n\n");
+  const reply = call.error ? `[error]\n${call.error}` : `[reply]\n${call.reply ?? "(no reply yet)"}`;
+  return `${stepLabel(call.schema)}${call.model ? ` · ${call.model}` : ""}\n\n${sent}\n\n${reply}\n`;
+}
+
 function CallView({ call }: { call: ModelCall }) {
+  const [copied, setCopied] = useState(false);
   const status = call.error ? "failed" : call.reply !== undefined ? "replied" : "waiting";
   const tokens = call.usage
     ? `${call.usage.prompt_tokens ?? "?"} in / ${call.usage.completion_tokens ?? "?"} out tokens`
@@ -105,6 +114,18 @@ function CallView({ call }: { call: ModelCall }) {
         </span>
       </header>
       {meta && <p className="pb-transcript-meta">{meta}</p>}
+      <button
+        type="button"
+        className="pb-inline-link pb-transcript-copy"
+        onClick={async () => {
+          if (await copyText(callAsText(call))) {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }
+        }}
+      >
+        {copied ? "Copied" : "Copy prompt and reply"}
+      </button>
       <details open>
         <summary>Sent to the model</summary>
         {call.messages.map((message, i) => (
@@ -224,8 +245,9 @@ export function ModelTranscriptPanel() {
       <div className="pb-transcript-body">
         {visible.length === 0 ? (
           <p className="pb-transcript-empty">
-            Build a playbook or run a review. Each prompt sent to the model, including the playbook rules it was given,
-            and each reply appear here, word for word, as they happen.
+            {reviewFilter
+              ? "No model calls are recorded for this review in this browser session. Calls appear here, word for word, while a review runs."
+              : "Build a playbook or run a review. Each prompt sent to the model, including the playbook rules it was given, and each reply appear here, word for word, as they happen."}
           </p>
         ) : (
           visible.map((call) => <CallView key={call.callId} call={call} />)

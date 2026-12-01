@@ -348,7 +348,7 @@ function App() {
         </GhostButton>
       </div>
       {resumed && stage !== "intent" && stage !== "saved" && (
-        <div className="mb-4 flex items-center justify-between gap-3 border border-[var(--ink)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink)]">
+        <div className="mb-4 flex items-center justify-between gap-3 border tk-border-ink tk-bg-surface px-3.5 py-2.5 text-xs tk-text-ink">
           <span>
             <span className="pb-badge pb-badge-mark mr-2">Restored</span>
             Welcome back — we restored your draft from last time. Use “Start over” to discard it.
@@ -441,7 +441,7 @@ function App() {
 
       {stage === "error" && (
         <Card>
-          <h2 className="text-xl font-semibold text-rose-800 mb-2">Something went wrong</h2>
+          <h2 className="text-xl font-semibold tk-text-status-err-fg mb-2">Something went wrong</h2>
           <ErrorBox message={session.error_message ?? "Unknown error"} />
           <div className="mt-6 flex gap-3">
             <GhostButton onClick={() => go("document")}>Back to document</GhostButton>

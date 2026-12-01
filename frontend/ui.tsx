@@ -303,7 +303,7 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="mt-4 border border-[var(--status-err-border)] bg-[var(--status-err-bg)] text-[var(--status-err-fg)] text-sm px-3.5 py-2.5"
+      className="pb-error mt-4 border tk-border-status-err-border tk-bg-status-err-bg tk-text-status-err-fg text-sm px-3.5 py-2.5"
     >
       {message}
     </div>
@@ -333,7 +333,7 @@ function HelpInline({ brief }: { brief: Partial<PlaybookBrief> }) {
     <div className="mt-6 pb-rule-top pt-4">
       <button
         type="button"
-        className="text-xs text-[var(--muted)] hover:text-[var(--ink)] underline"
+        className="text-xs tk-text-muted tk-hover-text-ink underline"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? "Hide help" : "Stuck? Ask what this means"}
@@ -341,7 +341,8 @@ function HelpInline({ brief }: { brief: Partial<PlaybookBrief> }) {
       {open && (
         <div className="mt-3 space-y-2">
           <input
-            className="w-full border border-[var(--ink)] bg-[var(--surface)] px-3 py-2 text-sm"
+            className="w-full border tk-border-ink tk-bg-surface px-3 py-2 text-sm"
+            aria-label="Your question"
             placeholder='e.g. "What is a fallback position?"'
             value={q}
             onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setQ(e.currentTarget.value)}
@@ -356,7 +357,7 @@ function HelpInline({ brief }: { brief: Partial<PlaybookBrief> }) {
             {busy ? "Thinking…" : "Explain"}
           </PrimaryButton>
           {ans && (
-            <p className="text-sm text-[var(--body-ink)] bg-[var(--paper)] border border-[var(--faint)] p-3 leading-relaxed">
+            <p className="text-sm tk-text-body-ink tk-bg-paper border tk-border-faint p-3 leading-relaxed">
               {ans}
             </p>
           )}
@@ -383,8 +384,8 @@ function Chip({
       className={
         "demo-chip text-xs px-3 py-1.5 border transition " +
         (active
-          ? "bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]"
-          : "bg-[var(--surface)] text-[var(--ink)] border-[var(--ink)] hover:bg-[var(--mark)]")
+          ? "tk-bg-ink tk-text-paper tk-border-ink"
+          : "tk-bg-surface tk-text-ink tk-border-ink tk-hover-bg-mark")
       }
     >
       {children}

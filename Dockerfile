@@ -17,7 +17,7 @@ ENV LLM=openrouter
 ENV OPENROUTER_MODEL=openrouter/free
 # Reviews, jobs and playbooks live in one SQLite file under /data. Mount a
 # volume there (docker run -v playbook-data:/data ...) to keep them across
-# container replacement; without one they last only as long as the container.
+# replacement; without one they last only as long as the running instance.
 ENV PLAYBOOK_DB_PATH=/data/playbook-demo.sqlite
 ENV SQLITE_DB_PATH=/data/playbook-demo.sqlite
 RUN mkdir -p /data && chown bun:bun /data
