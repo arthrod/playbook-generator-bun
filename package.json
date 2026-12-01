@@ -1,6 +1,5 @@
 {
   "scripts": {
-    "start": "bun run backend/server.bun.ts",
     "typecheck": "bun x tsc --noEmit",
     "test": "bun test tests/",
     "test:coverage": "bun test tests/ --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=reports/coverage && bun scripts/coverage-gate.ts reports/coverage/lcov.info",
@@ -14,7 +13,7 @@
     "unpdf": "^2.2.3"
   },
   "devDependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "^1.4.5",
     "happy-dom": "^21.0.4",
     "preact": "^11.2.0",
     "typescript": "^5.8.0"

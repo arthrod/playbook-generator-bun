@@ -92,4 +92,20 @@ describe("backend/bun_shim.ts SQLite overloads & backend/db.ts round-trip", () =
     const all = await dbMod.listPlaybooks();
     expect(all.length).toBeGreaterThanOrEqual(2);
   });
+  it("migrates each database when PLAYBOOK_DB_PATH changes", async () => {
+    const originalPath = process.env.PLAYBOOK_DB_PATH;
+    try {
+      for (const filename of ["migration-a.sqlite", "migration-b.sqlite"]) {
+        process.env.PLAYBOOK_DB_PATH = join(tmpDir, filename);
+        await dbMod.migrate();
+        expect(await dbMod.listPlaybooks()).toEqual([]);
+      }
+    } finally {
+      if (originalPath === undefined) {
+        delete process.env.PLAYBOOK_DB_PATH;
+      } else {
+        process.env.PLAYBOOK_DB_PATH = originalPath;
+      }
+    }
+  });
 });

@@ -29,8 +29,10 @@ declare module "https://esm.town/v/std/openai" {
 }
 
 declare namespace Deno {
-  namespace env {
-    function get(key: string): string | undefined;
-    function set(key: string, value: string): void;
-  }
+  const env: {
+    get(key: string): string | undefined;
+    set(key: string, value: string): void;
+    delete(key: string): void;
+    toObject(): Record<string, string>;
+  };
 }

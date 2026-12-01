@@ -10,7 +10,7 @@
         "unpdf": "^2.2.3",
       },
       "devDependencies": {
-        "@types/bun": "latest",
+        "@types/bun": "^1.4.5",
         "happy-dom": "^21.0.4",
         "preact": "^11.2.0",
         "typescript": "^5.8.0",
