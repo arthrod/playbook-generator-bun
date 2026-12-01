@@ -5,11 +5,18 @@ interface ContainerHandle {
   readonly images: { readonly base: unknown };
   start(options: { image: unknown; enableInternet?: boolean; env?: Record<string, string> }): void;
   setInactivityTimeout(ms: number): Promise<void>;
+  destroy(reason?: unknown): Promise<void>;
   getTcpPort(port: number): { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+}
+
+interface DurableObjectStorage {
+  get<T = unknown>(key: string): Promise<T | undefined>;
+  put<T>(key: string, value: T): Promise<void>;
 }
 
 interface DurableObjectState {
   readonly container?: ContainerHandle;
+  readonly storage: DurableObjectStorage;
 }
 
 interface DurableObjectStub {
