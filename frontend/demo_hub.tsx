@@ -1,5 +1,3 @@
-import { AgreementReview } from "./agreement_review";
-import { VendorReview } from "./vendor_review";
 import { Fragment, h } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -113,9 +111,6 @@ export function DemoHubScreen({
         </section>
 
         {/* Live Inference & Session Status Bar */}
-        <VendorReview />
-        <VendorReview caseId="format-marker" />
-        <AgreementReview />
         <details className="py-2"><summary className="cursor-pointer">Model settings and session logs</summary>
         <div className="border border-[var(--ink)] bg-[var(--surface)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -402,27 +397,6 @@ export function DemoHubScreen({
             </div>
           </div>
         </Card>
-
-        {/* Cloudflare Hosting & Session Privacy Footer */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Card className="!p-5">
-            <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1.5">
-              Cloudflare Deployment Ready
-            </p>
-            <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
-              Configured for Cloudflare Containers / Workers + Tunnel (<code>wrangler.jsonc</code> &amp; <code>docs/CLOUDFLARE.md</code>) running Bun + Hono + <code>jubarte-wasm</code> + SQLite WAL with browser-side Preact 11.2.0 Import Maps.
-            </p>
-          </Card>
-
-          <Card className="!p-5">
-            <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1.5">
-              Session Isolation &amp; Key Hygiene
-            </p>
-            <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
-              Each browser tab receives an isolated session ID (<code>{sessionId.slice(0, 8)}</code>). OpenRouter keys remain in <code>sessionStorage</code> only, and Download Logs exports strictly this session&apos;s redacted client + server activity.
-            </p>
-          </Card>
-        </div>
       </main>
     </div>
   );

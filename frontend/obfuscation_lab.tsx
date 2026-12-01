@@ -3,6 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
+import { VendorReview } from "./vendor_review.tsx";
+import { AgreementReview } from "./agreement_review.tsx";
 
 interface ObfuscatedTemplateSummary {
   id: string;
@@ -507,6 +509,9 @@ export function ObfuscationLabScreen({
             )}
           </div>
         </div>
+        <VendorReview />
+        <VendorReview caseId="format-marker" />
+        <AgreementReview />
       </main>
     </div>
   );

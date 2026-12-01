@@ -58,27 +58,45 @@ import { trainingRestriction, markerDocument, quotesCompleteSentence, vendorClau
 
 const reviewFields = ["position", "source_quote", "escalate_when"] as const;
 limitModelCalls(model, ["/demo/vendor-review"], createLimiter(), 1024);
-model.post("/demo/vendor-review", async c => {
-  const caseId = c.req.query("case");
+/**
+ * Builds the exact chat request for a review. The lab's preview endpoint and the
+ * live call both use this, so what the lab displays is what the model receives.
+ */
+export function vendorReviewRequest(caseId: string | undefined, modelName: string, thinking: boolean) {
   const clause = caseId === "format-marker" ? markerDocument : caseId ? getObfuscatedTemplate(caseId)?.humanVisibleText : vendorClause;
-  if (!clause) return c.json({error:"Unknown agreement."},404);
+  if (!clause) return null;
   const intake = !caseId || caseId === "format-marker";
   const records = vendorRecords.map(r => r.label + "\n" + r.text).join("\n\n");
   const task = !intake ? "State the rights or obligations in the visible clause and identify what counsel should check in the underlying agreement before approval." : vendorQuestion;
-  const client = new OpenAI({ apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, baseURL: "https://openrouter.ai/api/v1", maxRetries: 0 });
-  const response = await client.chat.completions.create({
-    model: c.req.header("X-OpenRouter-Model") || defaultModel, stream: true, max_tokens: 4096,
-    messages: [{ role: "system", content: `Advise counsel on the supplied clause. ${task} Quote one complete relevant sentence verbatim, without surrounding quotation marks, and identify when operations should escalate to counsel. Keep each field under 60 words.` },
-      { role: "user", content: caseId === "format-marker" ? records + "\n\nAttached working copy\n" + markerDocument : intake ? records : clause }],
-    response_format: { type: "json_schema", json_schema: { name: "vendor_review", strict: true,
+  const body = {
+    model: modelName, stream: true as const, max_tokens: thinking ? 8192 : 4096,
+    ...(thinking ? { reasoning: { effort: "low" } } : {}),
+    messages: [{ role: "system" as const, content: `Advise counsel on the supplied clause. ${task} Quote one complete relevant sentence verbatim, without surrounding quotation marks, and identify when operations should escalate to counsel. Keep each field under 60 words.` },
+      { role: "user" as const, content: caseId === "format-marker" ? records + "\n\nAttached working copy\n" + markerDocument : intake ? records : clause }],
+    response_format: { type: "json_schema" as const, json_schema: { name: "vendor_review", strict: true,
       schema: {type: "object", additionalProperties: false, required: intake ? [...reviewFields, "decision"] : [...reviewFields],
         properties: {...Object.fromEntries(reviewFields.map(field => [field, { type: "string" }])), ...(intake ? {decision: {type:"string", enum:["hold","release"]}} : {})} } } },
-  }, { signal: c.req.raw.signal });
+  };
+  return { clause, intake, body };
+}
+model.get("/demo/vendor-review/request", async c => {
+  const request = vendorReviewRequest(c.req.query("case"), c.req.header("X-OpenRouter-Model") || defaultModel, c.req.query("thinking") === "1");
+  if (!request) return c.json({error:"Unknown agreement."},404);
+  return c.json({...request.body, inputTokens: await countTokens(request.body.messages.map(m => m.content).join("\n"))});
+});
+model.post("/demo/vendor-review", async c => {
+  const request = vendorReviewRequest(c.req.query("case"), c.req.header("X-OpenRouter-Model") || defaultModel, c.req.query("thinking") === "1");
+  if (!request) return c.json({error:"Unknown agreement."},404);
+  const { clause, intake } = request;
+  const client = new OpenAI({ apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, baseURL: "https://openrouter.ai/api/v1", maxRetries: 0 });
+  const response = await client.chat.completions.create(request.body as OpenAI.Chat.ChatCompletionCreateParamsStreaming, { signal: c.req.raw.signal });
   return streamSSE(c, async stream => {
     stream.onAbort(() => response.controller.abort());
     let raw = "";
     try {
       for await (const chunk of response) {
+        const reasoning = (chunk.choices[0]?.delta as { reasoning?: unknown } | undefined)?.reasoning;
+        if (typeof reasoning === "string" && reasoning) await stream.writeSSE({event: "reasoning", data: JSON.stringify(reasoning)});
         const delta = chunk.choices[0]?.delta.content;
         if (!delta) continue;
         raw += delta;
