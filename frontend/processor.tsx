@@ -196,41 +196,18 @@ export function ProcessorScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[280px]">
               <p className="app-eyebrow">
-                / Playbook processing pipeline <span>·</span> 15-way auto-detect <span>·</span> Deliverable redlines
+                / Process &amp; redline <span>·</span> Auto-detect <span>·</span> Deliverable redlines
               </p>
               <h1>
                 Process &amp; <mark>Redline Agreement</mark>.
               </h1>
               <p>
-                Upload a DOCX or PDF. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
+                Upload a DOCX or PDF. Auto-detect matches it to a playbook in the catalog (or the universal rules), reads any counterparty redlines and comments already in the draft, and keeps internal attorney notes out of the comments that reach the other side.
               </p>
-            </div>
-            <div className="shrink-0">
-              <GhostButton onClick={onBack}>← Back to Playbook Builder</GhostButton>
             </div>
           </div>
         </section>
 
-        <p className="text-sm text-[var(--muted)]">
-          {token ? "Admin: all reviews" : "Showing your uploads only"}
-        </p>
-        {token ? (
-          <button type="button" onClick={forgetToken} className="text-xs underline">Forget access token</button>
-        ) : (
-          <Card>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (enteredToken.trim()) {
-                onTokenChange(enteredToken.trim());
-                setEnteredToken("");
-              }
-            }}>
-              <label htmlFor="processor-token" className="block text-sm font-semibold mb-2">Admin token (optional) - shows all reviews</label>
-              <input id="processor-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
-              <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Enable admin access</PrimaryButton>
-            </form>
-          </Card>
-        )}
         <ProcessorWorkspace
           key={token}
           token={token}
@@ -240,7 +217,26 @@ export function ProcessorScreen({
           onLoadFixture={loadSampleFixture}
           errorMessage={errorMessage}
           onError={setErrorMessage}
+          autoRunFixture={initialFixture ?? null}
         />
+        <details className="pb-admin-access">
+          <summary>{token ? "Admin: all reviews" : "Showing your uploads only. Admin access"}</summary>
+          {token ? (
+            <button type="button" onClick={forgetToken} className="pb-inline-link">Forget access token</button>
+          ) : (
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (enteredToken.trim()) {
+                onTokenChange(enteredToken.trim());
+                setEnteredToken("");
+              }
+            }}>
+              <label htmlFor="processor-token">Admin token. Visitors do not need one: without it this page shows only the reviews from this browser.</label>
+              <input id="processor-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} />
+              <GhostButton type="submit" disabled={!enteredToken.trim()}>Show all reviews</GhostButton>
+            </form>
+          )}
+        </details>
       </main>
     </div>
   );
@@ -254,6 +250,8 @@ interface ProcessorWorkspaceProps {
   onLoadFixture: (name: DemoFixtureName) => Promise<void>;
   errorMessage: string | null;
   onError: (message: string | null) => void;
+  /** Sample chosen on the Demo Hub: run it on arrival instead of waiting for Submit. */
+  autoRunFixture: DemoFixtureName | null;
 }
 
 function ProcessorWorkspace({
@@ -264,6 +262,7 @@ function ProcessorWorkspace({
   onLoadFixture,
   errorMessage,
   onError,
+  autoRunFixture,
 }: ProcessorWorkspaceProps) {
   const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -279,6 +278,9 @@ function ProcessorWorkspace({
   const [requestController] = useState(() => new AbortController());
   const { signal } = requestController;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const inspectorRef = useRef<HTMLDivElement | null>(null);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const autoRan = useRef<DemoFixtureName | null>(null);
   const latestReviewsRequest = useRef(0);
 
   async function fetchPlaybooks(): Promise<void> {
@@ -324,11 +326,13 @@ function ProcessorWorkspace({
         setReviews((prev) => prev.map((review) => review.id === detailId ? detail : review));
       }
       setReviewsError(null);
+      setReviewsLoaded(true);
       return true;
     } catch (err: unknown) {
       if (!isCurrent()) return;
       const detail = err instanceof Error ? err.message : String(err);
       setReviewsError(`Could not refresh reviews. ${detail}`);
+      setReviewsLoaded(true);
       return false;
     }
   }
@@ -364,8 +368,37 @@ function ProcessorWorkspace({
     };
   }, [shouldPoll, activeReviewId]);
 
+  function showInspector(): void {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    inspectorRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    inspectorRef.current?.focus({ preventScroll: true });
+  }
+
+  // Arriving from a Demo Hub sample: the visitor asked for a review, so give
+  // them one. Reuse this browser's earlier run of the same sample if there is
+  // one; otherwise submit it without a second click.
+  useEffect(() => {
+    if (!autoRunFixture || autoRan.current === autoRunFixture) return;
+    if (!visitorSessionReady || !reviewsLoaded || uploading || loadingFixture !== null) return;
+    const earlier = reviews.find((review) => review.file_name === autoRunFixture && review.status !== "failed");
+    if (earlier) {
+      autoRan.current = autoRunFixture;
+      onFileChange(null);
+      setReviewSelection((prev) => ({ ...prev, id: earlier.id }));
+      showInspector();
+      return;
+    }
+    if (selectedFile?.name !== autoRunFixture) return;
+    autoRan.current = autoRunFixture;
+    void submitSelectedFile();
+  }, [autoRunFixture, visitorSessionReady, reviewsLoaded, uploading, loadingFixture, selectedFile, reviews]);
+
   async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    await submitSelectedFile();
+  }
+
+  async function submitSelectedFile(): Promise<void> {
     if (!visitorSessionReady || uploading || loadingFixture !== null) return;
     onError(null);
     if (!selectedFile) {
@@ -405,6 +438,7 @@ function ProcessorWorkspace({
         pendingIds: [...prev.pendingIds, created.reviewId],
       }));
       void fetchReviews();
+      showInspector();
     } catch (err: unknown) {
       if (!signal.aborted) onError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -425,7 +459,7 @@ function ProcessorWorkspace({
               <div>
                 <label
                   htmlFor="processor-file"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
+                  className="pb-mono-label block text-[11px] tk-text-ink mb-2"
                 >
                   Agreement File (.docx or .pdf)
                 </label>
@@ -460,7 +494,7 @@ function ProcessorWorkspace({
               <div>
                 <label
                   htmlFor="processor-playbook"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
+                  className="pb-mono-label block text-[11px] tk-text-ink mb-2"
                 >
                   Playbook Selection
                 </label>
@@ -468,7 +502,7 @@ function ProcessorWorkspace({
                   id="processor-playbook"
                   value={selectedPlaybookId}
                   onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
-                  className="block w-full min-h-[44px] px-3 py-2 text-sm text-[var(--ink)]"
+                  className="block w-full min-h-[44px] px-3 py-2 text-sm tk-text-ink"
                 >
                   <option value="">Auto-detect the playbook</option>
                   {playbooks.map((pb) => (
@@ -490,7 +524,7 @@ function ProcessorWorkspace({
             {errorMessage && <ErrorBox message={errorMessage} />}
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+              <span className="pb-mono-label text-[11px] tk-text-muted">
                 Quick demo files:
               </span>
               {SAMPLE_DOCUMENTS.map((sample) => (
@@ -499,7 +533,7 @@ function ProcessorWorkspace({
                   type="button"
                   disabled={uploading || loadingFixture !== null}
                   onClick={() => void onLoadFixture(sample.file)}
-                  className={`pb-badge${sample.badge === "ok" ? "" : ` pb-badge-${sample.badge}`} hover:bg-[var(--mark)] cursor-pointer`}
+                  className={`pb-badge${sample.badge === "ok" ? "" : ` pb-badge-${sample.badge}`} tk-hover-bg-mark cursor-pointer`}
                 >
                   {loadingFixture === sample.file ? "Loading…" : sample.label}
                 </button>
@@ -507,7 +541,7 @@ function ProcessorWorkspace({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
-              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+              <span className="pb-mono-label text-[11px] tk-text-muted">
                 {playbooks.length} playbooks loaded in catalog
               </span>
               <PrimaryButton type="submit" disabled={!visitorSessionReady || uploading || loadingFixture !== null || !selectedFile}>
@@ -527,7 +561,7 @@ function ProcessorWorkspace({
                 type="button"
                 disabled={!visitorSessionReady}
                 onClick={() => void fetchReviews()}
-                className="pb-mono-label text-[11px] text-[var(--ink)] pb-inline-link bg-transparent border-0 p-0"
+                className="pb-mono-label text-[11px] tk-text-ink pb-inline-link bg-transparent border-0 p-0"
               >
                 Refresh
               </button>
@@ -535,12 +569,12 @@ function ProcessorWorkspace({
 
             {reviewsError && <ErrorBox message={reviewsError} />}
             {reviewSelection.pendingIds.length > 0 && (
-              <p role="status" className="text-sm text-[var(--muted)]">Upload accepted. Waiting for the review to appear.</p>
+              <p role="status" className="text-sm tk-text-muted">Upload accepted. Waiting for the review to appear.</p>
             )}
 
             {reviews.length === 0 && reviewSelection.pendingIds.length === 0 && (
-              <div className="border border-dashed border-[var(--faint)] bg-[var(--paper)] p-4">
-                <p className="text-sm text-[var(--muted)] m-0 leading-relaxed">
+              <div className="border border-dashed tk-border-faint tk-bg-paper p-4">
+                <p className="text-sm tk-text-muted m-0 leading-relaxed">
                   No documents processed yet. Upload a DOCX or PDF above to begin automated classification and redlining.
                 </p>
               </div>
@@ -558,7 +592,7 @@ function ProcessorWorkspace({
                         className={`pb-review-row${isSelected ? " is-selected" : ""}`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--ink)] truncate">
+                          <span className="text-sm font-semibold tk-text-ink truncate">
                             {rev.file_name}
                           </span>
                           <span
@@ -567,8 +601,8 @@ function ProcessorWorkspace({
                             {formatStatusLabel(rev)}
                           </span>
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                          <span className="pb-mono-label text-[11px] text-[var(--ink)]">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] tk-text-muted">
+                          <span className="pb-mono-label text-[11px] tk-text-ink">
                             {rev.kind}
                           </span>
                           <span>·</span>
@@ -595,14 +629,14 @@ function ProcessorWorkspace({
             )}
           </Card>
 
-          <div>
+          <div ref={inspectorRef} tabIndex={-1} className="pb-inspector" aria-label="Review inspector">
             {!selectedReview ? (
               <Card>
-                <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-2">
+                <p className="pb-mono-label text-[11px] tk-text-muted m-0 mb-2">
                   Review Inspector
                 </p>
-                <p className="text-sm text-[var(--body-ink)] m-0 leading-relaxed max-w-[60ch]">
-                  Select a review from the queue to inspect its 15-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
+                <p className="text-sm tk-text-body-ink m-0 leading-relaxed max-w-[60ch]">
+                  Select a review from the queue to inspect its classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
                 </p>
               </Card>
             ) : (
@@ -610,10 +644,10 @@ function ProcessorWorkspace({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-rule-bottom-ink pb-4">
                     <div className="flex-1 min-w-[220px]">
-                      <h2 className="!text-xl m-0 text-[var(--ink)] break-words">
+                      <h2 className="!text-xl m-0 tk-text-ink break-words">
                         {selectedReview.file_name}
                       </h2>
-                      <p className="font-mono text-[11px] text-[var(--muted)] mt-1.5 m-0">
+                      <p className="font-mono text-[11px] tk-text-muted mt-1.5 m-0">
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
@@ -646,7 +680,7 @@ function ProcessorWorkspace({
                       {selectedReview.classification && (
                         <div className="pb-meta-panel space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] tk-text-muted">
                               Decision Model
                             </span>
                             <span
@@ -657,13 +691,13 @@ function ProcessorWorkspace({
                               {formatCategoryLabel(selectedReview.classification.category)}
                             </span>
                           </div>
-                          <div className="text-sm text-[var(--ink)]">
+                          <div className="text-sm tk-text-ink">
                             <strong>{selectedReview.classification.detected_document_type}</strong>{" "}
-                            <span className="font-mono text-[11px] text-[var(--muted)]">
+                            <span className="font-mono text-[11px] tk-text-muted">
                               ({Math.round(selectedReview.classification.confidence * 100)}% confidence)
                             </span>
                           </div>
-                          <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
+                          <p className="text-xs tk-text-body-ink leading-relaxed m-0">
                             {selectedReview.classification.rationale}
                           </p>
                         </div>
@@ -678,7 +712,7 @@ function ProcessorWorkspace({
                           }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[11px] tk-text-muted">
                               Prior-Draft Assessment
                             </span>
                             <span
@@ -693,7 +727,7 @@ function ProcessorWorkspace({
                                 : "Clean Initial Draft"}
                             </span>
                           </div>
-                          <p className="font-mono text-[11px] text-[var(--ink)] m-0">
+                          <p className="font-mono text-[11px] tk-text-ink m-0">
                             Tracked changes: {selectedReview.prior_draft.changeCount} (
                             {selectedReview.prior_draft.insertionCount} ins /{" "}
                             {selectedReview.prior_draft.deletionCount} del) · Comments:{" "}
@@ -702,7 +736,7 @@ function ProcessorWorkspace({
                               ? ` · Authors: ${selectedReview.prior_draft.authors.join(", ")}`
                               : ""}
                           </p>
-                          <p className="text-xs text-[var(--body-ink)] leading-relaxed m-0">
+                          <p className="text-xs tk-text-body-ink leading-relaxed m-0">
                             {selectedReview.prior_draft.assessmentNote}
                           </p>
                         </div>
@@ -712,7 +746,7 @@ function ProcessorWorkspace({
 
                   {selectedReview.warnings.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                      <span className="pb-mono-label text-[11px] tk-text-muted">
                         Warnings:
                       </span>
                       {selectedReview.warnings.map((w) => (
@@ -725,10 +759,10 @@ function ProcessorWorkspace({
 
                   {selectedReview.general_comment && (
                     <section className="space-y-2">
-                      <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                      <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                         Reviewer Summary Comment
                       </h3>
-                      <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed whitespace-pre-wrap">
+                      <div className="border tk-border-faint tk-bg-paper p-4 text-sm tk-text-body-ink leading-relaxed whitespace-pre-wrap">
                         {selectedReview.general_comment}
                       </div>
                     </section>
@@ -737,10 +771,10 @@ function ProcessorWorkspace({
                   {selectedReview.applied_ops && selectedReview.applied_ops.length > 0 && (
                     <section className="space-y-3" data-testid="attorney-skim-sections">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-rule-bottom pb-2">
-                        <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                        <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                           Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
                         </h3>
-                        <span className="font-mono text-[11px] text-[var(--muted)]">
+                        <span className="font-mono text-[11px] tk-text-muted">
                           Internal notes stay here · External comments enter DOCX
                         </span>
                       </div>
@@ -760,10 +794,10 @@ function ProcessorWorkspace({
                                   <span className="pb-badge pb-badge-ink">
                                     {op.op}
                                   </span>
-                                  <span className="text-sm font-semibold text-[var(--ink)]">
+                                  <span className="text-sm font-semibold tk-text-ink">
                                     {sectionLabel}
                                   </span>
-                                  <span className="font-mono text-[11px] text-[var(--muted)]">
+                                  <span className="font-mono text-[11px] tk-text-muted">
                                     ({op.paragraphId})
                                   </span>
                                 </div>
@@ -777,32 +811,32 @@ function ProcessorWorkspace({
                               <div className="pb-diff-box">
                                 {op.op === "replace" && (
                                   <div>
-                                    <span className="line-through text-[var(--status-err-fg)]">
+                                    <span className="line-through tk-text-status-err-fg">
                                       {op.anchor}
                                     </span>
                                     {" → "}
-                                    <span className="text-[var(--status-ok-fg)] font-semibold">
+                                    <span className="tk-text-status-ok-fg font-semibold">
                                       {op.newText}
                                     </span>
                                   </div>
                                 )}
                                 {op.op === "insert" && (
                                   <div>
-                                    <span className="text-[var(--muted)]">
+                                    <span className="tk-text-muted">
                                       After &ldquo;{op.anchor}&rdquo;:{" "}
                                     </span>
-                                    <span className="text-[var(--status-ok-fg)] font-semibold">
+                                    <span className="tk-text-status-ok-fg font-semibold">
                                       {op.newText}
                                     </span>
                                   </div>
                                 )}
                                 {op.op === "delete" && (
-                                  <span className="line-through text-[var(--status-err-fg)]">
+                                  <span className="line-through tk-text-status-err-fg">
                                     {op.anchor}
                                   </span>
                                 )}
                                 {op.op === "comment" && (
-                                  <span className="text-[var(--ink)]">
+                                  <span className="tk-text-ink">
                                     On &ldquo;{op.anchor}&rdquo;
                                   </span>
                                 )}
@@ -823,7 +857,7 @@ function ProcessorWorkspace({
                                   {op.comment_in_redline}
                                 </div>
                               ) : (
-                                <div className="font-mono text-[11px] text-[var(--muted)]">
+                                <div className="font-mono text-[11px] tk-text-muted">
                                   Clean redline edit — no external margin comment added to deliverable DOCX.
                                 </div>
                               )}
@@ -836,16 +870,16 @@ function ProcessorWorkspace({
 
                   {selectedReview.skipped_ops.length > 0 && (
                     <section className="space-y-2">
-                      <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
+                      <h3 className="pb-mono-label text-[11px] tk-text-ink m-0">
                         Skipped Operations ({selectedReview.skipped_ops.length})
                       </h3>
-                      <ul className="space-y-1.5 m-0 p-0 list-none text-xs text-[var(--body-ink)]">
+                      <ul className="space-y-1.5 m-0 p-0 list-none text-xs tk-text-body-ink">
                         {selectedReview.skipped_ops.map((item, idx) => (
                           <li
                             key={`${item.op.paragraphId}-${idx}`}
-                            className="border border-[var(--faint)] bg-[var(--paper)] px-3 py-2"
+                            className="border tk-border-faint tk-bg-paper px-3 py-2"
                           >
-                            <span className="font-mono font-semibold text-[var(--ink)]">
+                            <span className="font-mono font-semibold tk-text-ink">
                               {item.op.paragraphId}
                             </span>{" "}
                             ({item.op.op}): {item.reason}
@@ -908,7 +942,7 @@ function ReviewArtifacts({ review, token }: { review: ReviewRecord; token: strin
 
   return (
     <div className="space-y-4 pt-4 pb-rule-top-ink">
-      {(!docx || !pdf) && <p role="status" className="text-sm text-[var(--muted)]">Loading review files…</p>}
+      {(!docx || !pdf) && <p role="status" className="text-sm tk-text-muted">Loading review files…</p>}
       {docx?.error && <ErrorBox message={`Could not load redlined DOCX. ${docx.error}`} />}
       {pdf?.error && <ErrorBox message={`Could not load PDF preview. ${pdf.error}`} />}
       <div className="flex flex-wrap items-center gap-3">
@@ -933,7 +967,7 @@ function ReviewArtifacts({ review, token }: { review: ReviewRecord; token: strin
         <iframe
           title={`PDF Preview for ${review.file_name}`}
           src={pdf.url}
-          className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
+          className="w-full h-[560px] border tk-border-ink tk-bg-surface"
         />
       )}
     </div>

@@ -89,8 +89,26 @@ function extractLlmOverrides(c: Context): OpenRouterClientOptions | undefined {
   };
 }
 
-app.onError((err, _c) => {
-  throw err;
+// Every failure leaves as `{ error }` JSON with one sentence a visitor can act
+// on; the detail goes to the server log (Workers Logs on Cloudflare), never to
+// the browser.
+app.onError((err, c) => {
+  const detail = sanitizeErrorText(err instanceof Error ? err.message : String(err), extractLlmOverrides(c)?.apiKey);
+  console.error("[api] unhandled error", c.req.method, c.req.path, detail);
+  if (detail.includes("OPENROUTER_API_KEY is not configured")) {
+    return c.json({
+      error: "No model key is configured on this server. Add your own OpenRouter key in Settings to run this step.",
+      code: "no_model_key",
+    }, 503);
+  }
+  const named = err instanceof Error ? err.name : "";
+  if (named === "LlmApiError" || named === "LlmParseError") {
+    return c.json({
+      error: "The model did not return a usable answer. Try again, or pick another model in Settings.",
+      code: "model_failed",
+    }, 502);
+  }
+  return c.json({ error: "The server could not complete this request. Try again in a moment." }, 500);
 });
 
 // Register admin gates before the routes they protect.

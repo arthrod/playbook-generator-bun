@@ -250,7 +250,7 @@ test("opens in visitor mode and switches to admin access only when an optional t
     ["/api/reviews", null],
   ]);
   expect(root().textContent).toContain("Showing your uploads only");
-  expect(root().textContent).toContain("Admin token (optional) - shows all reviews");
+  expect(root().textContent).toContain("Admin token. Visitors do not need one");
 
   const token = root().querySelector<HTMLInputElement>('#processor-token[type="password"]');
   if (!token) throw new Error("Missing processor token field");
@@ -259,7 +259,7 @@ test("opens in visitor mode and switches to admin access only when an optional t
     token.dispatchEvent(new win.Event("input", { bubbles: true }));
   });
   expect(requests).toHaveLength(2);
-  await act(() => button("Enable admin access").click());
+  await act(() => button("Show all reviews").click());
   expect(requests.slice(2)).toEqual([
     ["/api/processing/playbooks", null],
     ["/api/reviews", "Bearer processor-secret"],
@@ -274,7 +274,7 @@ test("opens in visitor mode and switches to admin access only when an optional t
   expect(root().textContent).toContain("Showing your uploads only");
 });
 
-test("loads a Demo Hub fixture in visitor mode and uploads it with session and admin headers", async () => {
+test("runs a Demo Hub fixture on arrival, as the visitor, with session and model headers", async () => {
   const settings = saveOpenRouterSettings({ apiKey: "test-key", model: "test-model" });
   const requests: { path: string; init?: RequestInit }[] = [];
   stubFetch(async (input, init) => {
@@ -296,19 +296,13 @@ test("loads a Demo Hub fixture in visitor mode and uploads it with session and a
   expect(root().textContent).toContain("small.docx");
   expect(requests.some(({ path }) => path === "/api/reviews")).toBe(true);
 
-  const token = root().querySelector<HTMLInputElement>("#processor-token");
-  if (!token) throw new Error("Missing processor token field");
-  await act(() => {
-    token.value = "test-admin";
-    token.dispatchEvent(new win.Event("input", { bubbles: true }));
-  });
-  await act(() => button("Enable admin access").click());
-  await act(() => button("Submit for Processing").click());
+  // No second click: choosing the sample on the hub is the request to review it.
   await settle();
-
-  const upload = requests.find(({ path, init }) => path === "/api/reviews" && init?.method === "POST");
+  const uploads = requests.filter(({ path, init }) => path === "/api/reviews" && init?.method === "POST");
+  expect(uploads).toHaveLength(1);
+  const upload = uploads[0];
   const headers = new Headers(upload?.init?.headers);
-  expect(headers.get("authorization")).toBe("Bearer test-admin");
+  expect(headers.get("authorization")).toBeNull();
   expect(headers.get("x-session-id")).toBe(getSessionId());
   expect(headers.get("x-openrouter-api-key")).toBe(settings.apiKey);
   expect(headers.get("x-openrouter-model")).toBe(settings.model);

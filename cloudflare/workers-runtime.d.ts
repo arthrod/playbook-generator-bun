@@ -1,6 +1,6 @@
 // The subset of the Workers runtime types cloudflare/worker.ts uses, so the
 // repo typechecks without pulling @cloudflare/workers-types into the image.
-interface ContainerHandle {
+interface ServerHandle {
   readonly running: boolean;
   readonly images: { readonly base: unknown };
   start(options: { image: unknown; enableInternet?: boolean; env?: Record<string, string> }): void;
@@ -15,7 +15,7 @@ interface DurableObjectStorage {
 }
 
 interface DurableObjectState {
-  readonly container?: ContainerHandle;
+  readonly container?: ServerHandle;
   readonly storage: DurableObjectStorage;
 }
 

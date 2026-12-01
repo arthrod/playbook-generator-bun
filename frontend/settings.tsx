@@ -231,7 +231,7 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[11px] tk-text-muted m-0 mb-1">
                 01 · OpenRouter Inference Configuration
               </p>
               <h2 className="!text-xl m-0">API Key &amp; Model Override</h2>
@@ -258,7 +258,7 @@ export function SettingsScreen({
             <div>
               <label
                 htmlFor="settings-openrouter-key"
-                className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
+                className="pb-mono-label block text-[11px] tk-text-ink mb-2"
               >
                 OpenRouter API Key (Optional BYOK)
               </label>
@@ -298,7 +298,7 @@ export function SettingsScreen({
                   {showKey ? "Hide" : "Show"}
                 </GhostButton>
               </div>
-              <p className="text-xs text-[var(--muted)] mt-2 m-0 leading-relaxed">
+              <p className="text-xs tk-text-muted mt-2 m-0 leading-relaxed">
                 Stored only in this tab&apos;s <code>sessionStorage</code>. Sent via{" "}
                 <code>X-OpenRouter-Api-Key</code> on inference calls and immediately wiped from server memory after each review completes.
               </p>
@@ -308,7 +308,7 @@ export function SettingsScreen({
               <div>
                 <label
                   htmlFor="settings-model-preset"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
+                  className="pb-mono-label block text-[11px] tk-text-ink mb-2"
                 >
                   Curated Model Preset
                 </label>
@@ -340,7 +340,7 @@ export function SettingsScreen({
               <div>
                 <label
                   htmlFor="settings-model-custom"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
+                  className="pb-mono-label block text-[11px] tk-text-ink mb-2"
                 >
                   Custom OpenRouter Model Slug (Optional)
                 </label>
@@ -363,7 +363,7 @@ export function SettingsScreen({
               <div
                 role="status"
                 data-testid="settings-saved-notice"
-                className="border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-3.5 py-2.5 text-sm"
+                className="border tk-border-status-ok-border tk-bg-status-ok-bg tk-text-status-ok-fg px-3.5 py-2.5 text-sm"
               >
                 {savedNotice}
               </div>
@@ -375,8 +375,8 @@ export function SettingsScreen({
                 data-testid="settings-test-result"
                 className={
                   testResult.ok
-                    ? "border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-3.5 py-2.5 text-sm"
-                    : "border border-[var(--status-err-border)] bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-3.5 py-2.5 text-sm"
+                    ? "border tk-border-status-ok-border tk-bg-status-ok-bg tk-text-status-ok-fg px-3.5 py-2.5 text-sm"
+                    : "border tk-border-status-err-border tk-bg-status-err-bg tk-text-status-err-fg px-3.5 py-2.5 text-sm"
                 }
               >
                 {testResult.message}
@@ -401,7 +401,7 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[11px] tk-text-muted m-0 mb-1">
                 02 · Session-Exclusive Diagnostics
               </p>
               <h2 className="!text-xl m-0">Download Session Logs</h2>
@@ -411,7 +411,7 @@ export function SettingsScreen({
             </span>
           </div>
 
-          <p className="text-sm text-[var(--body-ink)] leading-relaxed mt-0 mb-4 max-w-[65ch]">
+          <p className="text-sm tk-text-body-ink leading-relaxed mt-0 mb-4 max-w-[65ch]">
             Export a JSON log bundle containing client and server events recorded{" "}
             <strong>exclusively for session {sessionId.slice(0, 8)}</strong>. Other visitors&apos; sessions are strictly isolated and never included; OpenRouter API keys and bearer tokens are automatically redacted.
           </p>
@@ -432,9 +432,9 @@ export function SettingsScreen({
           </div>
 
           {clearLogsError && <ErrorBox message={clearLogsError} />}
-          <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 max-h-[280px] overflow-y-auto">
+          <div className="border tk-border-ink tk-bg-paper p-3 max-h-[280px] overflow-y-auto">
             {!logBundle || logBundle.entries.length === 0 ? (
-              <p className="font-mono text-xs text-[var(--muted)] m-0">
+              <p className="font-mono text-xs tk-text-muted m-0">
                 No events recorded in this session yet. Navigate or run a demo to populate logs.
               </p>
             ) : (
@@ -448,7 +448,7 @@ export function SettingsScreen({
                       className="pb-rule-bottom pb-2 last:border-0 last:pb-0"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[var(--muted)]">
+                        <span className="tk-text-muted">
                           {entry.timestamp.slice(11, 19)}
                         </span>
                         <span className="pb-badge">{entry.source}</span>
@@ -463,10 +463,10 @@ export function SettingsScreen({
                         >
                           {entry.level}
                         </span>
-                        <strong className="text-[var(--ink)]">{entry.event}</strong>
+                        <strong className="tk-text-ink">{entry.event}</strong>
                       </div>
                       {entry.detail && (
-                        <div className="text-[var(--muted)] mt-1 break-all">
+                        <div className="tk-text-muted mt-1 break-all">
                           {JSON.stringify(entry.detail)}
                         </div>
                       )}

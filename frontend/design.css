@@ -648,3 +648,166 @@ select:focus-visible {
 .pb-hub-workflow p { margin: 0; flex: 1; max-width: 62ch; font-size: 0.9375rem; line-height: 1.6; color: var(--body-ink); }
 .pb-hub-workflow button { align-self: flex-start; }
 .pb-hub-footnote { margin: 0; max-width: 64ch; font-size: 0.9375rem; line-height: 1.6; color: var(--muted); }
+
+/* Token utilities. The Twind runtime reads `text-[var(--x)]` as a font size and
+ * `border-[var(--x)]` as a width, so colour utilities are real classes here
+ * instead: tk-<property>-<token>, and tk-hover-<property>-<token>. */
+.tk-accent-ink { accent-color: var(--ink); }
+.tk-bg-ink { background-color: var(--ink); }
+.tk-bg-mark { background-color: var(--mark); }
+.tk-bg-paper { background-color: var(--paper); }
+.tk-bg-status-err-bg { background-color: var(--status-err-bg); }
+.tk-bg-status-ok-bg { background-color: var(--status-ok-bg); }
+.tk-bg-status-warn-bg { background-color: var(--status-warn-bg); }
+.tk-bg-surface { background-color: var(--surface); }
+.tk-border-faint { border-color: var(--faint); }
+.tk-border-ink { border-color: var(--ink); }
+.tk-border-status-err-border { border-color: var(--status-err-border); }
+.tk-border-status-ok-border { border-color: var(--status-ok-border); }
+.tk-border-status-warn-border { border-color: var(--status-warn-border); }
+.tk-border-t-ink { border-top-color: var(--ink); }
+.tk-text-body-ink { color: var(--body-ink); }
+.tk-text-faint { color: var(--faint); }
+.tk-text-ink { color: var(--ink); }
+.tk-text-muted { color: var(--muted); }
+.tk-text-paper { color: var(--paper); }
+.tk-text-status-err-fg { color: var(--status-err-fg); }
+.tk-text-status-ok-fg { color: var(--status-ok-fg); }
+.tk-text-status-warn-fg { color: var(--status-warn-fg); }
+.tk-hover-bg-mark:hover, .tk-hover-bg-mark:focus-visible { background-color: var(--mark); }
+.tk-hover-bg-status-err-bg:hover, .tk-hover-bg-status-err-bg:focus-visible { background-color: var(--status-err-bg); }
+.tk-hover-border-ink:hover, .tk-hover-border-ink:focus-visible { border-color: var(--ink); }
+.tk-hover-text-ink:hover, .tk-hover-text-ink:focus-visible { color: var(--ink); }
+
+/* Polish pass: states and browser surfaces the utilities never covered. */
+::selection { background: var(--mark); color: var(--ink); }
+.playbook-theme input,
+.playbook-theme textarea { caret-color: var(--ink); }
+.playbook-theme input[type="checkbox"],
+.playbook-theme input[type="radio"] {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+}
+.playbook-theme label:has(> input[type="checkbox"]),
+.playbook-theme label:has(> input[type="radio"]) { min-height: 28px; }
+
+/* Field focus: the highlighter offset stays, but an ink outline carries the
+ * 3:1 contrast the yellow alone cannot (1.4:1 on white). */
+.playbook-theme .demo-card input:focus-visible,
+.playbook-theme .demo-card textarea:focus-visible,
+.playbook-theme .demo-card select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+  box-shadow: 4px 4px 0 var(--mark);
+}
+
+/* Pressed controls read as pressed without relying on a utility class. */
+.playbook-theme .demo-chip[aria-pressed="true"],
+.playbook-theme button[aria-pressed="true"].tk-bg-ink {
+  background-color: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* Touch targets: text-sized controls get a 24px minimum box (WCAG 2.5.8),
+ * primary controls 44px on coarse pointers. */
+.playbook-theme button.underline,
+.playbook-theme .pb-inline-link,
+.app-brand,
+.playbook-theme button.pb-badge {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+.app-brand { gap: 0.2em; flex-wrap: wrap; }
+@media (pointer: coarse) {
+  .app-nav-link,
+  .app-reset,
+  .playbook-theme .demo-chip,
+  .playbook-theme button.pb-badge,
+  .playbook-theme button.underline,
+  .playbook-theme .pb-inline-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .playbook-theme .demo-button { min-height: 44px; }
+}
+
+/* Errors: one readable sentence, never wider than its card. */
+.pb-error {
+  overflow-wrap: anywhere;
+  max-height: 12rem;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+/* Source clause shown at the head of each rule card. */
+.pb-source-quote {
+  margin: 0 0 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 12px 14px;
+}
+.pb-source-quote figcaption {
+  font-size: 0.6875rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pb-source-quote blockquote {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--body-ink);
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+}
+
+/* Admin access on Process & Redline: present, out of the visitor's way. */
+.pb-admin-access {
+  border-top: 1px solid var(--faint);
+  padding-top: 16px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.pb-admin-access summary {
+  cursor: pointer;
+  font-family: var(--mono-font);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  min-height: 24px;
+}
+.pb-admin-access form {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin-top: 12px;
+}
+.pb-admin-access input {
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+}
+.pb-admin-access .demo-button { justify-self: start; }
+.pb-inspector { scroll-margin-top: 16px; }
+.pb-inspector:focus { outline: none; }
+.pb-transcript-copy { margin: 6px 0 2px; font-size: 0.9375rem; background: none; border: 0; padding: 0; text-decoration: underline; color: var(--ink); }
+
+/* Spinner: square, in the system's ink. Reduced motion keeps the state
+ * visible as a pulsing block instead of removing the feedback. */
+.pb-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--faint);
+  border-top-color: var(--ink);
+  animation: pb-spin 0.9s linear infinite;
+}
+.pb-spinner-lg { width: 32px; height: 32px; }
+@keyframes pb-spin { to { transform: rotate(360deg); } }
+@keyframes pb-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .pb-spinner { animation: pb-pulse 1.6s ease-in-out infinite; border-color: var(--ink); }
+  .playbook-theme .transition,
+  .playbook-theme .animate-spin { transition: none; animation: none; }
+}

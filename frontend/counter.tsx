@@ -146,7 +146,7 @@ function CounterReviewScreen({
       <Card>
         <label
           htmlFor="counter-paste"
-          className="text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          className="pb-mono-label text-[11px] tk-text-muted"
         >
           Counterparty draft
         </label>
@@ -159,10 +159,10 @@ function CounterReviewScreen({
           onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
           rows={10}
           placeholder="Paste the other side's agreement text here…"
-          className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"
+          className="mt-1 w-full border tk-border-ink rounded px-3 py-2 text-sm font-mono leading-relaxed tk-hover-border-ink focus:outline-none"
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="text-xs text-slate-600 border border-slate-300 hover:border-slate-500 rounded px-3 py-2 cursor-pointer">
+          <label className="text-xs tk-text-body-ink border tk-border-ink tk-hover-border-ink rounded px-3 py-2 cursor-pointer">
             Attach .docx / .pdf / .txt
             <input
               data-testid="counter-file"
@@ -176,14 +176,14 @@ function CounterReviewScreen({
             />
           </label>
           {extracting && (
-            <span className="text-xs text-slate-500" data-testid="counter-extracting">
+            <span className="text-xs tk-text-muted" data-testid="counter-extracting">
               Extracting text from {filename ?? "your file"}…
             </span>
           )}
           {filename && !extracting && (
-            <span className="text-xs font-medium text-slate-700">Attached: {filename}</span>
+            <span className="text-xs font-medium tk-text-ink">Attached: {filename}</span>
           )}
-          <span className="text-[11px] text-[var(--muted)] ml-auto">
+          <span className="text-[11px] tk-text-muted ml-auto">
             Parsed in your browser — the file is not uploaded.
           </span>
         </div>
@@ -225,10 +225,10 @@ function ReportView({ report }: { report: CounterReviewResponse }) {
   return (
     <div className="mt-6 space-y-4" data-testid="counter-report">
       <Card>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+        <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
           Review summary
         </div>
-        <p className="text-sm text-slate-800 leading-relaxed" data-testid="counter-summary">
+        <p className="text-sm tk-text-ink leading-relaxed" data-testid="counter-summary">
           {report.summary}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="counter-counts">
@@ -236,7 +236,7 @@ function ReportView({ report }: { report: CounterReviewResponse }) {
             <span
               key={s}
               data-status={s}
-              className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(s)}`}
+              className={`pb-mono-label text-[11px] px-2 py-0.5 rounded border ${counterStatusColor(s)}`}
             >
               {counts[s]} {COUNTER_STATUS_LABEL[s]}
             </span>
@@ -247,7 +247,7 @@ function ReportView({ report }: { report: CounterReviewResponse }) {
             </span>
           )}
         </div>
-        <p className="mt-3 text-[11px] text-slate-400 leading-relaxed" data-testid="counter-caveat">
+        <p className="mt-3 text-[11px] tk-text-muted leading-relaxed" data-testid="counter-caveat">
           AI-assisted — review before relying on it. Quotes are the model's reading
           of the pasted draft; confirm against the source document.
         </p>
@@ -264,23 +264,23 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
     <div data-testid="counter-assessment" data-rule={a.rule_id} data-status={a.status}>
       <Card>
         <div className="flex flex-wrap items-center gap-2 mb-2">
-          <h3 className="font-semibold text-slate-900 text-base">
+          <h3 className="font-semibold tk-text-ink text-base">
             {a.topic || "Untitled topic"}
           </h3>
           <span
             data-testid="counter-status-chip"
-            className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
+            className={`pb-mono-label text-[11px] px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
           >
             {COUNTER_STATUS_LABEL[a.status]}
           </span>
         </div>
 
         {a.matched_position && (
-          <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="mb-3 rounded border tk-border-faint tk-bg-paper px-3 py-2">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
               What their draft does
             </div>
-            <p className="text-sm text-slate-800 whitespace-pre-wrap" data-testid="counter-matched">
+            <p className="text-sm tk-text-ink whitespace-pre-wrap" data-testid="counter-matched">
               {a.matched_position}
             </p>
           </div>
@@ -289,29 +289,29 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
         {a.evidence_quote
           ? (
             <div className="mb-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
                 Their language
               </div>
               <blockquote
                 data-testid="counter-evidence"
-                className="border-l-2 border-slate-300 pl-3 text-sm italic text-slate-600 whitespace-pre-wrap"
+                className="border-l-2 tk-border-ink pl-3 text-sm italic tk-text-body-ink whitespace-pre-wrap"
               >
                 {a.evidence_quote}
               </blockquote>
             </div>
           )
           : (
-            <p className="mb-3 text-xs text-slate-400" data-testid="counter-no-evidence">
+            <p className="mb-3 text-xs tk-text-muted" data-testid="counter-no-evidence">
               No matching language found in their draft.
             </p>
           )}
 
         {a.deviation_note && (
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
               How it deviates
             </div>
-            <p className="text-sm text-slate-700 whitespace-pre-wrap" data-testid="counter-deviation">
+            <p className="text-sm tk-text-ink whitespace-pre-wrap" data-testid="counter-deviation">
               {a.deviation_note}
             </p>
           </div>
@@ -319,10 +319,10 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
 
         {deviation && a.escalate_when && (
           <div
-            className="text-xs text-slate-600"
+            className="text-xs tk-text-body-ink"
             data-testid="counter-escalate"
           >
-            <span className="font-semibold text-slate-500">Escalate to:</span> {a.escalate_when}
+            <span className="font-semibold tk-text-muted">Escalate to:</span> {a.escalate_when}
           </div>
         )}
       </Card>

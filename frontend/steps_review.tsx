@@ -151,7 +151,7 @@ function ReviewStep({
     <div className="space-y-4">
       <Card>
         <h2 className="text-xl font-semibold mb-1">Customize positions</h2>
-        <p className="text-sm text-slate-600 mb-3">
+        <p className="text-sm tk-text-body-ink mb-3">
           For each topic, <strong>pick</strong> a preferred position from the AI’s
           alternatives (or write your own). Your choice is highlighted. Uncheck
           <strong> Include</strong> to drop a topic, <strong>drag ⠿</strong> to set
@@ -166,42 +166,42 @@ function ReviewStep({
           intent_suggestion_reason: session.intent_suggestion_reason,
           rules: session.rules.map((rule) => effectiveRule(session, rule)),
         })) && (
-          <p role="status" className="mb-3 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p role="status" className="mb-3 border tk-border-status-warn-border tk-bg-status-warn-bg p-3 text-sm tk-text-status-warn-fg">
             Some redaction markers remain in the AI draft. The model may have changed or invented a marker; compare the draft with your document before saving or exporting. Unmatched markers are shown as returned, not guessed.
           </p>
         )}
         {(session.agreement_type || session.party_vocabulary) && (
           <div className="flex flex-wrap gap-2 mb-3">
             {session.agreement_type && (
-              <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-800">
+              <span className="text-xs font-medium px-2.5 py-1 rounded border tk-border-ink bg-white tk-text-ink">
                 Detected: {session.agreement_type}
               </span>
             )}
             {session.party_vocabulary && (
-              <span className="text-xs font-medium px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-600">
+              <span className="text-xs font-medium px-2.5 py-1 rounded border tk-border-faint tk-bg-paper tk-text-body-ink">
                 Parties: {session.party_vocabulary}
               </span>
             )}
           </div>
         )}
         {session.summary && (
-          <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="rounded border tk-border-faint tk-bg-paper p-3 text-sm tk-text-ink mb-3">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
               AI summary
             </div>
             {session.summary}
           </div>
         )}
         {session.ai_notes && (
-          <div className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">
+          <div className="rounded border tk-border-status-warn-border tk-bg-status-warn-bg p-3 text-sm tk-text-status-warn-fg mb-3">
+            <div className="pb-mono-label text-[11px] tk-text-status-warn-fg mb-1">
               Notes for you
             </div>
             {session.ai_notes}
           </div>
         )}
         {session.intent_suggestion && session.intent_suggestion !== session.brief.intent && (
-          <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 text-sm text-[var(--ink)] mb-3">
+          <div className="border tk-border-ink tk-bg-paper p-3 text-sm tk-text-ink mb-3">
             <span className="pb-badge pb-badge-mark mr-2">Intent Suggestion</span>
             <strong>{INTENT_LABEL[session.intent_suggestion] ?? session.intent_suggestion}</strong>
             {session.intent_suggestion_reason
@@ -211,7 +211,7 @@ function ReviewStep({
         )}
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-[var(--ink)]">
+          <span className="font-semibold tk-text-ink">
             {selected} / {total} kept
           </span>
           {customizedCount > 0 && (
@@ -219,13 +219,13 @@ function ReviewStep({
               {customizedCount} customized by you
             </span>
           )}
-          <button type="button" className="underline text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => selectAll("selected")}>
+          <button type="button" className="underline tk-text-muted tk-hover-text-ink" onClick={() => selectAll("selected")}>
             Keep all
           </button>
-          <button type="button" className="underline text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => selectAll("skipped")}>
+          <button type="button" className="underline tk-text-muted tk-hover-text-ink" onClick={() => selectAll("skipped")}>
             Skip all
           </button>
-          <span className="text-[var(--faint)]">|</span>
+          <span className="tk-text-faint">|</span>
           {(["all", "green", "yellow", "red", "customized"] as const).map((f) => (
             <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : f === "customized" ? "My edits" : f}
@@ -233,14 +233,14 @@ function ReviewStep({
           ))}
         </div>
         {!canReorder && (
-          <p className="mt-2 text-[11px] text-[var(--muted)]">
+          <p className="mt-2 text-[11px] tk-text-muted">
             Reordering is available when the filter is set to “All”.
           </p>
         )}
       </Card>
 
       {linkingId && (
-        <div className="flex items-center justify-between gap-3 border border-[var(--ink)] bg-[var(--mark)] px-3 py-2 text-sm text-[var(--ink)]">
+        <div className="flex items-center justify-between gap-3 border tk-border-ink tk-bg-mark px-3 py-2 text-sm tk-text-ink">
           <span>
             Linking <strong>{topicById[linkingId] ?? "this rule"}</strong> — click{" "}
             <em>Link to…</em> on a related card.
@@ -257,7 +257,7 @@ function ReviewStep({
 
       {filtered.length === 0 ? (
         <Card>
-          <p className="text-sm text-slate-500 text-center py-6">
+          <p className="text-sm tk-text-muted text-center py-6">
             {filter === "customized"
               ? "You haven’t customized any position yet — pick a chip or write your own on a card below."
               : "No rules match this filter."}{" "}
@@ -445,7 +445,7 @@ function ElicitRuleCard({
       <Card
         className={
           skipped
-            ? "opacity-55 bg-[var(--paper)] border-dashed"
+            ? "opacity-55 tk-bg-paper border-dashed"
             : customized
             ? "shadow-[4px_4px_0_var(--mark)]"
             : ""
@@ -466,7 +466,7 @@ function ElicitRuleCard({
                   ? "Drag to reorder priority"
                   : "Clear the filter to reorder"}
                 aria-label="Drag to reorder priority"
-                className={"select-none text-base leading-none text-[var(--muted)] " +
+                className={"select-none text-base leading-none tk-text-muted " +
                   (canReorder
                     ? "cursor-grab active:cursor-grabbing"
                     : "cursor-not-allowed opacity-40")}
@@ -479,23 +479,23 @@ function ElicitRuleCard({
               >
                 #{priority}
               </span>
-              <label className="flex items-center gap-1.5 pb-mono-label text-[11px] text-[var(--muted)] cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 pb-mono-label text-[11px] tk-text-muted cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={!skipped}
                   onChange={onToggle}
                   aria-label={`Include ${rule.topic || "this rule"}`}
-                  className="h-4 w-4 accent-[var(--ink)]"
+                  className="h-4 w-4 tk-accent-ink"
                 />
                 Include
               </label>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-[var(--ink)] text-base">
+              <h3 className="font-semibold tk-text-ink text-base">
                 {rule.topic || "Untitled topic"}
               </h3>
               <span
-                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border ${riskColor(rule.risk)}`}
+                className={`pb-mono-label text-[11px] px-2 py-0.5 border ${riskColor(rule.risk)}`}
               >
                 {rule.risk}
               </span>
@@ -511,12 +511,12 @@ function ElicitRuleCard({
               )}
             </div>
             {linkedTopics.length > 0 && (
-              <p className="text-xs text-[var(--ink)] mt-1">
+              <p className="text-xs tk-text-ink mt-1">
                 Linked to: <strong>{linkedTopics.join(", ")}</strong>
               </p>
             )}
             {rule.rationale && (
-              <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">{rule.rationale}</p>
+              <p className="text-xs tk-text-muted mt-1 leading-relaxed">{rule.rationale}</p>
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -524,7 +524,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="pb-mono-label text-[11px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--mark)]"
+                className="pb-mono-label text-[11px] px-3 py-1.5 border tk-border-ink tk-bg-surface tk-text-ink tk-hover-bg-mark"
               >
                 Link
               </button>
@@ -533,7 +533,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onStartLinking}
-                className="pb-mono-label text-[11px] px-3 py-1.5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                className="pb-mono-label text-[11px] px-3 py-1.5 border tk-border-ink tk-bg-ink tk-text-paper"
               >
                 Linking… cancel
               </button>
@@ -544,8 +544,8 @@ function ElicitRuleCard({
                 onClick={onLinkWith}
                 className={"pb-mono-label text-[11px] px-3 py-1.5 border " +
                   (linkedToSource
-                    ? "border-[var(--status-err-border)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
-                    : "border-[var(--ink)] bg-[var(--mark)] text-[var(--ink)]")}
+                    ? "tk-border-status-err-border tk-text-status-err-fg tk-hover-bg-status-err-bg"
+                    : "tk-border-ink tk-bg-mark tk-text-ink")}
               >
                 {linkedToSource
                   ? `Unlink from "${linkSourceTopic.slice(0, 24)}"`
@@ -562,23 +562,31 @@ function ElicitRuleCard({
             className={
               "border px-3 py-2.5 mb-4 " +
               (customized || isCustomPreferred
-                ? "border-[var(--ink)] bg-[var(--paper)]"
-                : "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)]")
+                ? "tk-border-ink tk-bg-paper"
+                : "tk-border-status-ok-border tk-bg-status-ok-bg")
             }
           >
-            <div className="pb-mono-label text-[11px] mb-1 text-[var(--muted)]">
+            <div className="pb-mono-label text-[11px] mb-1 tk-text-muted">
               {customized || isCustomPreferred ? "Your preferred position" : "AI recommended (still yours until you change it)"}
             </div>
-            <div className="text-sm font-medium text-[var(--ink)] whitespace-pre-wrap">
+            <div className="text-sm font-medium tk-text-ink whitespace-pre-wrap">
               {selectedPreferred || (
-                <span className="text-[var(--muted)] font-normal">Pick a chip below or write your own…</span>
+                <span className="tk-text-muted font-normal">Pick a chip below or write your own…</span>
               )}
             </div>
           </div>
 
+          {/* Grounding first: the clause this position was drafted from. */}
+          {rule.source_quote && (
+            <figure className="pb-source-quote">
+              <figcaption className="pb-mono-label">From the document</figcaption>
+              <blockquote>{rule.source_quote}</blockquote>
+            </figure>
+          )}
+
           {/* Elicitation: preferred alternatives as chips */}
           <div className="mb-4">
-            <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-2">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-2">
               Pick a preferred position
             </div>
             <div className="space-y-2">
@@ -588,19 +596,20 @@ function ElicitRuleCard({
                   <button
                     key={i + c.slice(0, 40)}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => choosePreferred(c)}
                     className={
                       "w-full text-left border px-3 py-2.5 text-sm transition " +
                       (active
-                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                        : "border-[var(--faint)] bg-[var(--surface)] hover:border-[var(--ink)] hover:bg-[var(--mark)] text-[var(--ink)]")
+                        ? "tk-border-ink tk-bg-ink tk-text-paper"
+                        : "tk-border-faint tk-bg-surface tk-hover-border-ink tk-hover-bg-mark tk-text-ink")
                     }
                   >
                     <div className="flex items-start gap-2">
                       <span
                         className={
-                          "mt-0.5 shrink-0 pb-mono-label text-[9px] px-1.5 py-0.5 " +
-                          (active ? "bg-[var(--mark)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--muted)] border border-[var(--faint)]")
+                          "mt-0.5 shrink-0 pb-mono-label text-[11px] px-1.5 py-0.5 " +
+                          (active ? "tk-bg-mark tk-text-ink" : "tk-bg-paper tk-text-muted border tk-border-faint")
                         }
                       >
                         {i === 0 ? "AI #1" : `Alt ${i}`}
@@ -627,7 +636,7 @@ function ElicitRuleCard({
               ) : (
                 <div className="mt-2 space-y-2">
                   <textarea
-                    className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm min-h-[72px] bg-[var(--paper)]"
+                    className="w-full border border-dashed tk-border-ink px-3 py-2 text-sm min-h-[72px] tk-bg-paper"
                     placeholder="Your preferred negotiating position…"
                     value={customText}
                     onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setCustomText(e.currentTarget.value)}
@@ -652,7 +661,7 @@ function ElicitRuleCard({
 
           {/* Risk elicitation */}
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1.5">
               Risk (red / yellow / green)
             </div>
             <div className="flex flex-wrap gap-2">
@@ -666,7 +675,7 @@ function ElicitRuleCard({
 
           {/* Raise mode */}
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1.5">
               Raise proactively or only react?
             </div>
             <div className="flex flex-wrap gap-2">
@@ -684,7 +693,7 @@ function ElicitRuleCard({
 
           {/* Escalate */}
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="pb-mono-label text-[11px] tk-text-muted mb-1.5">
               Escalate deviations to
             </div>
             <div className="flex flex-wrap gap-2">
@@ -700,10 +709,11 @@ function ElicitRuleCard({
               })}
             </div>
             {rule.escalate_when && !ESCALATE_CHIPS.includes(rule.escalate_when) && (
-              <p className="text-xs text-slate-600 mt-1">Custom: {rule.escalate_when}</p>
+              <p className="text-xs tk-text-body-ink mt-1">Custom: {rule.escalate_when}</p>
             )}
             <input
-              className="mt-2 w-full border border-dashed border-slate-300 rounded px-2 py-1.5 text-xs bg-slate-50"
+              className="mt-2 w-full border border-dashed tk-border-ink rounded px-2 py-1.5 text-xs tk-bg-paper"
+              aria-label={`Custom escalation for ${rule.topic}`}
               placeholder="Or type a custom escalate-to (e.g. GC + Credit)"
               value={ESCALATE_CHIPS.includes(rule.escalate_when) || !rule.escalate_when
                 ? ""
@@ -716,11 +726,12 @@ function ElicitRuleCard({
 
           {/* Avoid — editable */}
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
+            <div className="pb-mono-label text-[11px] tk-text-status-err-fg mb-1">
               Positions to avoid (NO-GO)
             </div>
             <textarea
-              className="w-full border border-rose-200 rounded px-2 py-1.5 text-sm min-h-[52px] bg-rose-50/40 text-rose-950"
+              className="w-full border tk-border-status-err-border rounded px-2 py-1.5 text-sm min-h-[52px] tk-bg-status-err-bg tk-text-status-err-fg"
+              aria-label={`Positions to avoid for ${rule.topic}`}
               placeholder="What we refuse…"
               value={rule.avoid}
               onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => onPatch({ ...rule, avoid: e.currentTarget.value })}
@@ -729,11 +740,11 @@ function ElicitRuleCard({
 
           {/* Fallbacks left after pick */}
           {rule.alternates.length > 0 && (
-            <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="mb-3 rounded border tk-border-faint tk-bg-paper px-3 py-2">
+              <div className="pb-mono-label text-[11px] tk-text-muted mb-1">
                 Remaining fallbacks (if preferred is rejected in negotiation)
               </div>
-              <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
+              <ol className="list-decimal list-inside text-xs tk-text-body-ink space-y-0.5">
                 {rule.alternates.map((a) => (
                   <li key={a.rank + a.text.slice(0, 24)}>{a.text}</li>
                 ))}
@@ -744,22 +755,17 @@ function ElicitRuleCard({
           {/* Details */}
           <button
             type="button"
-            className="text-xs text-slate-500 underline"
+            className="text-xs tk-text-muted underline"
             onClick={() => setShowDetails((v) => !v)}
           >
-            {showDetails ? "Hide source & sample" : "Show source & sample language"}
+            {showDetails ? "Hide sample language & topic name" : "Edit sample language & topic name"}
           </button>
           {showDetails && (
-            <div className="mt-2 space-y-2 text-xs text-slate-600">
-              {rule.source_quote && (
-                <div>
-                  <span className="font-semibold text-slate-500">Source: </span>
-                  {rule.source_quote}
-                </div>
-              )}
+            <div className="mt-2 space-y-2 text-xs tk-text-body-ink">
               <div>
-                <span className="font-semibold text-slate-500">Sample language: </span>
+                <span className="font-semibold tk-text-muted">Sample language: </span>
                 <textarea
+                  aria-label={`Sample language for ${rule.topic}`}
                   className="mt-1 w-full border rounded px-2 py-1.5 font-mono text-xs min-h-[48px]"
                   value={rule.sample_language}
                   onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) =>
@@ -769,8 +775,9 @@ function ElicitRuleCard({
                 />
               </div>
               <div>
-                <span className="font-semibold text-slate-500">Topic name: </span>
+                <span className="font-semibold tk-text-muted">Topic name: </span>
                 <input
+                  aria-label="Topic name"
                   className="mt-1 w-full border rounded px-2 py-1 text-sm"
                   value={rule.topic}
                   onInput={(e: TargetedEvent<HTMLInputElement, Event>) => onPatch({ ...rule, topic: e.currentTarget.value })}
@@ -825,11 +832,11 @@ function ConfirmStep({
 
   return (
     <Card>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] tk-text-muted mb-1">
         Final check
       </div>
       <h2 className="text-2xl font-semibold mb-2">Confirm this playbook</h2>
-      <p className="text-sm text-slate-600 mb-5">
+      <p className="text-sm tk-text-body-ink mb-5">
         Nothing is saved until you confirm. What you see here is what will be stored.
       </p>
 
@@ -845,14 +852,14 @@ function ConfirmStep({
           value={String(Object.keys(session.edits).length)}
         />
       </div>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs tk-text-muted mb-4">
         RYG: {byRisk.green} green · {byRisk.yellow} yellow · {byRisk.red} red
         {session.party_vocabulary ? ` · Parties: ${session.party_vocabulary}` : ""}
       </p>
 
-      <div className="max-h-[360px] overflow-y-auto border border-slate-200 rounded bg-slate-50 p-3 mb-4">
+      <div className="max-h-[360px] overflow-y-auto border tk-border-faint rounded tk-bg-paper p-3 mb-4">
         {rules.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-8">No rules selected.</p>
+          <p className="text-sm tk-text-muted text-center py-8">No rules selected.</p>
         ) : (
           <ul className="space-y-3 m-0 p-0 list-none">
             {rules.map((r) => {
@@ -866,14 +873,14 @@ function ConfirmStep({
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-[var(--ink)]">{r.topic}</span>
+                      <span className="font-medium tk-text-ink">{r.topic}</span>
                       {wasEdited && (
                         <span className="pb-badge pb-badge-mark">
                           Your edit
                         </span>
                       )}
                     </div>
-                    <div className="text-[var(--body-ink)] text-xs mt-0.5 whitespace-pre-wrap">
+                    <div className="tk-text-body-ink text-xs mt-0.5 whitespace-pre-wrap">
                       {r.preferred}
                     </div>
                   </div>
@@ -885,38 +892,38 @@ function ConfirmStep({
       </div>
 
       {session.family_id && (
-        <div className="mb-3 border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-xs text-[var(--ink)]">
+        <div className="mb-3 border tk-border-ink tk-bg-paper px-3 py-2 text-xs tk-text-ink">
           <span className="pb-badge pb-badge-mark mr-2">Lineage</span>
           Saving will create <strong>version {(session.saved_version ?? 0) + 1}</strong>{" "}
           of this playbook lineage.
         </div>
       )}
 
-      <label className="mb-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">
+      <label className="mb-4 flex items-start gap-2.5 rounded border tk-border-faint tk-bg-paper px-3 py-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
           checked={session.vault_only}
           onChange={(e: TargetedEvent<HTMLInputElement, Event>) => onChange({ vault_only: e.currentTarget.checked })}
           aria-label="Leave out of the shared library list"
-          className="mt-0.5 h-4 w-4 accent-slate-900"
+          className="mt-0.5 h-4 w-4 tk-accent-ink"
         />
-        <span className="text-sm text-slate-700">
-          <span className="font-medium text-slate-900">Leave out of the shared library list.</span>{" "}
+        <span className="text-sm tk-text-ink">
+          <span className="font-medium tk-text-ink">Leave out of the shared library list.</span>{" "}
           It is still stored with the other playbooks and readable by whoever holds the admin token.
         </span>
       </label>
 
-      <label className="mb-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">
+      <label className="mb-4 flex items-start gap-2.5 rounded border tk-border-faint tk-bg-paper px-3 py-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
           data-testid="discard-source-toggle"
           checked={session.discard_source}
           onChange={(e: TargetedEvent<HTMLInputElement, Event>) => onChange({ discard_source: e.currentTarget.checked })}
           aria-label="Save positions only, discard document text"
-          className="mt-0.5 h-4 w-4 accent-slate-900"
+          className="mt-0.5 h-4 w-4 tk-accent-ink"
         />
-        <span className="text-sm text-slate-700">
-          <span className="font-medium text-slate-900">
+        <span className="text-sm tk-text-ink">
+          <span className="font-medium tk-text-ink">
             Save positions only (discard document text).
           </span>{" "}
           By default a short excerpt of the document is stored with the playbook.
@@ -932,13 +939,14 @@ function ConfirmStep({
         </GhostButton>
         {askingSure ? (
           <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-700">Are you sure?</span>
-            <GhostButton onClick={() => setAskingSure(false)} disabled={busy}>
-              Not yet
-            </GhostButton>
+            <span className="text-sm tk-text-ink">Are you sure?</span>
+            {/* "Not yet" takes the spot "Save playbook" held, so a double-click cannot save. */}
             <PrimaryButton onClick={reallySave} disabled={busy || rules.length === 0}>
               {busy ? "Saving…" : "Yes, save playbook"}
             </PrimaryButton>
+            <GhostButton onClick={() => setAskingSure(false)} disabled={busy}>
+              Not yet
+            </GhostButton>
           </div>
         ) : (
           <PrimaryButton onClick={() => setAskingSure(true)} disabled={rules.length === 0}>
@@ -953,10 +961,10 @@ function ConfirmStep({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      <div className="pb-mono-label text-[11px] tk-text-muted">
         {label}
       </div>
-      <div className="text-sm font-medium text-slate-900 mt-0.5 break-words">{value}</div>
+      <div className="text-sm font-medium tk-text-ink mt-0.5 break-words">{value}</div>
     </div>
   );
 }
@@ -990,19 +998,19 @@ function SavedStep({
 
   return (
     <Card className="text-center py-10">
-      <div className="text-emerald-600 text-sm font-semibold uppercase tracking-wider mb-2">
+      <div className="tk-text-status-ok-fg text-sm font-semibold uppercase tracking-wider mb-2">
         {id === 0 ? "Demo" : `Saved${version ? ` · version ${version}` : ""}`}
       </div>
       <h2 className="text-2xl font-semibold mb-2">{record.name}</h2>
-      <p className="text-sm text-slate-600 mb-1">
+      <p className="text-sm tk-text-body-ink mb-1">
         {id === 0 ? "Not saved" : `Playbook #${id}`}
         {id !== 0 && version ? ` · v${version}` : ""} · {ruleCount} rule{ruleCount === 1 ? "" : "s"}
         {record.vault_only ? " · not listed" : ""}
       </p>
-      <p className="text-xs text-slate-400 mb-6">
+      <p className="text-xs tk-text-muted mb-6">
         {id === 0
           ? "Demo: nothing was stored. Download the playbook below to keep it."
-          : "Stored in this val’s SQLite; reading it back needs the admin token."}
+          : "Stored in this server’s database; reading it back needs the admin token."}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <GhostButton onClick={() => downloadMarkdown(record)}>Download .md</GhostButton>

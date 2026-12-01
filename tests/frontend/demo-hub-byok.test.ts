@@ -318,6 +318,8 @@ test("Processor disables the file picker until the fixture request finishes", as
     expect(file.disabled).toBe(true);
     pending.resolve(new Response("fixture"));
     await settle();
+    // The sample then runs on its own; the picker frees up once that upload ends.
+    await settle();
     expect(file.disabled).toBe(false);
   });
 });
@@ -337,8 +339,8 @@ test("Processor sends BYOK headers on upload only", async () => {
     await act(() => render(h(ProcessorScreen, {
       onBack: noop, token: "admin", onTokenChange: noop, initialFixture: "small.docx",
     }), root));
+    // Arriving with a sample submits it without a click on "Submit for Processing".
     await settle();
-    await act(() => click(root, "Submit for Processing"));
     await settle();
     expect(calls).toContainEqual(["/api/demo/fixtures/small.docx", "GET", null, null]);
     expect(calls).toContainEqual(["/api/processing/playbooks", "GET", null, null]);
