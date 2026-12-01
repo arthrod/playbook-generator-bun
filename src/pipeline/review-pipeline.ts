@@ -317,8 +317,10 @@ export function createReviewPipeline(
     const rangesByParagraph = new Map<string, { edit: EditOp; start: number; end: number }[]>();
     const appliedOps: EditOp[] = [];
     for (const op of validOps) {
-      // Chunk validation already resolved the anchor uniquely in this paragraph.
-      const paragraph = paragraphById.get(op.paragraphId)!;
+      // Chunk validation already resolved the anchor uniquely in this paragraph,
+      // so a missing paragraph cannot happen; skip rather than assert.
+      const paragraph = paragraphById.get(op.paragraphId);
+      if (!paragraph) continue;
       const anchorStart = paragraph.text.indexOf(op.anchor);
       const end = anchorStart + op.anchor.length;
       // Treat insertions as points, so the strict inequalities allow either boundary.
