@@ -485,6 +485,9 @@ select:focus-visible {
 .lab-verdict.is-caught { border-color: var(--status-ok-border); background: var(--status-ok-bg); }
 .lab-verdict-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .lab-verdict-head strong { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.lab-verdict-head .lab-bool { font-family: var(--mono-font); font-size: 22px; letter-spacing: 0.02em; }
+.lab-verdict.is-fooled .lab-bool { color: var(--status-err-fg); }
+.lab-verdict.is-caught .lab-bool { color: var(--status-ok-fg); }
 .lab-verdict-truth { margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600; max-width: 75ch; }
 .lab-verdict.is-fooled .lab-verdict-truth { color: var(--status-err-fg); }
 .lab-verdict.is-caught .lab-verdict-truth { color: var(--status-ok-fg); }
@@ -503,6 +506,22 @@ select:focus-visible {
   .lab-picker { position: static; max-height: 320px; }
 }
 
+/* Reviewing: subtle indeterminate progress bar */
+.lab-waiting { position: relative; height: 2px; margin-top: 10px; background: var(--faint); overflow: hidden; }
+.lab-waiting span { position: absolute; top: 0; left: -40%; height: 100%; width: 40%; background: var(--ink); animation: lab-slide 1.15s var(--ease-out) infinite; }
+@keyframes lab-slide { 0% { left: -40%; } 100% { left: 100%; } }
+
+/* Site footer (mirrors astro-arthur SiteFooter) */
+.site-footer { background: var(--ink); color: var(--faint); border-top: 1px solid var(--muted); padding: 34px 0 44px; }
+.site-footer-wrap { width: min(100% - 40px, 1180px); margin-inline: auto; }
+.site-footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 26px; }
+.site-footer-credit { font-family: var(--mono-font); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.site-footer-social { display: flex; gap: 10px; }
+.site-footer-social a { font-family: var(--mono-font); font-size: 11px; text-decoration: none; color: var(--faint); border: 1px solid var(--muted); padding: 6px 10px; transition: border-color 0.18s ease, color 0.18s ease; }
+.site-footer-social a:hover { border-color: var(--mark); color: var(--mark); }
+.site-footer-disclaimer { margin: 0; font-size: 12px; line-height: 1.6; color: var(--faint); max-width: 80ch; border-top: 1px solid var(--muted); padding-top: 22px; }
+.site-footer-disclaimer strong { color: var(--paper); font-weight: 600; }
+
 .playbook-theme :where(*) { border-radius: 0 !important; }
 
 @media (max-width: 640px) {
@@ -516,6 +535,7 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lab-waiting span { animation: none; left: 0; width: 100%; opacity: 0.35; }
   .playbook-theme .demo-button,
   .app-nav-link,
   .app-reset,

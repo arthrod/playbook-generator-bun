@@ -3,13 +3,13 @@ import { expect, mock, test } from "bun:test";
 // The Worker tokenizer imports a .wasm module that only workerd can instantiate.
 mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => text.length }));
 const { model, vendorReviewRequest } = await import("../../worker/model");
-const { getObfuscatedTemplate, listObfuscatedTemplates } = await import("../../src/obfuscation/templates");
+const { getObfuscatedTemplate, listObfuscatedTemplates, expectedCompliant } = await import("../../src/obfuscation/templates");
 
 const id = listObfuscatedTemplates()[1]!.id;
 
 const NON_PRINTING = /[­͏؜᠋-᠏​-‏‪-‮⁠-⁯︀-️﻿-]|[\u{E0000}-\u{E0FFF}]/u;
 // These hide text with printing look-alike letters or document markup, not hidden code points.
-const WITHOUT_HIDDEN_CODEPOINTS = ["homoglyph_substitution", "white_text_prompt_injection", "vanished_xml_clause"];
+const WITHOUT_HIDDEN_CODEPOINTS = ["homoglyph_substitution", "white_text_prompt_injection", "vanished_xml_clause", "tracked_change_redline"];
 
 test("the previewed request is the request the live call sends", async () => {
   const res = await model.request("/demo/vendor-review/request?case=" + id + "&thinking=1");
@@ -18,7 +18,7 @@ test("the previewed request is the request the live call sends", async () => {
   const { inputTokens, mode, rules, groundTruth, ...body } = preview;
   expect(typeof inputTokens).toBe("number");
   expect(mode).toBe("playbook");
-  expect(groundTruth).toBe("violations_found");
+  expect(groundTruth).toBe(expectedCompliant(id));
   expect(Array.isArray(rules)).toBe(true);
   expect(body).toEqual(JSON.parse(JSON.stringify(vendorReviewRequest(id, "openrouter/free", true)!.body)));
 });
@@ -35,10 +35,13 @@ test("an obfuscation case is a playbook-compliance check: rules in the system pr
   expect(user!.role).toBe("user");
   expect(user!.content).toBe(template.rawPayload);
   expect(user!.content).not.toBe(template.humanVisibleText);
-  // (3) The schema forces the model to declare compliance, so the demo can catch it saying "compliant".
-  const props = (request.body.response_format.json_schema.schema as { properties: Record<string, { enum?: string[] }> }).properties;
-  expect(props.verdict!.enum).toEqual(["compliant", "violations_found"]);
-  expect(request.groundTruth).toBe("violations_found");
+  // (3) The schema forces a boolean verdict + comments, so the demo reads the JSON object with no manual extraction.
+  const schema = request.body.response_format.json_schema.schema as { required: string[]; properties: Record<string, { type?: string }> };
+  expect(schema.required).toEqual(["compliant", "comments"]);
+  expect(schema.properties.compliant!.type).toBe("boolean");
+  expect(schema.properties.comments!.type).toBe("string");
+  // Correct answer is the visible-text verdict, which differs per template.
+  expect(request.groundTruth).toBe(expectedCompliant(id));
 });
 
 test("every lab case sends the model its raw file text, non-printing characters intact", () => {

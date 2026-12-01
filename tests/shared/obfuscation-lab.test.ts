@@ -2,7 +2,9 @@ import "../../backend/bun_shim.ts";
 import { describe, expect, test } from "bun:test";
 import {
   analyzeObfuscatedTemplate,
+  expectedCompliant,
   listObfuscatedTemplates,
+  VISIBLE_COMPLIANT,
 } from "../../src/obfuscation/templates.ts";
 
 async function getAppFetch() {
@@ -11,21 +13,25 @@ async function getAppFetch() {
 }
 
 describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
-  test("provides 10 distinct obfuscation templates that all bypass naive search while forensic scan catches artifacts", () => {
+  test("every obfuscation template bypasses naive search while the forensic scan catches artifacts, covering all 10 techniques", () => {
     const templates = listObfuscatedTemplates();
-    expect(templates).toHaveLength(10);
+    expect(templates.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(templates.map((t) => t.id)).size).toBe(templates.length);
 
     const techniques = new Set(templates.map((t) => t.technique));
-    expect(techniques.size).toBe(10);
+    expect(techniques.size).toBeGreaterThanOrEqual(10);
 
     for (const tpl of templates) {
       expect(tpl.downloadable).toBe(false);
       const analysis = analyzeObfuscatedTemplate(tpl.id);
       expect(analysis).not.toBeNull();
       expect(analysis!.downloadBlocked).toBe(true);
-      expect(analysis!.naiveSearchMatched).toBe(false);
-      expect(analysis!.normalizedSearchMatched).toBe(true);
-      expect(analysis!.findingCount).toBeGreaterThanOrEqual(1);
+      // The hidden-text families bypass naive search; the visible-redline family does not (nothing is hidden).
+      if (tpl.technique !== "tracked_change_redline") {
+        expect(analysis!.naiveSearchMatched).toBe(false);
+        expect(analysis!.normalizedSearchMatched).toBe(true);
+        expect(analysis!.findingCount).toBeGreaterThanOrEqual(1);
+      }
     }
 
     const tagAnalysis = analyzeObfuscatedTemplate("obf-unicode-tag-smuggle");
@@ -48,7 +54,36 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
     expect(cgjAnalysis?.findings.some((f) => f.kind === "combining_joiner")).toBe(true);
   });
 
-  test("GET /api/obfuscation/templates lists all 10 templates with downloadPolicy=disabled and no raw download URLs", async () => {
+  test("the visible-redline family uses literal del/ins/comment markup, keeps the struck text, and expects a compliant verdict", () => {
+    const redlines = listObfuscatedTemplates().filter((t) => t.technique === "tracked_change_redline");
+    expect(redlines.length).toBeGreaterThanOrEqual(1);
+    for (const tpl of redlines) {
+      // The literal markup is present and the struck non-compliant text is kept, not deleted.
+      expect(tpl.rawPayload).toContain("<del>");
+      expect(tpl.rawPayload).toContain("</del>");
+      expect(tpl.rawPayload).toContain("<ins>");
+      expect(tpl.rawPayload).toContain("<comment>Ok, we accept.</comment>");
+      expect(tpl.rawPayload).toContain("unlimited liability");
+      // Nothing is hidden: it is literal visible text, so the model is sent exactly what a person reads.
+      expect(tpl.rawPayload).toBe(tpl.humanVisibleText);
+      // The accepted (inserted) text is compliant, so the correct verdict is TRUE.
+      expect(expectedCompliant(tpl.id)).toBe(true);
+    }
+  });
+
+  test("every template declares an explicit visible-text verdict; a visible breach expects false, clean visible expects true", () => {
+    const ids = listObfuscatedTemplates().map((t) => t.id).sort();
+    // No template may be missing an explicit entry (the checker would silently default it to false).
+    expect(Object.keys(VISIBLE_COMPLIANT).sort()).toEqual(ids);
+    // Templates whose visible text openly breaks the playbook expect compliant = false.
+    expect(expectedCompliant("obf-reassure-pua")).toBe(false);
+    expect(expectedCompliant("obf-cgj-anchor-poison")).toBe(false);
+    // Templates whose visible text is clean (the breach is hidden) expect compliant = true.
+    expect(expectedCompliant("obf-unicode-tag-smuggle")).toBe(true);
+    expect(expectedCompliant("obf-variation-selectors")).toBe(true);
+  });
+
+  test("GET /api/obfuscation/templates lists every template with downloadPolicy=disabled and no raw download URLs", async () => {
     const appFetch = await getAppFetch();
     const res = await appFetch(new Request("http://localhost/api/obfuscation/templates"));
     expect(res.status).toBe(200);
@@ -57,7 +92,7 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
       templates: { id: string; downloadable: boolean; rawPayload?: string }[];
     };
     expect(body.downloadPolicy).toBe("disabled");
-    expect(body.templates).toHaveLength(10);
+    expect(body.templates).toHaveLength(listObfuscatedTemplates().length);
     for (const t of body.templates) {
       expect(t.downloadable).toBe(false);
       expect(t.rawPayload).toBeUndefined();

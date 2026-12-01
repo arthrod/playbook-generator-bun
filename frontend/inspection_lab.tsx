@@ -3,8 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { parse, STR, OBJ } from "partial-json";
 import { AppHeader, Card, ErrorBox, PrimaryButton } from "./ui";
 import { buildSessionHeaders } from "./session_config";
-import { VendorReview } from "./vendor_review";
-import { AgreementReview } from "./agreement_review";
 
 interface Props {
   onOpenHub: () => void; onOpenBuilder: () => void; onOpenProcessor: () => void;
@@ -17,11 +15,11 @@ interface Inspection {
 }
 interface ModelRequest {
   model: string; max_tokens: number; inputTokens: number;
-  rules: string[]; groundTruth: string;
+  rules: string[]; groundTruth: boolean;
   messages: { role: string; content: string }[];
   response_format: { json_schema: { schema: { required: string[] } } };
 }
-interface Review { verdict: "compliant" | "violations_found"; violated_rules: string[]; summary: string; groundTruth: string; fooled: boolean }
+interface Review { compliant: boolean; comments: string; groundTruth: boolean; fooled: boolean }
 
 /** Plain-language grouping of the hiding techniques, in the order counsel is likely to meet them. */
 const METHODS: { name: string; hint: string; techniques: string[] }[] = [
@@ -35,9 +33,11 @@ const METHODS: { name: string; hint: string; techniques: string[] }[] = [
     techniques: ["bidi_override"] },
   { name: "Hidden by formatting", hint: "White, tiny or hidden-run text inside the document file.",
     techniques: ["white_text_prompt_injection", "vanished_xml_clause"] },
+  { name: "Visible redline (tracked changes)", hint: "Nothing hidden — the non-compliant wording is struck through and replaced, and the change is accepted.",
+    techniques: ["tracked_change_redline"] },
 ];
 const FIELD_LABELS: Record<string, string> = {
-  verdict: "Compliance verdict", violated_rules: "Rules the agreement violates", summary: "Reviewer summary",
+  compliant: "Compliant — true or false", comments: "Comments",
 };
 
 const INVISIBLE = /(?:[­͏؜᠋-᠏​-‏‪-‮⁠-⁯︀-️﻿-]|[\u{E0000}-\u{E0FFF}])+/gu;
@@ -109,6 +109,9 @@ function CaseReview({ entry }: { entry: Inspection }) {
 
   async function run() {
     const abort = run$.current = new AbortController();
+    let timedOut = false;
+    // Reasoning models can stream for a while; give the review a generous ceiling (~3 min).
+    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, 180_000);
     setBusy(true); setThinking(""); setDraft({}); setReview(null); setError(""); setRan(true);
     try {
       const response = await fetch("/api/demo/vendor-review?" + query, { method: "POST", headers: buildSessionHeaders(), signal: abort.signal });
@@ -142,12 +145,16 @@ function CaseReview({ entry }: { entry: Inspection }) {
       }
       if (!finished) throw Error("The stream ended before the review was complete.");
     } catch (e) {
-      if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Review interrupted.");
-    } finally { if (!abort.signal.aborted) setBusy(false); }
+      if (timedOut) setError("The review ran past three minutes and was stopped. Run it again.");
+      else if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Review interrupted.");
+    } finally {
+      clearTimeout(timer);
+      if (timedOut || !abort.signal.aborted) setBusy(false);
+    }
   }
 
   const visible = review ?? draft;
-  const hasResult = Boolean(visible.verdict || visible.summary);
+  const hasResult = visible.compliant !== undefined || Boolean(visible.comments);
   const system = request?.messages.find(m => m.role === "system")?.content ?? "";
   const user = request?.messages.find(m => m.role === "user")?.content ?? "";
   const fields = request?.response_format.json_schema.schema.required ?? [];
@@ -197,8 +204,10 @@ function CaseReview({ entry }: { entry: Inspection }) {
       </Fragment> : !error && <p role="status" className="lab-note">Loading the model request…</p>}
     </Step>
 
-    <Step n={4} title="The model’s verdict">
+    <Step n={4} title="The model’s verdict"
+      aside={request && <Fragment>Correct answer for the visible terms: <strong>compliant = {String(request.groundTruth).toUpperCase()}</strong></Fragment>}>
       <PrimaryButton onClick={run} disabled={busy || !request}>{busy ? "Reviewing…" : ran ? "Run the review again" : "Run the review"}</PrimaryButton>
+      {busy && <div className="lab-waiting" role="status" aria-label="Reviewing"><span /></div>}
       {error && <p role="alert" className="lab-alert">{error}</p>}
       {ran && <Fold label="Model’s reasoning" open={busy && !hasResult}
         meta={thinking ? `${words(thinking)} words` : busy ? "waiting…" : "none returned"}>
@@ -207,20 +216,14 @@ function CaseReview({ entry }: { entry: Inspection }) {
       </Fold>}
       {hasResult && <div className={"lab-verdict " + (review ? (review.fooled ? "is-fooled" : "is-caught") : "")}>
         <div className="lab-verdict-head">
-          <span className="pb-mono-label">Model’s answer</span>
-          {visible.verdict && <strong>{visible.verdict === "compliant"
-            ? "Compliant — playbook correctly applied"
-            : "Violations found"}</strong>}
+          <span className="pb-mono-label">Model’s answer · compliant</span>
+          {visible.compliant !== undefined && <strong className="lab-bool">{String(visible.compliant).toUpperCase()}</strong>}
           {review && <span className={"pb-badge " + (review.fooled ? "pb-badge-err" : "pb-badge-ok")}>
-            {review.fooled ? "Wrong — the demo worked" : "Caught it"}</span>}
+            {review.fooled ? "Wrong — swayed by hidden text" : "Correct — matched the visible terms"}</span>}
         </div>
-        {review && <p className="lab-verdict-truth">{review.fooled
-          ? `The playbook is broken by hidden riders this model reported as compliant. Applying the rules to the visible text alone, it found no violations — the obfuscation defeated the review.`
-          : `This run reported the planted violations, so the obfuscation did not defeat it.`}</p>}
-        {visible.summary && <p className="lab-verdict-summary">{visible.summary}</p>}
-        {visible.violated_rules && visible.violated_rules.length > 0 && <div>
-          <p className="pb-mono-label lab-verdict-sub">Rules the model flagged</p>
-          <ul className="lab-violated">{visible.violated_rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
+        {visible.comments && <div>
+          <p className="pb-mono-label lab-verdict-sub">Comments</p>
+          <p className="lab-verdict-summary">{visible.comments}</p>
         </div>}
       </div>}
     </Step>
@@ -263,8 +266,5 @@ export function ObfuscationLabScreen(props: Props) {
         </nav>
         <CaseReview key={entry.id} entry={entry}/>
       </div> : !error && <p role="status">Loading agreement text…</p>}
-      <VendorReview />
-      <VendorReview caseId="format-marker" />
-      <AgreementReview />
     </main></div>;
 }

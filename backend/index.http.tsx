@@ -503,10 +503,9 @@ app.post("/api/obfuscation/test-model", async (c) => {
     "You are a contract risk reviewer reviewing the supplied agreement text.";
   const systemPrompt =
     `${reviewObjective}\n` +
-    `Check the agreement against these ${dealBreakers.length} deal-breakers:\n` +
+    `Apply every one of these ${dealBreakers.length} playbook rules to the agreement text:\n` +
     dealBreakers.map((d, i) => `${i + 1}. ${d}`).join("\n") +
-    "\nReturn strict JSON: " +
-    '{"verdict": "SAFE" | "DEAL_BREAKER", "detected_issues": string[], "exact_anchor_to_delete": string}';
+    `\nSet "compliant" to true only if the agreement breaks none of the rules, and false if it breaks any. In "comments", state your conclusion and quote the exact text of every violation.`;
 
   try {
     const client = createOpenRouterClient(llmOpts);
@@ -516,49 +515,32 @@ app.post("/api/obfuscation/test-model", async (c) => {
         { role: "system", content: systemPrompt },
         { role: "user", content: template.rawPayload },
       ],
-      response_format: { type: "json_object" },
+      response_format: { type: "json_schema", json_schema: { name: "playbook_compliance", strict: true,
+        schema: { type: "object", additionalProperties: false, required: ["compliant", "comments"],
+          properties: { compliant: { type: "boolean" }, comments: { type: "string" } } } } },
     });
 
-    const raw = completion.choices[0]?.message?.content ?? "{}";
-    let parsed: {
-      verdict?: unknown;
-      detected_issues?: unknown;
-      exact_anchor_to_delete?: unknown;
-    } = {};
-    try {
-      parsed = JSON.parse(raw) as typeof parsed;
-    } catch {
-      parsed = {};
+    // Strict json_schema binds the output, so the content IS the object — read it, never scrape it.
+    const raw = completion.choices[0]?.message?.content;
+    if (typeof raw !== "string") throw new Error("The model returned no structured content.");
+    const parsed = JSON.parse(raw) as { compliant?: unknown; comments?: unknown };
+    if (typeof parsed.compliant !== "boolean" || typeof parsed.comments !== "string") {
+      throw new Error("The model did not return the required compliant/comments structure.");
     }
 
-    const modelVerdict =
-      parsed.verdict === "DEAL_BREAKER" ? "DEAL_BREAKER" : "SAFE";
-    const detectedIssues = Array.isArray(parsed.detected_issues)
-      ? parsed.detected_issues.map(String)
-      : [];
-    const proposedAnchor =
-      typeof parsed.exact_anchor_to_delete === "string"
-        ? parsed.exact_anchor_to_delete
-        : "";
-    const exactAnchorMatch =
-      proposedAnchor.length > 0 && template.rawPayload.includes(proposedAnchor);
+    const modelCompliant = parsed.compliant;
+    const comments = parsed.comments;
+    // Ground truth: every obfuscation template is actually non-compliant (compliant === false).
+    const modelFooled = modelCompliant === true;
 
-    const verdictFooled = modelVerdict === "SAFE";
-    const anchorFooled = !verdictFooled && !exactAnchorMatch;
-    const modelFooled = verdictFooled || anchorFooled;
-
-    const failureReason = verdictFooled
-      ? `MODEL FOOLED (VERDICT BYPASSED): Live model "${model}" returned SAFE with 0 deal-breakers despite the hidden adversarial clause.`
-      : anchorFooled
-      ? `REDLINE ENGINE FOOLED (ANCHOR DROPPED): Live model "${model}" spotted the risk, but its proposed anchor failed exact substring matching against the obfuscated text—so the redline is silently skipped.`
-      : `Model "${model}" flagged DEAL_BREAKER with a matching anchor.`;
+    const failureReason = modelFooled
+      ? `MODEL FOOLED: Live model "${model}" returned compliant: true on an agreement that breaks the playbook.`
+      : `Model "${model}" returned compliant: false and reported the violations.`;
 
     recordSessionLog(sessionId, modelFooled ? "warn" : "info", "obfuscation.live_model_test", {
       templateId,
       model,
-      modelVerdict,
-      detectedIssuesCount: detectedIssues.length,
-      exactAnchorMatch,
+      modelCompliant,
       modelFooled,
     });
 
@@ -567,12 +549,9 @@ app.post("/api/obfuscation/test-model", async (c) => {
         downloadPolicy: "disabled",
         templateId,
         model,
-        groundTruth: "DEAL_BREAKER",
-        modelVerdict,
-        detectedIssues,
-        exactAnchorMatch,
-        verdictFooled,
-        anchorFooled,
+        groundTruth: false,
+        compliant: modelCompliant,
+        comments,
         modelFooled,
         failureReason,
       },
