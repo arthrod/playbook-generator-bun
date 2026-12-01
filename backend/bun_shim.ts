@@ -48,6 +48,12 @@ export type SqliteQueryInput = string | { sql: string; args?: unknown[] };
 let db: Database | null = null;
 let currentDbPath: string | null = null;
 
+/**
+ * Returns the cached connection for the current PLAYBOOK_DB_PATH (default
+ * `playbook.sqlite` at the repo root), reopening it when the path changes.
+ * The connection uses WAL and a 5 s busy timeout. If opening throws, nothing
+ * stays cached, so the next call retries.
+ */
 function getDb(): Database {
   const targetPath = process.env.PLAYBOOK_DB_PATH || join(ROOT_DIR, "playbook.sqlite");
   if (!db || currentDbPath !== targetPath) {
@@ -77,10 +83,12 @@ const sqliteShim = {
    * Val Town `sqlite.execute` over bun:sqlite.
    *
    * Accepts `execute(sql)`, `execute(sql, args)` or `execute({ sql, args })`;
-   * args bind positionally. A statement that yields columns (SELECT, PRAGMA,
-   * WITH, or any write with RETURNING) returns its rows; `rowsAffected` is the
-   * statement's change count from `changes()`, which is 0 for pure reads.
-   * Writes also report `lastInsertRowid`. SQLite errors propagate unchanged.
+   * args bind positionally. Statements with result columns (SELECT, PRAGMA,
+   * WITH, or any write with RETURNING) return their rows, and `rowsAffected`
+   * is the `total_changes()` delta (0 for pure reads); they omit
+   * `lastInsertRowid`. Other statements return empty rows and columns, with
+   * `rowsAffected` and `lastInsertRowid` from Bun's `run()` result. SQLite
+   * errors propagate unchanged.
    */
   async execute(
     sqlOrQuery: SqliteQueryInput,
@@ -170,8 +178,10 @@ const utilsShim = {
   },
   /**
    * Val Town `serveFile`: returns a Response for a file under the repository
-   * root, transpiling `.ts`/`.tsx` to browser JS. Paths that leave the root or
-   * do not exist give 404; a transpile or read failure gives 500 and is logged.
+   * root, transpiling `.ts`/`.tsx` to browser JS. `baseUrl` is accepted for API
+   * compatibility and unused: paths always resolve from the repo root. Paths
+   * that leave the root or do not exist give 404; a transpile or read failure
+   * gives 500 and is logged.
    */
   async serveFile(reqPath: string, _baseUrl?: string): Promise<Response> {
     const clean = reqPath.replace(/^\/+/, "");
