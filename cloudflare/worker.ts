@@ -14,6 +14,10 @@
 import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8080;
+// The Durable Object reaches its own container through ctx.container.getTcpPort():
+// an in-VM socket, not a network hop, and the container serves plain HTTP on it
+// (Cloudflare's documented pattern). TLS terminates at Cloudflare's edge.
+const CONTAINER_ORIGIN = "http://container"; // NOSONAR: in-VM socket, see above
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
 const INSTANCE_NAME = "playbook-demo";
 
@@ -44,9 +48,8 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
     });
     await this.starting;
 
-    const url = new URL(request.url);
-    url.protocol = "http:";
-    url.host = "container";
+    const incoming = new URL(request.url);
+    const url = new URL(incoming.pathname + incoming.search, CONTAINER_ORIGIN);
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
     return this.container().getTcpPort(PORT).fetch(forwarded);
@@ -73,7 +76,7 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
     const port = container.getTcpPort(PORT);
     for (let attempt = 0; attempt < 150; attempt++) {
       try {
-        const response = await port.fetch("http://container/api/mode", {
+        const response = await port.fetch(`${CONTAINER_ORIGIN}/api/mode`, {
           signal: AbortSignal.timeout(1000),
         });
         await response.body?.cancel();
