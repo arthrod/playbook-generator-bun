@@ -43,12 +43,13 @@ only as long as the container.
 For quick live demos from any Bun host:
 
 ```sh
-PORT=8080 bun run start
+PORT=8080 TRUST_PROXY=cloudflare bun run start
 cloudflared tunnel --url http://localhost:8080
 ```
 
 ## Security & Privacy Notes for Public Cloudflare Demos
 
 - **BYOK OpenRouter Keys**: Users can enter their own `sk-or-v1-...` key in **Settings**. Keys are stored exclusively in browser `sessionStorage`, sent via `X-OpenRouter-Api-Key` only on requests that call the model (extract, elicit, counter review, help, review upload, connection test), held in server RAM only until the review finishes or fails for the last time (retries reuse it; an unused context expires after 2 hours), and never written to SQLite or disk.
-- **Session-Exclusive Logs**: Every browser tab generates an isolated `sessionId` in `sessionStorage`. `GET /api/session/logs` returns only that session's server events, and **Download Logs** exports a redacted JSON bundle strictly for the active session.
+- **Session-Exclusive Logs**: Every browser tab generates an isolated `sessionId` in `sessionStorage`. Server events are stored under that ID *and* the visitor's HttpOnly `pg_sid` cookie, so `GET`/`DELETE /api/session/logs` only reach logs recorded by the same browser; knowing a session ID (it appears in exported bundles) is not enough. **Download Logs** exports a redacted JSON bundle for the active session.
+- **Client IPs for rate limits**: forwarding headers are trusted only when `TRUST_PROXY` names the proxy that sets them. The Worker sets `TRUST_PROXY=cloudflare` (uses `cf-connecting-ip`); behind Cloudflare Tunnel set it yourself (`TRUST_PROXY=cloudflare bun run start`); behind another reverse proxy that appends `X-Forwarded-For`, use `TRUST_PROXY=xff`. Without it the TCP peer address is used, so spoofed headers cannot reset a visitor's upload quota. Visitor uploads are capped at 8 per IP and 40 in total per 10 minutes; admin uploads are exempt.
 - **Admin Library Guard**: Leave `ADMIN_TOKEN` unset on public demos so `/api/playbooks` stays locked and only the fictional Sample Mutual NDA (`/api/demo-playbook`) is publicly browsable.

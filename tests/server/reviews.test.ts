@@ -337,26 +337,83 @@ describe("Processing HTTP API — /api/reviews", () => {
     expect(repos.db.query("SELECT review_id FROM review_owners").all()).toEqual([]);
   });
 
-  it("limits visitor uploads per IP while allowing admin uploads from the same IP", async () => {
+  function withTrustProxy<T>(mode: string | undefined, run: () => Promise<T>): Promise<T> {
+    const saved = process.env.TRUST_PROXY;
+    if (mode === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = mode;
+    return run().finally(() => {
+      if (saved === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = saved;
+    });
+  }
+
+  function uploader(api: ReturnType<typeof createProcessingRoutes>) {
+    return (forwardedFor: string, authorization?: string, name = "rate-limited.docx") =>
+      api.request(buildMultipartRequest(
+        "http://localhost/api/reviews",
+        { bytes: SMALL_DOCX, name },
+        undefined,
+        { "X-Forwarded-For": forwardedFor, ...(authorization ? { Authorization: authorization } : {}) },
+      ));
+  }
+
+  it("limits visitor uploads per proxy-reported IP while allowing admin uploads from the same IP", async () => {
     using repos = createDisposableRepos();
     const api = createProcessingRoutes({ repos, getAdminToken: () => "admin-token" });
-    const upload = (ip: string, authorization?: string) => api.request(buildMultipartRequest(
-      "http://localhost/api/reviews",
-      { bytes: SMALL_DOCX, name: "rate-limited.docx" },
-      undefined,
-      { "X-Forwarded-For": ip, ...(authorization ? { Authorization: authorization } : {}) },
-    ));
-    for (let i = 0; i < 8; i++) {
-      expect((await upload("192.0.2.1")).status).toBe(202);
-    }
-    const limited = await upload("192.0.2.1");
-    expect(limited.status).toBe(429);
-    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
-    expect((await upload("192.0.2.2")).status).toBe(202);
-    for (let i = 0; i < 9; i++) {
-      expect((await upload("192.0.2.1", "Bearer admin-token")).status).toBe(202);
-    }
+    const upload = uploader(api);
+    await withTrustProxy("xff", async () => {
+      // The proxy appends the real client address last; earlier hops are client-controlled.
+      for (let i = 0; i < 8; i++) {
+        expect((await upload(`198.51.100.${i}, 192.0.2.1`)).status).toBe(202);
+      }
+      const limited = await upload("203.0.113.9, 192.0.2.1");
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+      expect((await upload("192.0.2.2")).status).toBe(202);
+      for (let i = 0; i < 9; i++) {
+        expect((await upload("192.0.2.1", "Bearer admin-token")).status).toBe(202);
+      }
+    });
     expect(repos.reviews.list()).toHaveLength(18);
+  });
+
+  it("ignores client-supplied forwarding headers unless TRUST_PROXY says a proxy sets them", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    const upload = uploader(api);
+    await withTrustProxy(undefined, async () => {
+      for (let i = 0; i < 8; i++) {
+        expect((await upload(`198.51.100.${i}`)).status).toBe(202);
+      }
+      expect((await upload("198.51.100.200")).status).toBe(429);
+    });
+  });
+
+  it("does not spend the upload quota on rejected uploads", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos });
+    const upload = uploader(api);
+    await withTrustProxy("xff", async () => {
+      for (let i = 0; i < 10; i++) {
+        expect((await upload("192.0.2.7", undefined, "notes.txt")).status).toBe(400);
+      }
+      for (let i = 0; i < 8; i++) {
+        expect((await upload("192.0.2.7")).status).toBe(202);
+      }
+      expect((await upload("192.0.2.7")).status).toBe(429);
+    });
+  });
+
+  it("caps visitor uploads across all IPs", async () => {
+    using repos = createDisposableRepos();
+    const api = createProcessingRoutes({ repos, uploadLimits: { perIp: 8, global: 5, windowMs: 600_000 } });
+    const upload = uploader(api);
+    await withTrustProxy("xff", async () => {
+      for (let i = 0; i < 5; i++) {
+        expect((await upload(`192.0.2.${10 + i}`)).status).toBe(202);
+      }
+      expect((await upload("192.0.2.99")).status).toBe(429);
+    });
   });
 
   describe("mounted backend/index.http.tsx integration", () => {

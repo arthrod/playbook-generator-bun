@@ -65,21 +65,26 @@ describe("Session-Exclusive Logs, OpenRouter BYOK Settings & Demo Fixtures", () 
   });
 
   test("GET/DELETE /api/session/logs enforces X-Session-Id and isolates sessions", async () => {
+    const { sessionLogKeyFor } = await import("../../src/server/review-access.ts");
     const appFetch = await getAppFetch();
+    const visitor = "v".repeat(43);
+    const cookie = `pg_sid=${visitor}`;
     const sid1 = "sess_http_iso_111111";
     const sid2 = "sess_http_iso_222222";
-    clearSessionLogs(sid1);
-    clearSessionLogs(sid2);
+    const key1 = sessionLogKeyFor(visitor, sid1)!;
+    const key2 = sessionLogKeyFor(visitor, sid2)!;
+    clearSessionLogs(key1);
+    clearSessionLogs(key2);
 
-    const missing = await appFetch(new Request("http://localhost/api/session/logs"));
+    const missing = await appFetch(new Request("http://localhost/api/session/logs", { headers: { cookie } }));
     expect(missing.status).toBe(400);
 
-    recordSessionLog(sid1, "info", "demo.event.one", { file: "small.docx" });
-    recordSessionLog(sid2, "info", "demo.event.two", { file: "other.docx" });
+    recordSessionLog(key1, "info", "demo.event.one", { file: "small.docx" });
+    recordSessionLog(key2, "info", "demo.event.two", { file: "other.docx" });
 
     const res1 = await appFetch(
       new Request("http://localhost/api/session/logs", {
-        headers: { "X-Session-Id": sid1 },
+        headers: { "X-Session-Id": sid1, cookie },
       }),
     );
     expect(res1.status).toBe(200);
@@ -96,13 +101,13 @@ describe("Session-Exclusive Logs, OpenRouter BYOK Settings & Demo Fixtures", () 
     const del1 = await appFetch(
       new Request("http://localhost/api/session/logs", {
         method: "DELETE",
-        headers: { "X-Session-Id": sid1 },
+        headers: { "X-Session-Id": sid1, cookie },
       }),
     );
     expect(del1.status).toBe(200);
-    expect(getSessionLogs(sid1)).toHaveLength(0);
-    expect(getSessionLogs(sid2)).toHaveLength(1);
-    clearSessionLogs(sid2);
+    expect(getSessionLogs(key1)).toHaveLength(0);
+    expect(getSessionLogs(key2)).toHaveLength(1);
+    clearSessionLogs(key2);
   });
 
   test("GET /api/settings/status returns safe status without leaking any API key", async () => {

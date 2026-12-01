@@ -27,12 +27,13 @@ export interface Env {
   ADMIN_TOKEN?: string;
   OPENROUTER_MODEL?: string;
   LLM?: string;
+  TRUST_PROXY?: string;
 }
 
 /** Container environment: only variables that are set, so unset ones keep image defaults. */
 export function containerEnv(env: Env): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const name of ["OPENROUTER_API_KEY", "ADMIN_TOKEN", "OPENROUTER_MODEL", "LLM"] as const) {
+  for (const name of ["OPENROUTER_API_KEY", "ADMIN_TOKEN", "OPENROUTER_MODEL", "LLM", "TRUST_PROXY"] as const) {
     const value = env[name]?.trim();
     if (value) out[name] = value;
   }

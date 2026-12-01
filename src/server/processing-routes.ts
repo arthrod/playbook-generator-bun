@@ -13,7 +13,7 @@ import {
 } from "../../playbooks/catalog.ts";
 import type { ProcessingRepos } from "../db/repo/index.ts";
 import { setReviewRuntimeContext } from "./runtime-context.ts";
-import { reviewAccess, type ReviewAccessEnv } from "./review-access.ts";
+import { reviewAccess, type ReviewAccessEnv, sessionLogKey } from "./review-access.ts";
 import { recordSessionLog } from "./session-logs.ts";
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -35,6 +35,11 @@ export interface ProcessingRoutesOptions {
   maxUploadBytes?: number;
   /** Reads the configured admin token at request time. */
   getAdminToken?: () => string | undefined;
+  /**
+   * Visitor upload caps (admins are exempt): `perIp` per caller and `global`
+   * across all visitors, each per `windowMs`. Default 8 / 40 per 10 minutes.
+   */
+  uploadLimits?: { perIp: number; global: number; windowMs: number };
 }
 
 function buildSafeRedlinedFilename(originalName: string): string {
@@ -102,7 +107,19 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
   const app = new Hono<ReviewAccessEnv>();
   const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
   const maxBodyBytes = maxUploadBytes + MULTIPART_OVERHEAD_BYTES;
-  const uploadLimiter = createLimiter(Date.now, { perIpOnly: true });
+  const limits = options.uploadLimits ?? { perIp: 8, global: 40, windowMs: 600_000 };
+  const uploadLimiter = createLimiter(Date.now, {
+    perIpOnly: true,
+    maxPerIp: limits.perIp,
+    perIpWindowMs: limits.windowMs,
+  });
+  // One shared bucket: a ceiling that per-IP rotation cannot get around.
+  const uploadCeiling = createLimiter(Date.now, {
+    perIpOnly: true,
+    maxPerIp: limits.global,
+    perIpWindowMs: limits.windowMs,
+  });
+  const ALL_VISITORS = "*";
   const reposOption = options.repos;
   const getRepos: () => ProcessingRepos =
     typeof reposOption === "function" ? reposOption : () => reposOption;
@@ -117,12 +134,18 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
   // 1. POST /api/reviews — multipart upload (.docx / .pdf) + optional playbookId
   app.post("/api/reviews", async (c) => {
     const ownerHash = c.get("reviewOwnerHash");
+    const ip = callerIp(c);
+    const tooMany = (retryAfterS?: number) => {
+      c.header("Retry-After", String(retryAfterS ?? 60));
+      return c.json({ error: "Too many uploads. Try again later." }, 429);
+    };
+    // Refuse early (before reading the body) when the caller is already over
+    // a cap; a slot is spent only once the upload has been validated below.
     if (ownerHash !== null) {
-      const verdict = uploadLimiter.take(callerIp(c));
-      if (!verdict.ok) {
-        c.header("Retry-After", String(verdict.retryAfterS ?? 60));
-        return c.json({ error: "Too many uploads. Try again later." }, 429);
-      }
+      const ceiling = uploadCeiling.peek(ALL_VISITORS);
+      if (!ceiling.ok) return tooMany(ceiling.retryAfterS);
+      const mine = uploadLimiter.peek(ip);
+      if (!mine.ok) return tooMany(mine.retryAfterS);
     }
 
     const contentLengthHeader = c.req.header("content-length");
@@ -222,6 +245,13 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
       return c.json({ error: "uploaded file exceeds maximum size" }, 413);
     }
 
+    if (ownerHash !== null) {
+      const mine = uploadLimiter.take(ip);
+      if (!mine.ok) return tooMany(mine.retryAfterS);
+      const ceiling = uploadCeiling.take(ALL_VISITORS);
+      if (!ceiling.ok) return tooMany(ceiling.retryAfterS);
+    }
+
     const { review } = repos.createReviewWithJob(
       {
         file_name: fileName,
@@ -235,7 +265,7 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
       ownerHash ?? undefined,
     );
 
-    const sessionId = c.req.header("x-session-id")?.trim() || undefined;
+    const sessionId = sessionLogKey(c) ?? undefined;
     const byokApiKey = c.req.header("x-openrouter-api-key")?.trim() || undefined;
     const byokModel = c.req.header("x-openrouter-model")?.trim() || undefined;
     setReviewRuntimeContext(review.id, {

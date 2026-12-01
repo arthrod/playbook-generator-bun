@@ -49,6 +49,7 @@ import {
   recordSessionLog,
   sanitizeErrorText,
 } from "../src/server/session-logs.ts";
+import { sessionLogKey } from "../src/server/review-access.ts";
 import {
   analyzeObfuscatedTemplate,
   getObfuscatedTemplate,
@@ -66,8 +67,9 @@ const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
   "not-legal.docx": "not-legal.docx",
 };
 
+/** Server session-log key: X-Session-Id bound to the visitor's pg_sid cookie. */
 function extractSessionId(c: Context): string | null {
-  return normalizeSessionId(c.req.header("x-session-id"));
+  return sessionLogKey(c);
 }
 
 function extractLlmOverrides(c: Context): OpenRouterClientOptions | undefined {
@@ -379,26 +381,28 @@ app.post("/api/settings/test", async (c) => {
 });
 
 // Strictly session-exclusive server logs (Session A can never read Session B).
+// Logs are keyed by the tab's X-Session-Id AND the visitor's HttpOnly pg_sid
+// cookie, so a session ID alone (it appears in exported bundles) reads nothing.
 app.get("/api/session/logs", (c) => {
-  const sessionId = extractSessionId(c);
-  if (!sessionId) {
+  const logKey = extractSessionId(c);
+  if (!logKey) {
     return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
   }
-  const entries = getSessionLogs(sessionId);
+  const entries = getSessionLogs(logKey);
   return c.json({
-    sessionId,
+    sessionId: normalizeSessionId(c.req.header("x-session-id")),
     count: entries.length,
     entries,
   });
 });
 
 app.delete("/api/session/logs", (c) => {
-  const sessionId = extractSessionId(c);
-  if (!sessionId) {
+  const logKey = extractSessionId(c);
+  if (!logKey) {
     return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
   }
-  clearSessionLogs(sessionId);
-  return c.json({ ok: true, sessionId });
+  clearSessionLogs(logKey);
+  return c.json({ ok: true, sessionId: normalizeSessionId(c.req.header("x-session-id")) });
 });
 
 // Whitelisted bundled demo DOCX fixtures for 1-click Cloudflare demo runs.
