@@ -33,7 +33,11 @@ describe("src/db/processing_schema.sql", () => {
         "blobs",
         "jobs",
         "processing_playbooks",
+        "review_owners",
         "reviews",
+      ]);
+      expect(db.query("PRAGMA index_info(idx_review_owners_hash)").all()).toEqual([
+        { seqno: 0, cid: 1, name: "owner_hash" },
       ]);
 
       const jobCols = db.query("PRAGMA table_info(jobs)").all() as Array<{

@@ -7,12 +7,10 @@ import type { Hono, MiddlewareHandler } from "npm:hono";
 export const READ_PATHS = [
   "/api/playbooks",
   "/api/playbooks/*",
-  "/api/reviews",
-  "/api/reviews/*",
 ];
 
 /** Compare without an early exit, so timing does not reveal a matching prefix. */
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const x = new TextEncoder().encode(a);
   const y = new TextEncoder().encode(b);
   let diff = x.length ^ y.length;

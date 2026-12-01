@@ -38,7 +38,7 @@ The harness sets the following environment variables on spawned server instances
 - `OPENROUTER_BASE_URL` & `OPENAI_BASE_URL`: Set to `mockServer.baseUrl` (`http://127.0.0.1:<mockPort>/v1`) in offline tiers.
 - `OPENROUTER_API_KEY` & `OPENAI_API_KEY`: `"sk-or-test-mock-key-0000"` in offline tiers; real key from `.env` in `openrouter-live.test.ts`.
 - `OPENROUTER_MODEL`: `"openrouter/free"` (or `process.env.OPENROUTER_MODEL` in live tests).
-- `ADMIN_TOKEN`: Generated per server by default. Pass `adminToken: ""` to test fail-closed `503` responses. The upload and polling helpers use the server's bearer header. Direct requests to `/api/reviews*`, `/api/playbooks*`, and processing catalog writes use `server.adminHeaders()`. Processing catalog GETs can omit it.
+- `ADMIN_TOKEN` is generated per server by default. Pass `adminToken: ""` to test fail-closed `503` responses on `/api/playbooks*` and processing catalog writes. The upload and polling helpers use the server's bearer header. For visitor review tests, omit the bearer and replay the `pg_sid` cookie from `Set-Cookie` on subsequent requests. Processing catalog GETs are public.
 
 The live screenshot script generates its own token and uses it for local protected browser requests and direct review requests.
 

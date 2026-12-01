@@ -68,8 +68,12 @@ jobs:
           curl -fsS "http://localhost:3123/" > /dev/null || { cat "$RUNNER_TEMP/server.log"; exit 1; }
           if [ -f src/server/processing-routes.ts ]; then
             curl -fsS "http://localhost:3123/api/processing/playbooks" > /dev/null
-            # Review records fail closed without ADMIN_TOKEN.
-            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3123/api/reviews)" = "503"
+            # Visitors get their own (empty) review list plus a session cookie;
+            # a wrong admin token is rejected, never downgraded to visitor.
+            curl -fsS -D "$RUNNER_TEMP/h.txt" -o "$RUNNER_TEMP/b.json" http://localhost:3123/api/reviews
+            grep -qi '^set-cookie: pg_sid=' "$RUNNER_TEMP/h.txt"
+            test "$(cat "$RUNNER_TEMP/b.json")" = "[]"
+            test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong' http://localhost:3123/api/reviews)" = "401"
           fi
           kill %1
 

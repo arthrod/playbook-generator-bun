@@ -48,11 +48,12 @@ export interface ProcessingRepos {
   blobs: BlobsRepo;
   /** Runs a synchronous callback in a transaction. Await asynchronous work before calling. */
   transaction<T>(fn: () => T): T;
-  /** Creates the review, its input blob, and its queued job in one transaction. */
+  /** Creates the review, its input blob, its queued job, and any ownership in one transaction. */
   createReviewWithJob(
     input: CreateReviewInput,
     inputBytes: Uint8Array,
     jobId?: string,
+    ownerHash?: string,
   ): { review: ReviewRecord; job: JobRecord };
   /** Closes the shared database, including a Database supplied by the caller. */
   close(): void;
@@ -75,11 +76,13 @@ export function createRepos(dbOrPath?: string | Database): ProcessingRepos {
     input: CreateReviewInput,
     inputBytes: Uint8Array,
     jobId?: string,
+    ownerHash?: string,
   ): { review: ReviewRecord; job: JobRecord } => {
     return transaction(() => {
       const review = reviews.create(input);
       blobs.put(review.id, "input", inputBytes);
       const job = jobs.enqueue(review.id, jobId);
+      if (ownerHash !== undefined) reviews.setOwner(review.id, ownerHash);
       return { review, job };
     });
   };

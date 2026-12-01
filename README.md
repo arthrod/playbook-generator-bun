@@ -22,7 +22,9 @@ Confirmed playbooks are stored in the val-scoped SQLite database (`playbooks_v2`
 
 `GET /api/demo-playbook` returns one fictional sample, inserted once under the family id `demo-sample-nda`. The public library opens that sample and does not list other rows. A duplicate of the sample starts a new family, so a visitor cannot append a version onto the sample.
 
-With `ADMIN_TOKEN` unset, every other stored-record GET returns 503. Setting a strong `ADMIN_TOKEN` opens the full library. Those routes require `Authorization: Bearer <ADMIN_TOKEN>` and fail closed when the bearer does not match. The browser library asks for the token, keeps it only in page memory, and lets you forget it; reloading clears it. Submissions themselves are not authenticated. Do not treat this demo as a multi-user private document service.
+With `ADMIN_TOKEN` unset, `/api/playbooks` and its subpaths return 503. Setting a strong `ADMIN_TOKEN` opens the full library to callers with `Authorization: Bearer <ADMIN_TOKEN>`. The browser library asks for the token and keeps it in page memory until you forget it or reload. Playbook submissions are unauthenticated.
+
+The review processor is public. Its browser cookie grants access to that visitor’s uploads and expires after 30 days. Entering the admin token shows all reviews. Do not treat this demo as a multi-user private document service.
 
 File binaries are parsed in the browser, but extracted text is sent to the server for AI processing. The optional redaction masks recognized patterns in document text before elicitation and extraction, restores matched placeholders for display, and is best effort: it can miss sensitive data. Brief fields and other inputs are separate from the redacted document. Counterparty review and help are separate model calls. Avoid using confidential documents unless your deployment and data handling are appropriate for them.
 

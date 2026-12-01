@@ -30,6 +30,7 @@
   },
   "vars": {
     "OPENROUTER_MODEL": "openrouter/free",
-    "LLM": "openrouter"
+    "LLM": "openrouter",
+    "TRUST_PROXY": "cloudflare"
   }
 }
