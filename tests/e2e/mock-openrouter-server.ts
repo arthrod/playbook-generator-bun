@@ -205,11 +205,14 @@ function extractDocumentSectionForClassification(userText: string): string {
   let candidate = userText;
 
   // If the prompt has an explicit document sample / excerpt / content section, isolate it
-  const docSectionMatch = candidate.match(
-    /(?:^|\n)(?:#+\s*)?(?:document\s*(?:sample|excerpt|text|content|body)|agreement\s*(?:sample|excerpt|text|content)|uploaded\s*document|file\s*content)\s*[:\n]\s*([\s\S]+)$/i,
-  );
-  if (docSectionMatch && docSectionMatch[1] && docSectionMatch[1].trim().length > 0) {
-    candidate = docSectionMatch[1];
+  // Match only the header line (no unbounded tail in the pattern), then slice.
+  const docHeader =
+    /(?:^|\n)(?:#+[ \t]*)?(?:document[ \t]*(?:sample|excerpt|text|content|body)|agreement[ \t]*(?:sample|excerpt|text|content)|uploaded[ \t]*document|file[ \t]*content)[ \t]*[:\n]/i.exec(
+      candidate,
+    );
+  if (docHeader) {
+    const section = candidate.slice(docHeader.index + docHeader[0].length).trim();
+    if (section.length > 0) candidate = section;
   }
 
   // Remove any inline JSON catalog objects containing pb-* playbook IDs

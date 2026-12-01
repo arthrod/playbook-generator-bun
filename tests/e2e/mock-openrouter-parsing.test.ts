@@ -76,3 +76,13 @@ test("mock classifier prefers the cue nearest the top of the document over rule 
   );
   expect(consulting.matched_playbook_id).toBe("pb-consulting-ica");
 });
+
+test("mock classifier isolates the document section in linear time", () => {
+  const hostile = "\n" + "document sample".repeat(1) + " \n".repeat(40_000) + "x";
+  const start = performance.now();
+  classifyDocumentPrompt(hostile);
+  expect(performance.now() - start).toBeLessThan(500);
+  expect(
+    classifyDocumentPrompt("Catalog: pb-saas-msa\nDocument sample:\nMUTUAL NON-DISCLOSURE AGREEMENT").matched_playbook_id,
+  ).toBe("pb-mutual-nda");
+});
