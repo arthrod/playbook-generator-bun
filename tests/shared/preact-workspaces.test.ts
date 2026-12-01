@@ -4,6 +4,8 @@ import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { ProcessorScreen } from "../../frontend/processor.tsx";
 import { STATE_KEY } from "../../frontend/session.ts";
+import { getSessionId, saveOpenRouterSettings } from "../../frontend/session_config.ts";
+import { getClientLogs } from "../../frontend/session_logs.ts";
 import { DEMO_FAMILY_ID, demoPlaybook } from "../../shared/demo_playbook.ts";
 import type { ReviewRecord } from "../../shared/processing_types.ts";
 
@@ -112,6 +114,7 @@ test("preserves the unfinished document when returning from the processor", asyn
   win.localStorage.setItem(STATE_KEY, JSON.stringify({ stage: "document" }));
   const entry = "../../frontend/index.tsx?processor-navigation";
   await act(async () => { await import(entry); });
+  await act(() => button("Playbook Builder").click());
 
   const nameField = () => root().querySelector<HTMLInputElement>('input[placeholder^="e.g. Term loan"]');
   const textField = () => root().querySelector("textarea");
@@ -172,6 +175,7 @@ test.each(["succeeds", "fails"])("keeps the duplicated playbook when a stale ext
   }));
   const entry = `../../frontend/index.tsx?stale-extraction-${outcome}`;
   await act(async () => { await import(entry); });
+  await act(() => button("Playbook Builder").click());
   await act(() => button("Generate playbook positions").click());
   expect(extractStarted).toBe(true);
 
@@ -234,6 +238,7 @@ test("makes no processor requests until an admin token is submitted", async () =
   const requests: [string, string | null][] = [];
   stubFetch(async (input, init) => {
     if (String(input) === "/api/mode") return Response.json({ demo: false });
+    if (String(input) === "/api/settings/status") return Response.json({ serverKeyConfigured: false });
     requests.push([String(input), new Headers(init?.headers).get("authorization")]);
     return Response.json([]);
   });
@@ -259,6 +264,47 @@ test("makes no processor requests until an admin token is submitted", async () =
   await act(() => button("Forget access token").click());
   expect(requests).toHaveLength(2);
   expect(root().textContent).toContain("Admin access token");
+});
+
+test("loads a Demo Hub fixture before authentication and uploads it with session and admin headers", async () => {
+  const settings = saveOpenRouterSettings({ apiKey: "test-key", model: "test-model" });
+  const requests: { path: string; init?: RequestInit }[] = [];
+  stubFetch(async (input, init) => {
+    const path = String(input);
+    if (path === "/api/mode") return Response.json({ demo: false });
+    if (path === "/api/settings/status") return Response.json({ serverKeyConfigured: false });
+    requests.push({ path, init });
+    if (path === "/api/demo/fixtures/small.docx") return new Response("Sample document");
+    if (init?.method === "POST") return Response.json({ reviewId: queuedReview.id });
+    return Response.json([]);
+  });
+  const entry = "../../frontend/index.tsx?processor-demo-fixture";
+  await act(async () => { await import(entry); });
+  await act(() => button("Load Clean NDA →").click());
+  await settle();
+  expect(requests.map(({ path }) => path)).toEqual(["/api/demo/fixtures/small.docx"]);
+  expect(new Headers(requests[0]?.init?.headers).get("authorization")).toBeNull();
+  expect(root().textContent).toContain("Sample ready: small.docx");
+
+  const token = root().querySelector<HTMLInputElement>("#processor-token");
+  if (!token) throw new Error("Missing processor token field");
+  await act(() => {
+    token.value = "test-admin";
+    token.dispatchEvent(new win.Event("input", { bubbles: true }));
+  });
+  await act(() => button("Open processor").click());
+  await act(() => button("Submit for Processing").click());
+  await settle();
+
+  const upload = requests.find(({ path, init }) => path === "/api/reviews" && init?.method === "POST");
+  const headers = new Headers(upload?.init?.headers);
+  expect(headers.get("authorization")).toBe("Bearer test-admin");
+  expect(headers.get("x-session-id")).toBe(getSessionId());
+  expect(headers.get("x-openrouter-api-key")).toBe(settings.apiKey);
+  expect(headers.get("x-openrouter-model")).toBe(settings.model);
+  const form = upload?.init?.body;
+  expect(form instanceof FormData && form.get("file")).toMatchObject({ name: "small.docx" });
+  expect(getClientLogs().map(({ event }) => event)).toContain("processor.upload.queued");
 });
 
 test.each([

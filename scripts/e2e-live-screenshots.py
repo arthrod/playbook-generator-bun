@@ -233,9 +233,38 @@ def main() -> int:
                     else None,
                 )
 
-                # 1. Playbook Builder home (Preact 11.2.0 Import Map)
+                # 0. Initial Demo Hub page (Cloudflare-ready landing page)
                 page.goto(base_url, wait_until="networkidle")
+                page.wait_for_selector("[data-testid='demo-hub-screen']", timeout=15000)
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(OUT_DIR / "00-demo-hub.png"), full_page=True)
+                print("[e2e] Saved 00-demo-hub.png")
+
+                # 0b. Settings (OpenRouter BYOK config + Session-Exclusive Download Logs)
+                page.click("header.app-header button:has-text('Settings')")
+                page.wait_for_selector("[data-testid='settings-screen']", timeout=10000)
+                page.fill("[data-testid='settings-openrouter-key']", "sk-or-v1-demo-test-key-00000000")
+                page.click("button:has-text('Save Settings')")
+                page.wait_for_selector("[data-testid='settings-saved-notice']", timeout=10000)
+                with page.expect_download() as dl_info:
+                    page.click("button:has-text('Download Session Logs')")
+                dl_path = dl_info.value.path()
+                dl_text = Path(dl_path).read_text(encoding="utf-8")
+                dl_json = json.loads(dl_text)
+                assert dl_json["schemaVersion"] == 1
+                assert dl_json["totalCount"] >= 1
+                assert "sk-or-v1-demo-test-key-00000000" not in dl_text, "API key leaked into downloaded session logs!"
+                page.wait_for_timeout(300)
+                page.screenshot(path=str(OUT_DIR / "08-settings-and-logs.png"), full_page=True)
+                print(f"[e2e] Saved 08-settings-and-logs.png (downloaded {dl_json['totalCount']} session-only log events, zero secret leakage)")
+                # Clear dummy BYOK key so live OpenRouter calls below use server key
+                page.click("button:has-text('Clear Key')")
+                page.wait_for_timeout(200)
+
+                # 1. Playbook Builder home (Preact 11.2.0 Import Map)
+                page.click("header.app-header button:has-text('Playbook Builder')")
                 page.wait_for_selector("text=Process & Redline Agreement", timeout=15000)
+                page.wait_for_timeout(300)
                 page.screenshot(path=str(OUT_DIR / "01-builder-home.png"), full_page=True)
                 print("[e2e] Saved 01-builder-home.png")
 
@@ -243,6 +272,7 @@ def main() -> int:
                 page.click("text=Process & Redline Agreement")
                 page.wait_for_selector("#processor-file", timeout=10000)
                 page.wait_for_selector("text=11 playbooks loaded in catalog", timeout=10000)
+                page.wait_for_timeout(300)
                 page.screenshot(path=str(OUT_DIR / "02-processor-upload.png"), full_page=True)
                 print("[e2e] Saved 02-processor-upload.png")
 

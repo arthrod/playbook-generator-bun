@@ -21,6 +21,7 @@
     "backend/**/*.ts",
     "backend/**/*.tsx",
     "scripts/**/*.ts",
+    "cloudflare/**/*.ts",
     "tests/**/*.ts",
     "tests/**/*.d.ts"
   ],

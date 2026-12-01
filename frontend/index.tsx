@@ -8,6 +8,7 @@ import {
   buildRecord,
   callElicitBrief,
   callExtract,
+  fetchDemoPlaybook,
   loadSession,
   persist,
   resetSession,
@@ -21,6 +22,9 @@ import { DEMO_FAMILY_ID } from "../shared/demo_playbook.ts";
 import { LibraryScreen } from "./library.tsx";
 import { CounterReviewScreen } from "./counter.tsx";
 import { ProcessorScreen } from "./processor.tsx";
+import { type DemoFixtureName, DemoHubScreen } from "./demo_hub.tsx";
+import { SettingsScreen } from "./settings.tsx";
+import { logClientEvent } from "./session_logs.ts";
 import type {
   ClientSession,
   PlaybookBrief,
@@ -55,13 +59,15 @@ function collectParties(session: ClientSession): string[] {
   return out;
 }
 
+type ActiveSurface = "hub" | "builder" | "processor" | "library" | "settings";
+
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
   const builderOperation = useRef(0);
-  // "My playbooks" library is a self-contained overlay, not a persisted stage.
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  // Document processing & redlining pipeline overlay.
-  const [processorOpen, setProcessorOpen] = useState(false);
+  const navigation = useRef(0);
+  // Initial landing page is the Cloudflare-ready Demo Hub showcasing all workflows.
+  const [surface, setSurface] = useState<ActiveSurface>("hub");
+  const [processorFixture, setProcessorFixture] = useState<DemoFixtureName | null>(null);
   // Access token stays only in component memory; it is never persisted with drafts.
   const [adminToken, setAdminToken] = useState("");
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
@@ -78,6 +84,26 @@ function App() {
       return false;
     }
   });
+
+  function openSurface(next: ActiveSurface, fixture: DemoFixtureName | null = null) {
+    navigation.current++;
+    setCounterRecord(null);
+    setProcessorFixture(fixture);
+    setSurface(next);
+    logClientEvent("info", "nav.surface", { surface: next, fixture });
+  }
+
+  async function openCounterDemo() {
+    const request = ++navigation.current;
+    try {
+      const demo = await fetchDemoPlaybook();
+      if (request !== navigation.current) return;
+      setCounterRecord(demo.payload);
+      logClientEvent("info", "nav.counter_demo", { playbook: demo.name });
+    } catch {
+      if (request === navigation.current) openSurface("library");
+    }
+  }
 
   function update(patch: Partial<ClientSession>) {
     setSession((prev) => {
@@ -104,7 +130,7 @@ function App() {
     const next = sessionFromRecord(record, lineage, lineage ? version : null);
     setSession(next);
     persist(next);
-    setLibraryOpen(false);
+    openSurface("builder");
   }
 
   async function runElicit(
@@ -209,54 +235,89 @@ function App() {
 
   const stage = session.stage;
 
-  // Counter-review takes precedence over the library overlay it was opened from,
-  // so closing it returns the user to wherever they came from (usually library).
-  if (counterRecord) {
-    return (
-      <CounterReviewScreen
-        rules={Array.isArray(counterRecord.rules) ? counterRecord.rules : []}
-        playbookName={counterRecord.name}
-        partyVocabulary={counterRecord.party_vocabulary}
-        onClose={() => setCounterRecord(null)}
-        onOpenBuilder={() => {
-          setCounterRecord(null);
-          setLibraryOpen(false);
-          setProcessorOpen(false);
-        }}
-        onOpenProcessor={() => {
-          setCounterRecord(null);
-          setLibraryOpen(false);
-          setProcessorOpen(true);
-        }}
-      />
-    );
-  }
+  function renderWorkspace() {
+    // Counter-review takes precedence over the library/hub it was opened from.
+    if (counterRecord) {
+      return (
+        <CounterReviewScreen
+          rules={Array.isArray(counterRecord.rules) ? counterRecord.rules : []}
+          playbookName={counterRecord.name}
+          partyVocabulary={counterRecord.party_vocabulary}
+          onClose={() => openSurface("library")}
+          onOpenHub={() => openSurface("hub")}
+          onOpenBuilder={() => openSurface("builder")}
+          onOpenProcessor={() => openSurface("processor")}
+          onOpenLibrary={() => openSurface("library")}
+          onOpenSettings={() => openSurface("settings")}
+        />
+      );
+    }
 
-  if (libraryOpen) {
-    return (
-      <LibraryScreen
-        token={adminToken}
-        onTokenChange={setAdminToken}
-        onClose={() => setLibraryOpen(false)}
-        onOpenProcessor={() => {
-          setLibraryOpen(false);
-          setProcessorOpen(true);
-        }}
-        onDuplicate={onDuplicate}
-        onReviewCounter={(record) => setCounterRecord(record)}
-      />
-    );
+    if (surface === "hub") {
+      return (
+        <DemoHubScreen
+          onOpenBuilder={() => openSurface("builder")}
+          onOpenProcessor={(fixture) => openSurface("processor", fixture ?? null)}
+          onOpenCounterDemo={() => void openCounterDemo()}
+          onOpenLibrary={() => openSurface("library")}
+          onOpenSettings={() => openSurface("settings")}
+        />
+      );
+    }
+
+    if (surface === "settings") {
+      return (
+        <SettingsScreen
+          onOpenHub={() => openSurface("hub")}
+          onOpenBuilder={() => openSurface("builder")}
+          onOpenProcessor={() => openSurface("processor")}
+          onOpenLibrary={() => openSurface("library")}
+        />
+      );
+    }
+
+    if (surface === "library") {
+      return (
+        <LibraryScreen
+          token={adminToken}
+          onTokenChange={setAdminToken}
+          onClose={() => openSurface("builder")}
+          onOpenHub={() => openSurface("hub")}
+          onOpenProcessor={() => openSurface("processor")}
+          onOpenSettings={() => openSurface("settings")}
+          onDuplicate={onDuplicate}
+          onReviewCounter={(record) => setCounterRecord(record)}
+        />
+      );
+    }
+
+    if (surface === "processor") {
+      return (
+        <ProcessorScreen
+          token={adminToken}
+          onTokenChange={setAdminToken}
+          onBack={() => openSurface("builder")}
+          onOpenHub={() => openSurface("hub")}
+          onOpenLibrary={() => openSurface("library")}
+          onOpenSettings={() => openSurface("settings")}
+          initialFixture={processorFixture}
+        />
+      );
+    }
+    return null;
   }
 
   const builder = (
     <Shell
       stage={stage}
       onReset={onReset}
-      onOpenProcessor={() => setProcessorOpen(true)}
-      onOpenLibrary={() => setLibraryOpen(true)}
+      onOpenHub={() => openSurface("hub")}
+      onOpenProcessor={() => openSurface("processor")}
+      onOpenLibrary={() => openSurface("library")}
+      onOpenSettings={() => openSurface("settings")}
     >
       <div className="mb-4 flex items-center justify-end gap-2">
-        <GhostButton onClick={() => setProcessorOpen(true)}>
+        <GhostButton onClick={() => openSurface("processor")}>
           Process &amp; Redline Agreement →
         </GhostButton>
       </div>
@@ -278,7 +339,7 @@ function App() {
       {stage === "intent" && (
         <IntentStep
           brief={session.brief}
-          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenLibrary={() => openSurface("library")}
           onNext={(patch) => {
             setSession((prev) => {
               const next = {
@@ -348,7 +409,7 @@ function App() {
           record={buildRecord(session)}
           onNewVersion={() => go("review")}
           onAgain={onReset}
-          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenLibrary={() => openSurface("library")}
         />
       )}
 
@@ -386,18 +447,8 @@ function App() {
 
   return (
     <>
-      <div hidden={processorOpen}>{builder}</div>
-      {processorOpen && (
-        <ProcessorScreen
-          token={adminToken}
-          onTokenChange={setAdminToken}
-          onBack={() => setProcessorOpen(false)}
-          onOpenLibrary={() => {
-            setProcessorOpen(false);
-            setLibraryOpen(true);
-          }}
-        />
-      )}
+      <div hidden={surface !== "builder" || counterRecord !== null}>{builder}</div>
+      {renderWorkspace()}
     </>
   );
 }

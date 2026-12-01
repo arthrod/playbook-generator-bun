@@ -73,6 +73,32 @@ jobs:
           fi
           kill %1
 
+  container:
+    name: docker image and Cloudflare config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build the image
+        run: docker build -t playbook-demo .
+
+      # The image must boot without OPENROUTER_API_KEY so visitors can bring
+      # their own key through Settings.
+      - name: Boot without a server key
+        run: |
+          docker run -d --name pb -p 8080:8080 playbook-demo
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/settings/status > "$RUNNER_TEMP/status.json"; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/status.json" || { docker logs pb; exit 1; }
+          grep -q '"serverKeyConfigured":false' "$RUNNER_TEMP/status.json"
+          docker rm -f pb
+
+      - name: Wrangler dry run (Worker + Durable Object + container wiring)
+        run: npx --yes wrangler@4.169.1 deploy --dry-run --outdir "$RUNNER_TEMP/wrangler"
+
   audit:
     name: dependency audit (advisory)
     runs-on: ubuntu-latest

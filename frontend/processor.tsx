@@ -1,6 +1,9 @@
 import { Fragment, h, type TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
+import { buildSessionHeaders } from "./session_config.ts";
+import { logClientEvent } from "./session_logs.ts";
+import type { DemoFixtureName } from "./demo_hub.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -13,24 +16,43 @@ interface ProcessorScreenProps {
   token: string;
   onTokenChange: (token: string) => void;
   onBack: () => void;
+  onOpenHub?: () => void;
   onOpenLibrary?: () => void;
+  onOpenSettings?: () => void;
+  initialFixture?: DemoFixtureName | null;
 }
 
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_INTERVAL_MS = 9600;
 
 async function fetchReviewResponse(path: string, token: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(path, { ...init, headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(path, {
+    ...init,
+    headers: buildSessionHeaders(
+      { Authorization: `Bearer ${token}` },
+      { withLlmCredentials: path === "/api/reviews" && init?.method === "POST" },
+    ),
+  });
+  const isUpload = init?.method === "POST";
+  if (res.ok || (!isUpload && res.status !== 401 && res.status !== 503)) return res;
+
+  let message: string;
   if (res.status === 401) {
-    throw new Error("Admin access token was rejected. Forget it and enter the token for this deployment.");
-  }
-  if (res.status === 503) {
+    message = "Admin access token was rejected. Forget it and enter the token for this deployment.";
+  } else {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error === "preview renderer unavailable"
-      ? "The PDF preview renderer is unavailable."
-      : "Admin access is not configured on this deployment.");
+    if (res.status === 503) {
+      message = body?.error === "preview renderer unavailable"
+        ? "The PDF preview renderer is unavailable."
+        : "Admin access is not configured on this deployment.";
+    } else {
+      message = body?.error || `Upload failed (${res.status})`;
+    }
   }
-  return res;
+  if (isUpload) {
+    logClientEvent("error", "processor.upload.error", { status: res.status, error: message });
+  }
+  throw new Error(message);
 }
 
 function isProcessing(review: ReviewRecord): boolean {
@@ -97,16 +119,76 @@ function formatStatusLabel(review: ReviewRecord): string {
   }
 }
 
-export function ProcessorScreen({ token, onTokenChange, onBack, onOpenLibrary }: ProcessorScreenProps) {
+export function ProcessorScreen({
+  token,
+  onTokenChange,
+  onBack,
+  onOpenHub,
+  onOpenLibrary,
+  onOpenSettings,
+  initialFixture,
+}: ProcessorScreenProps) {
   const [enteredToken, setEnteredToken] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [loadingFixture, setLoadingFixture] = useState<DemoFixtureName | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const fixtureRequest = useRef<AbortController | null>(null);
+
+  async function loadSampleFixture(name: DemoFixtureName): Promise<void> {
+    fixtureRequest.current?.abort();
+    const controller = new AbortController();
+    fixtureRequest.current = controller;
+    const { signal } = controller;
+    setErrorMessage(null);
+    setLoadingFixture(name);
+    try {
+      const res = await fetch(`/api/demo/fixtures/${encodeURIComponent(name)}`, {
+        headers: buildSessionHeaders(),
+        signal,
+      });
+      if (!res.ok) {
+        throw new Error(`Could not load sample fixture ${name} (${res.status})`);
+      }
+      const blob = await res.blob();
+      if (signal.aborted) return;
+      const file = new File([blob], name, {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+      setSelectedFile(file);
+      logClientEvent("info", "processor.sample_loaded", { fixture: name, bytes: file.size });
+    } catch (err: unknown) {
+      if (!signal.aborted) setErrorMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (!signal.aborted) setLoadingFixture(null);
+    }
+  }
+
+  useEffect(() => {
+    if (initialFixture) {
+      void loadSampleFixture(initialFixture);
+    } else {
+      setLoadingFixture(null);
+    }
+    return () => fixtureRequest.current?.abort();
+  }, [initialFixture]);
+
+  function forgetToken() {
+    fixtureRequest.current?.abort();
+    setSelectedFile(null);
+    setLoadingFixture(null);
+    setErrorMessage(null);
+    onTokenChange("");
+  }
 
   return (
     <div className="playbook-theme" data-testid="processor-screen">
       <AppHeader
         activeView="processor"
+        onOpenHub={onOpenHub}
         onOpenBuilder={onBack}
         onOpenProcessor={() => {}}
         onOpenLibrary={onOpenLibrary}
+        onOpenSettings={onOpenSettings}
       />
 
       <main className="app-content-wide space-y-6">
@@ -131,11 +213,23 @@ export function ProcessorScreen({ token, onTokenChange, onBack, onOpenLibrary }:
 
         {token ? (
           <>
-            <button type="button" onClick={() => onTokenChange("")} className="text-xs underline">Forget access token</button>
-            <ProcessorWorkspace key={token} token={token} />
+            <button type="button" onClick={forgetToken} className="text-xs underline">Forget access token</button>
+            <ProcessorWorkspace
+              key={token}
+              token={token}
+              selectedFile={selectedFile}
+              onFileChange={setSelectedFile}
+              loadingFixture={loadingFixture}
+              onLoadFixture={loadSampleFixture}
+              errorMessage={errorMessage}
+              onError={setErrorMessage}
+            />
           </>
         ) : (
           <Card>
+            {errorMessage && <ErrorBox message={errorMessage} />}
+            {loadingFixture && <p className="text-sm text-slate-600 mb-3">Loading {loadingFixture}…</p>}
+            {selectedFile && <p className="text-sm text-slate-600 mb-3">Sample ready: {selectedFile.name}</p>}
             <form onSubmit={(e) => {
               e.preventDefault();
               if (enteredToken.trim()) {
@@ -155,7 +249,25 @@ export function ProcessorScreen({ token, onTokenChange, onBack, onOpenLibrary }:
   );
 }
 
-function ProcessorWorkspace({ token }: { token: string }) {
+interface ProcessorWorkspaceProps {
+  token: string;
+  selectedFile: File | null;
+  onFileChange: (file: File | null) => void;
+  loadingFixture: DemoFixtureName | null;
+  onLoadFixture: (name: DemoFixtureName) => Promise<void>;
+  errorMessage: string | null;
+  onError: (message: string | null) => void;
+}
+
+function ProcessorWorkspace({
+  token,
+  selectedFile,
+  onFileChange,
+  loadingFixture,
+  onLoadFixture,
+  errorMessage,
+  onError,
+}: ProcessorWorkspaceProps) {
   const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -165,9 +277,7 @@ function ProcessorWorkspace({ token }: { token: string }) {
     pendingIds: string[];
   }>({ id: null, pendingIds: [] });
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [requestController] = useState(() => new AbortController());
   const { signal } = requestController;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -176,7 +286,10 @@ function ProcessorWorkspace({ token }: { token: string }) {
   async function fetchPlaybooks(): Promise<void> {
     setCatalogError(null);
     try {
-      const res = await fetch("/api/processing/playbooks", { signal });
+      const res = await fetch("/api/processing/playbooks", {
+        headers: buildSessionHeaders(),
+        signal,
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPlaybook[];
       if (signal.aborted) return;
@@ -252,9 +365,10 @@ function ProcessorWorkspace({ token }: { token: string }) {
 
   async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    setErrorMessage(null);
+    if (uploading || loadingFixture !== null) return;
+    onError(null);
     if (!selectedFile) {
-      setErrorMessage("Please select a .docx or .pdf file to process.");
+      onError("Please select a .docx or .pdf file to process.");
       return;
     }
 
@@ -266,20 +380,22 @@ function ProcessorWorkspace({ token }: { token: string }) {
         form.append("playbookId", selectedPlaybookId.trim());
       }
 
+      logClientEvent("info", "processor.upload.start", {
+        fileName: selectedFile.name,
+        bytes: selectedFile.size,
+        playbookId: selectedPlaybookId.trim() || "auto",
+      });
+
       const res = await fetchReviewResponse("/api/reviews", token, {
         method: "POST",
         body: form,
         signal,
       });
 
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || `Upload failed (${res.status})`);
-      }
-
       const created = (await res.json()) as CreateReviewResponse;
       if (signal.aborted) return;
-      setSelectedFile(null);
+      logClientEvent("info", "processor.upload.queued", { reviewId: created.reviewId });
+      onFileChange(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -289,7 +405,7 @@ function ProcessorWorkspace({ token }: { token: string }) {
       }));
       void fetchReviews();
     } catch (err: unknown) {
-      if (!signal.aborted) setErrorMessage(err instanceof Error ? err.message : String(err));
+      if (!signal.aborted) onError(err instanceof Error ? err.message : String(err));
     } finally {
       if (!signal.aborted) setUploading(false);
     }
@@ -318,10 +434,10 @@ function ProcessorWorkspace({ token }: { token: string }) {
                     ref={fileInputRef}
                     type="file"
                     accept=".docx,.pdf"
-                    disabled={uploading}
+                    disabled={uploading || loadingFixture !== null}
                     onChange={(e) => {
                       const files = e.currentTarget.files;
-                      setSelectedFile(files?.[0] ?? null);
+                      onFileChange(files?.[0] ?? null);
                     }}
                     className="sr-only"
                   />
@@ -372,11 +488,43 @@ function ProcessorWorkspace({ token }: { token: string }) {
 
             {errorMessage && <ErrorBox message={errorMessage} />}
 
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="pb-mono-label text-[10px] text-[var(--muted)]">
+                Quick demo files:
+              </span>
+              <button
+                type="button"
+                disabled={uploading || loadingFixture !== null}
+                onClick={() => void onLoadFixture("small.docx")}
+                className="pb-badge hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "small.docx" ? "Loading…" : "Clean NDA (small.docx)"}
+              </button>
+              <button
+                type="button"
+                disabled={uploading || loadingFixture !== null}
+                onClick={() => void onLoadFixture("counterparty-redlined.docx")}
+                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "counterparty-redlined.docx"
+                  ? "Loading…"
+                  : "Counterparty Turn"}
+              </button>
+              <button
+                type="button"
+                disabled={uploading || loadingFixture !== null}
+                onClick={() => void onLoadFixture("not-legal.docx")}
+                className="pb-badge pb-badge-err hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "not-legal.docx" ? "Loading…" : "Non-Legal Recipe"}
+              </button>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
               <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 {playbooks.length} playbooks loaded in catalog
               </span>
-              <PrimaryButton type="submit" disabled={uploading || !selectedFile}>
+              <PrimaryButton type="submit" disabled={uploading || loadingFixture !== null || !selectedFile}>
                 {uploading ? "Uploading…" : "Submit for Processing"}
               </PrimaryButton>
             </div>

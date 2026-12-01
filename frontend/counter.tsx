@@ -28,15 +28,21 @@ function CounterReviewScreen({
   playbookName,
   partyVocabulary,
   onClose,
+  onOpenHub,
   onOpenBuilder,
   onOpenProcessor,
+  onOpenLibrary,
+  onOpenSettings,
 }: {
   rules: PlaybookRule[];
   playbookName: string;
   partyVocabulary?: string;
   onClose: () => void;
+  onOpenHub?: () => void;
   onOpenBuilder?: () => void;
   onOpenProcessor?: () => void;
+  onOpenLibrary?: () => void;
+  onOpenSettings?: () => void;
 }) {
   const [text, setText] = useState("");
   const [filename, setFilename] = useState<string | null>(null);
@@ -104,9 +110,11 @@ function CounterReviewScreen({
     <div className="playbook-theme" data-testid="counter-screen">
       <AppHeader
         activeView="counter"
+        onOpenHub={onOpenHub}
         onOpenBuilder={onOpenBuilder ?? onClose}
         onOpenProcessor={onOpenProcessor}
-        onOpenLibrary={onClose}
+        onOpenLibrary={onOpenLibrary ?? onClose}
+        onOpenSettings={onOpenSettings}
       />
       <main className="app-content">
         <section className="app-hero">
