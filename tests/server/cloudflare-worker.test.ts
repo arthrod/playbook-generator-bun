@@ -57,7 +57,11 @@ it("starts the container once, waits for the server, and forwards requests to po
     },
   };
   const env = { PLAYBOOK_DEMO: {} as never, ADMIN_TOKEN: "admin-secret" };
-  const durable = new PlaybookDemoContainer({ container } as never, env);
+  const storage = new Map<string, unknown>();
+  const durable = new PlaybookDemoContainer(
+    { container, storage: { get: async (k: string) => storage.get(k), put: async (k: string, v: unknown) => void storage.set(k, v) } } as never,
+    env,
+  );
 
   const first = await durable.fetch(new Request("https://demo.example.workers.dev/api/reviews?x=1"));
   const second = await durable.fetch(new Request("https://demo.example.workers.dev/"));
@@ -83,4 +87,35 @@ it("routes every request to the single named Durable Object", async () => {
   const res = await worker.fetch(new Request("https://demo.example/"), env as never);
   expect(await res.text()).toBe("from-do");
   expect(names).toEqual(["playbook-demo"]);
+});
+
+it("replaces a container started by an older deploy, and reuses one started by this deploy", async () => {
+  let running = true;
+  const events: string[] = [];
+  const container = {
+    get running() { return running; },
+    images: { base: "image-ref" },
+    start() { events.push("start"); running = true; },
+    async destroy() { events.push("destroy"); running = false; },
+    async setInactivityTimeout() {},
+    getTcpPort() {
+      return { async fetch() { return new Response("{}"); } };
+    },
+  };
+  const storage = new Map<string, unknown>([["containerStartedByVersion", "v-old"]]);
+  const ctx = {
+    container,
+    storage: {
+      get: async (k: string) => storage.get(k),
+      put: async (k: string, v: unknown) => void storage.set(k, v),
+    },
+  };
+  const durable = new PlaybookDemoContainer(ctx as never, { PLAYBOOK_DEMO: {} as never, CF_VERSION_METADATA: { id: "v-new" } });
+
+  await durable.fetch(new Request("https://demo.example/"));
+  expect(events).toEqual(["destroy", "start"]);
+  expect(storage.get("containerStartedByVersion")).toBe("v-new");
+
+  await durable.fetch(new Request("https://demo.example/"));
+  expect(events).toEqual(["destroy", "start"]);
 });

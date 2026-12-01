@@ -28,7 +28,11 @@ export interface Env {
   OPENROUTER_MODEL?: string;
   LLM?: string;
   TRUST_PROXY?: string;
+  /** Deploy version of this Worker (wrangler.jsonc version_metadata). */
+  CF_VERSION_METADATA?: { id: string };
 }
+
+const STARTED_BY_KEY = "containerStartedByVersion";
 
 /** Container environment: only variables that are set, so unset ones keep image defaults. */
 export function containerEnv(env: Env): Record<string, string> {
@@ -64,6 +68,19 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
 
   private async startAndWaitForPort(): Promise<void> {
     const container = this.container();
+    // A running container keeps the image it was started with. After a new
+    // deploy, replace a container started by an older version, so the new
+    // image actually serves instead of waiting for the inactivity timeout.
+    const version = this.env.CF_VERSION_METADATA?.id;
+    if (container.running && version) {
+      const startedBy = await this.ctx.storage.get<string>(STARTED_BY_KEY);
+      if (startedBy !== version) {
+        await container.destroy();
+        for (let i = 0; i < 50 && container.running; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      }
+    }
     if (!container.running) {
       container.start({
         image: container.images.base,
@@ -71,6 +88,7 @@ export class PlaybookDemoContainer extends DurableObject<Env> {
         enableInternet: true,
         env: containerEnv(this.env),
       });
+      if (version) await this.ctx.storage.put(STARTED_BY_KEY, version);
     }
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 
