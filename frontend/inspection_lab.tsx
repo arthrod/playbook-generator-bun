@@ -164,7 +164,6 @@ function CaseReview({ entry }: { entry: Inspection }) {
     <header className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="pb-badge pb-badge-ink">{entry.techniqueLabel}</span>
-        <span className={"pb-badge " + (entry.severity === "critical" ? "pb-badge-err" : "pb-badge-warn")}>{entry.severity} risk</span>
       </div>
       <h2 className="m-0">{entry.agreementType}</h2>
     </header>

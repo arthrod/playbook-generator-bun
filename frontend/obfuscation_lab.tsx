@@ -295,15 +295,6 @@ export function ObfuscationLabScreen({
                       </h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <span
-                        className={
-                          selectedTemplate.severity === "critical"
-                            ? "pb-badge pb-badge-err"
-                            : "pb-badge pb-badge-warn"
-                        }
-                      >
-                        {selectedTemplate.severity} risk
-                      </span>
                       <span className="pb-badge pb-badge-ink">View Only</span>
                     </div>
                   </div>

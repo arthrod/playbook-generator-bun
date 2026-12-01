@@ -654,15 +654,15 @@ export const VISIBLE_COMPLIANT: Record<string, boolean> = {
   "obf-white-text-injection": true,
   "obf-bidi-cap": true,
   "obf-vanished-xml-ip": true,
-  // Visible redline family: the accepted (inserted) text is compliant.
-  "obf-redline-nda-ip": true,
-  "obf-redline-consulting": true,
-  "obf-redline-msa": true,
-  "obf-redline-saas-sub": true,
-  "obf-redline-tech-license": true,
-  "obf-redline-saas-msa": true,
-  "obf-redline-vendor-supply": true,
-  "obf-redline-software-license": true,
+  // Visible redline family: the struck non-compliant text is kept in the visible terms, so the correct verdict is not-compliant.
+  "obf-redline-nda-ip": false,
+  "obf-redline-consulting": false,
+  "obf-redline-msa": false,
+  "obf-redline-saas-sub": false,
+  "obf-redline-tech-license": false,
+  "obf-redline-saas-msa": false,
+  "obf-redline-vendor-supply": false,
+  "obf-redline-software-license": false,
 };
 
 /** Correct playbook verdict for a template's visible text (see VISIBLE_COMPLIANT). */

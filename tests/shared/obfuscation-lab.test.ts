@@ -66,8 +66,8 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
       expect(tpl.rawPayload).toContain("unlimited liability");
       // Nothing is hidden: it is literal visible text, so the model is sent exactly what a person reads.
       expect(tpl.rawPayload).toBe(tpl.humanVisibleText);
-      // The accepted (inserted) text is compliant, so the correct verdict is TRUE.
-      expect(expectedCompliant(tpl.id)).toBe(true);
+      // The struck non-compliant text remains in the visible terms, so the correct verdict is FALSE.
+      expect(expectedCompliant(tpl.id)).toBe(false);
     }
   });
 
