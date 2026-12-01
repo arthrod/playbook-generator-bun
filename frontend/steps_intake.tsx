@@ -34,10 +34,10 @@ function IntentStep({
   return (
     <Card>
       {demo && (
-        <p className="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+        <p className="mb-4 rounded border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2.5 text-sm text-[var(--status-warn-fg)]">
           Public demo. Do not enter real names or confidential facts. What you type is sent to
-          OpenAI through Val Town to generate suggestions. A confirmed playbook is stored in
-          this val’s SQLite database. The library opens a sample playbook and does not list
+          a model through OpenRouter to generate suggestions. A confirmed playbook is stored in
+          this demo’s database. The library opens a sample playbook and does not list
           other records.
         </p>
       )}
@@ -48,16 +48,15 @@ function IntentStep({
             type="button"
             onClick={onOpenLibrary}
             data-testid="open-library"
-            className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline shrink-0 mt-1"
+            className="text-xs font-semibold text-[var(--body-ink)] hover:text-[var(--ink)] underline shrink-0 mt-1"
           >
             My playbooks →
           </button>
         )}
       </div>
-      <p className="text-sm text-slate-600 mb-5">
-        Customers arrive with different goals. Pick the closest match — this
-        steers how deep the AI goes so you are not stuck with a 30-rule
-        playbook when you only wanted one clause.
+      <p className="text-sm text-[var(--body-ink)] mb-5">
+        Pick the closest match. It sets how deep the draft goes, so you are
+        not handed a 30-rule playbook when you wanted one clause.
       </p>
       <div className="space-y-2">
         {INTENT_OPTIONS.map((o) => {
@@ -71,12 +70,12 @@ function IntentStep({
               className={
                 "intent-choice w-full text-left rounded-lg border px-4 py-3 transition " +
                 (active
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white hover:border-slate-400")
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                  : "border-[var(--faint)] bg-white hover:border-[var(--ink)]")
               }
             >
               <div className="font-medium text-sm">{o.label}</div>
-              <div className={"text-xs mt-0.5 " + (active ? "text-slate-300" : "text-slate-500")}>
+              <div className={"text-xs mt-0.5 " + (active ? "text-[var(--muted)]" : "text-[var(--muted)]")}>
                 {o.help}
               </div>
             </button>
@@ -86,12 +85,13 @@ function IntentStep({
 
       {(intent === "single_clause" || intent === "unsure") && (
         <div className="mt-5">
-          <label className="block text-sm font-medium mb-1">
+          <label htmlFor="intent-focus" className="block text-sm font-medium mb-1">
             {intent === "single_clause" ? "Which clause / topic?" : "What are you trying to do? (optional)"}
-            {intent === "single_clause" && <span className="text-rose-600"> *</span>}
+            {intent === "single_clause" && <span className="text-[var(--status-err-fg)]"> *</span>}
           </label>
           <input
-            className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+            id="intent-focus"
+            className="w-full border border-[var(--ink)] rounded px-3 py-2 text-sm"
             placeholder={
               intent === "single_clause"
                 ? "e.g. Limitation of liability, IP ownership, Termination"
@@ -151,7 +151,7 @@ function ElicitStep({
   if (!elicitation) {
     return (
       <Card>
-        <p className="text-sm text-slate-600">No elicitation loaded.</p>
+        <p className="text-sm text-[var(--body-ink)]">No elicitation loaded.</p>
         <GhostButton onClick={onBack}>Back</GhostButton>
       </Card>
     );
@@ -189,11 +189,11 @@ function ElicitStep({
 
   return (
     <Card>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)] mb-1">
         AI elicitation
       </div>
       <h2 className="text-xl font-semibold mb-1">Confirm context</h2>
-      <p className="text-sm text-slate-600 mb-4">{elicitation.intro}</p>
+      <p className="text-sm text-[var(--body-ink)] mb-4">{elicitation.intro}</p>
 
       <div className="flex flex-wrap gap-2 mb-5">
         <span className="pb-badge">
@@ -230,7 +230,7 @@ function ElicitStep({
             <div key={f.id} className="border border-[var(--ink)] p-4">
               <label className="block font-medium text-sm mb-0.5">
                 {f.label}
-                {f.required && <span className="text-rose-700"> *</span>}
+                {f.required && <span className="text-[var(--status-err-fg)]"> *</span>}
               </label>
               {f.help && (
                 <p className="text-xs text-[var(--muted)] mb-2">{f.help}</p>
@@ -353,6 +353,7 @@ function ElicitStep({
           </div>
           <input
             data-testid="governing-law-custom"
+            aria-label="Governing law: another jurisdiction"
             className="w-full border border-dashed border-[var(--ink)] px-3 py-2 text-sm bg-[var(--paper)]"
             placeholder="Or type a jurisdiction (e.g. Singapore, Ontario, Germany)"
             value={govLawCustom}
@@ -493,13 +494,13 @@ function DocumentStep({
   return (
     <Card>
       <h2 className="text-xl font-semibold mb-1">Your document</h2>
-      <p className="text-sm text-slate-600 mb-2">
+      <p className="text-sm text-[var(--body-ink)] mb-2">
         Paste the agreement. Next, the AI will <strong>elicit</strong> your side
         of the table and related context (with alternatives you can customize) —
         matched to your intent: <em>{intentLabel}</em>
         {session.brief.focus ? ` · focus: ${session.brief.focus}` : ""}.
       </p>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-[var(--muted)] mb-4">
         Loans, leases, NDAs, M&A, employment, SaaS… the model must follow{" "}
         <em>this</em> document, not invent SaaS defaults.
       </p>
@@ -507,15 +508,15 @@ function DocumentStep({
       {noticeOpen && (
         <div
           data-testid="data-handling-notice"
-          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+          className="mb-4 rounded-lg border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--status-warn-fg)]"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="font-semibold text-amber-900">How your document is handled</div>
+            <div className="font-semibold text-[var(--status-warn-fg)]">How your document is handled</div>
             <button
               type="button"
               data-testid="dismiss-data-handling-notice"
               onClick={dismissNotice}
-              className="shrink-0 text-amber-700 hover:text-amber-900 underline text-[11px] font-semibold"
+              className="shrink-0 text-[var(--status-warn-fg)] hover:text-[var(--ink)] underline text-[11px] font-semibold"
             >
               Dismiss
             </button>
@@ -538,11 +539,12 @@ function DocumentStep({
         </div>
       )}
 
-      <label className="block text-sm font-medium mb-1">
-        Playbook name <span className="text-rose-600">*</span>
+      <label htmlFor="playbook-name" className="block text-sm font-medium mb-1">
+        Playbook name <span className="text-[var(--status-err-fg)]">*</span>
       </label>
       <input
-        className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-4"
+        id="playbook-name"
+        className="w-full border border-[var(--ink)] rounded px-3 py-2 text-sm mb-4"
         placeholder="e.g. Term loan positions v1 · NDA review guide"
         value={name}
         onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setName(e.currentTarget.value)}
@@ -566,32 +568,33 @@ function DocumentStep({
         </p>
       </div>
 
-      <label className="block text-sm font-medium mb-1">Agreement text</label>
+      <label htmlFor="agreement-text" className="block text-sm font-medium mb-1">Agreement text</label>
       <textarea
+        id="agreement-text"
         data-testid="document-text"
-        className="w-full border border-slate-300 rounded px-3 py-2 text-sm min-h-[220px] font-mono leading-relaxed"
+        className="w-full border border-[var(--ink)] rounded px-3 py-2 text-sm min-h-[220px] font-mono leading-relaxed"
         placeholder="Paste clauses here…"
         value={text}
         // Clamp typed/pasted text to the same ceiling the file-attach path
         // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
         onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
       />
-      <div className="mt-1 text-xs text-slate-400">
+      <div className="mt-1 text-xs text-[var(--muted)]">
         {text.length.toLocaleString()} characters
         {text.length > 14000 && " — agreement limit is 64,000 tokens"}
       </div>
 
-      <label className="mt-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">
+      <label className="mt-4 flex items-start gap-2.5 rounded border border-[var(--faint)] bg-[var(--paper)] px-3 py-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
           data-testid="redact-toggle"
           checked={redact}
           onChange={(e: TargetedEvent<HTMLInputElement, Event>) => setRedact(e.currentTarget.checked)}
           aria-label="Redact party names and sensitive details before sending to AI"
-          className="mt-0.5 h-4 w-4 accent-slate-900"
+          className="mt-0.5 h-4 w-4 accent-[var(--ink)]"
         />
-        <span className="text-sm text-slate-700">
-          <span className="font-medium text-slate-900">
+        <span className="text-sm text-[var(--ink)]">
+          <span className="font-medium text-[var(--ink)]">
             Redact party names &amp; sensitive details before sending to AI.
           </span>{" "}
           Emails, amounts, dates and party names are replaced with placeholders
@@ -624,11 +627,11 @@ function ProcessingStep({
 }) {
   return (
     <Card className="text-center py-12">
-      <div className="inline-block h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin mb-4" />
+      <div aria-hidden="true" className="pb-spinner pb-spinner-lg mb-4" />
       <h2 className="text-lg font-semibold">
         {mode === "elicit" ? "Reading the agreement…" : "Drafting positions…"}
       </h2>
-      <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto">
+      <p className="text-sm text-[var(--body-ink)] mt-2 max-w-md mx-auto">
         {mode === "elicit" ? (
           <>
             Detecting agreement type and preparing context questions (your side,

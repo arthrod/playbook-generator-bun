@@ -290,7 +290,7 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="mt-4 border border-[var(--status-err-border)] bg-[var(--status-err-bg)] text-[var(--status-err-fg)] text-sm px-3.5 py-2.5"
+      className="pb-error mt-4 border border-[var(--status-err-border)] bg-[var(--status-err-bg)] text-[var(--status-err-fg)] text-sm px-3.5 py-2.5"
     >
       {message}
     </div>
@@ -329,6 +329,7 @@ function HelpInline({ brief }: { brief: Partial<PlaybookBrief> }) {
         <div className="mt-3 space-y-2">
           <input
             className="w-full border border-[var(--ink)] bg-[var(--surface)] px-3 py-2 text-sm"
+            aria-label="Your question"
             placeholder='e.g. "What is a fallback position?"'
             value={q}
             onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setQ(e.currentTarget.value)}

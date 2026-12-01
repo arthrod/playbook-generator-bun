@@ -452,3 +452,116 @@ select:focus-visible {
     transform: none;
   }
 }
+
+/* Polish pass: states and browser surfaces the utilities never covered. */
+::selection { background: var(--mark); color: var(--ink); }
+.playbook-theme input,
+.playbook-theme textarea { caret-color: var(--ink); }
+.playbook-theme input[type="checkbox"],
+.playbook-theme input[type="radio"] {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+}
+.playbook-theme label:has(> input[type="checkbox"]),
+.playbook-theme label:has(> input[type="radio"]) { min-height: 28px; }
+
+/* Field focus: the highlighter offset stays, but an ink outline carries the
+ * 3:1 contrast the yellow alone cannot (1.4:1 on white). */
+.playbook-theme .demo-card input:focus-visible,
+.playbook-theme .demo-card textarea:focus-visible,
+.playbook-theme .demo-card select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+  box-shadow: 4px 4px 0 var(--mark);
+}
+
+/* Pressed controls read as pressed without relying on a utility class. */
+.playbook-theme .demo-chip[aria-pressed="true"],
+.playbook-theme button[aria-pressed="true"].demo-chip {
+  background-color: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* Touch targets: text-sized controls get a 24px minimum box (WCAG 2.5.8),
+ * primary controls 44px on coarse pointers. */
+.playbook-theme button.underline,
+.playbook-theme .pb-inline-link,
+.app-brand,
+.playbook-theme button.pb-badge {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+.app-brand { gap: 0.2em; flex-wrap: wrap; }
+@media (pointer: coarse) {
+  .app-nav-link,
+  .app-reset,
+  .playbook-theme .demo-chip,
+  .playbook-theme button.pb-badge,
+  .playbook-theme button.underline,
+  .playbook-theme .pb-inline-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .playbook-theme .demo-button { min-height: 44px; }
+}
+
+/* Errors: one readable sentence, never wider than its card. */
+.pb-error {
+  overflow-wrap: anywhere;
+  max-height: 12rem;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+/* Source clause shown at the head of each rule card. */
+.pb-source-quote {
+  margin: 0 0 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 12px 14px;
+}
+.pb-source-quote figcaption {
+  font-size: 0.6875rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pb-source-quote blockquote {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--body-ink);
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+}
+
+.pb-inspector { scroll-margin-top: 16px; }
+.pb-working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  padding: 14px 16px;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+/* Spinner: square, in the system's ink. Reduced motion keeps the state
+ * visible as a pulsing block instead of removing the feedback. */
+.pb-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--faint);
+  border-top-color: var(--ink);
+  animation: pb-spin 0.9s linear infinite;
+}
+.pb-spinner-lg { width: 32px; height: 32px; }
+@keyframes pb-spin { to { transform: rotate(360deg); } }
+@keyframes pb-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .pb-spinner { animation: pb-pulse 1.6s ease-in-out infinite; border-color: var(--ink); }
+  .playbook-theme .transition,
+  .playbook-theme .animate-spin { transition: none; animation: none; }
+}

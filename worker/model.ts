@@ -26,6 +26,7 @@ model.post("/settings/test", async c => {
 limitModelCalls(model, ["/extract", "/elicit-brief", "/review-counter"], createLimiter(), 4 * 1024 * 1024);
 model.onError((err, c) => {
   const status = "status" in err ? Number(err.status) : 0;
+  console.error("[model] call failed", new URL(c.req.url).pathname, status || "no status", err instanceof Error ? err.message : String(err));
   return c.json({ error: status === 429 ? "Model capacity reached. Please retry shortly." : "The model could not complete this review." }, status === 429 ? 429 : 502);
 });
 for (const path of ["/extract", "/elicit-brief"] as const) {
