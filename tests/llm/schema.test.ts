@@ -5,8 +5,16 @@ import {
   SUMMARY_SCHEMA,
   validateStrictJsonSchema,
 } from "../../src/llm/schema.ts";
+import { ELICIT_BRIEF_SCHEMA, EXTRACT_SCHEMA } from "../../shared/catalog.ts";
+import { COUNTER_SCHEMA } from "../../shared/counter.ts";
 
 describe("Strict OpenAI/OpenRouter JSON schemas (src/llm/schema.ts)", () => {
+  it("the schemas backend/llm.ts sends also pass strict validation", () => {
+    expect(validateStrictJsonSchema(EXTRACT_SCHEMA)).toEqual([]);
+    expect(validateStrictJsonSchema(ELICIT_BRIEF_SCHEMA)).toEqual([]);
+    expect(validateStrictJsonSchema(COUNTER_SCHEMA)).toEqual([]);
+  });
+
   it("CLASSIFICATION_SCHEMA passes recursive strict validation", () => {
     expect(CLASSIFICATION_SCHEMA.name).toBe("DocumentClassification");
     expect(CLASSIFICATION_SCHEMA.strict).toBe(true);

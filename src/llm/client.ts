@@ -67,7 +67,8 @@ export function readEnvKeyFromFile(filePath: string, key: string): string {
 
 /**
  * Resolves the OpenRouter API key from explicit override, process.env,
- * repo-local `.env`, home `~/.env`, or fallback `OPENAI_API_KEY`.
+ * repo-local `.env`, or home `~/.env`. `OPENAI_API_KEY` is deliberately not a
+ * fallback: an OpenAI credential must never be sent to OpenRouter.
  * Never logs or returns secret values in errors.
  */
 export function resolveOpenRouterApiKey(
@@ -88,9 +89,6 @@ export function resolveOpenRouterApiKey(
     const val = readEnvKeyFromFile(filePath, "OPENROUTER_API_KEY");
     if (val) return val;
   }
-
-  const fromOpenAiEnv = process.env.OPENAI_API_KEY?.trim();
-  if (fromOpenAiEnv) return fromOpenAiEnv;
 
   return "";
 }
@@ -158,21 +156,20 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
 }
 
 /**
- * Parses JSON content returned by an LLM, gracefully unwrapping a single
- * markdown code fence (```json ... ```) if a free model emits one around JSON.
+ * Parses JSON content returned by an LLM, unwrapping one markdown code fence
+ * (```json ... ```) when a free model wraps its JSON in one. The fence may sit
+ * on its own lines or on the same line as the JSON. Linear time: only the
+ * leading and trailing fence markers are stripped, no backtracking search.
  */
 export function parseJsonContent(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch (originalError) {
     const trimmed = raw.trim();
-    if (trimmed.endsWith("\n```")) {
-      const closingLength = trimmed.endsWith("\r\n```") ? 5 : 4;
-      const content = trimmed.slice(0, -closingLength);
-      const openingFence = /^```(?:json)?\s*\n/i.exec(content);
-      if (openingFence) {
-        return JSON.parse(content.slice(openingFence[0].length));
-      }
+    if (trimmed.length >= 6 && trimmed.startsWith("```") && trimmed.endsWith("```")) {
+      let inner = trimmed.slice(3, -3);
+      if (/^json/i.test(inner)) inner = inner.slice(4);
+      return JSON.parse(inner);
     }
     throw originalError;
   }

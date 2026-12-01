@@ -112,6 +112,22 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
     );
   });
 
+  it("never forwards an OPENAI_API_KEY to OpenRouter", () => {
+    stashEnv();
+    for (const k of ENV_KEYS) delete process.env[k];
+    process.env.OPENAI_API_KEY = "openai-credential-for-another-provider";
+
+    expect(resolveOpenRouterApiKey(undefined, [])).toBe("");
+    expect(() => createOpenRouterClient({ envPaths: [] })).toThrow(
+      "OPENROUTER_API_KEY is not configured",
+    );
+  });
+
+  it("unwraps a single-line fenced JSON reply", () => {
+    expect(parseJsonContent('```json {"ok":true} ```')).toEqual({ ok: true });
+    expect(parseJsonContent('```{"n":1}```')).toEqual({ n: 1 });
+  });
+
   it("parses raw JSON and single-fenced JSON responses via parseJsonContent", () => {
     expect(parseJsonContent('{"ok":true}')).toEqual({ ok: true });
     expect(parseJsonContent('```json\n{"ok":true,"n":2}\n```')).toEqual({
@@ -134,6 +150,7 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
 
   it("routes backend/llm.ts calls through OpenRouter baseURL with required headers", async () => {
     stashEnv();
+    for (const k of ENV_KEYS) delete process.env[k];
     let capturedAuth = "";
     let capturedReferer = "";
     let capturedTitle = "";
@@ -170,8 +187,6 @@ describe("OpenRouter client factory & backend/llm.ts wiring", () => {
       process.env.OPENROUTER_API_KEY = "sk-or-mock-key-for-local-server";
       process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${server.port}/v1`;
       process.env.OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free";
-      delete process.env.OPENROUTER_SITE_URL;
-      delete process.env.OPENROUTER_APP_TITLE;
 
       const answer = await explain(
         { name: "Test NDA", contract_type: "mutual NDA" },
