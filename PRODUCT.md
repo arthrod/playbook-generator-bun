@@ -10,9 +10,9 @@ web
 
 ## Users
 
-In-house legal counsel, commercial attorneys, and contract managers reviewing third-party agreements or codifying house negotiating positions across varied deal types (NDAs, SaaS, loans, leases, employment, M&A, DPAs, consulting, and supply agreements). They work at desktops under bright office light, scanning dense contract text and redlines under deadline pressure.
+Primary audience: interviewers for a legal tech position, opening the public demo at playbooks.arthur.law to judge the person who built it. They are a mixed panel (practicing or former attorneys, legal operations leads, product and engineering interviewers) arriving cold from a link, without an account, usually on a laptop between other meetings and sometimes on a phone. They give the demo a few minutes. In that time they need to understand what it does, reach a real result without setup, and see evidence of legal judgment and engineering care: the source clause, the model's proposed position, the decision left to an attorney,. They may bring their own OpenRouter key, but the demo must not depend on it. (Set by the project owner on 2026-12-01; panel composition and devices are inferred from that brief, not interviewed.)
 
-The interview audience includes fund counsel and legal operations evaluators. They need to see the source clause, the model’s proposed position, and the decision that requires attorney judgment.
+The users the product is built for, and the ones an interviewer imagines while judging it: in-house legal counsel, commercial attorneys, and contract managers reviewing third-party agreements or codifying house negotiating positions across varied deal types (NDAs, SaaS, loans, leases, employment, M&A, DPAs, consulting, and supply agreements). They work at desktops under bright office light, scanning dense contract text and redlines under deadline pressure.
 
 ## Product Purpose
 

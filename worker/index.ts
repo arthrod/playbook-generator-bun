@@ -12,6 +12,12 @@ app.use("/api/*", async (c, next) => {
   }
   await next();
 });
+// Anything a route did not handle leaves as `{ error }` JSON. The detail goes
+// to Workers Logs (observability is on in wrangler.jsonc), not to the browser.
+app.onError((err, c) => {
+  console.error("[api] unhandled error", c.req.method, new URL(c.req.url).pathname, err instanceof Error ? err.message : String(err));
+  return c.json({ error: "The server could not complete this request. Try again in a moment." }, 500);
+});
 app.route("/api", library);
 app.route("/api", model);
 app.route("/api", agreement);
