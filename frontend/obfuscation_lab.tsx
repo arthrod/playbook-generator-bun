@@ -3,6 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
+import { VendorReview } from "./vendor_review.tsx";
+import { AgreementReview } from "./agreement_review.tsx";
 
 interface ObfuscatedTemplateSummary {
   id: string;
@@ -293,15 +295,6 @@ export function ObfuscationLabScreen({
                       </h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <span
-                        className={
-                          selectedTemplate.severity === "critical"
-                            ? "pb-badge pb-badge-err"
-                            : "pb-badge pb-badge-warn"
-                        }
-                      >
-                        {selectedTemplate.severity} risk
-                      </span>
                       <span className="pb-badge pb-badge-ink">View Only</span>
                     </div>
                   </div>
@@ -507,6 +500,9 @@ export function ObfuscationLabScreen({
             )}
           </div>
         </div>
+        <VendorReview />
+        <VendorReview caseId="format-marker" />
+        <AgreementReview />
       </main>
     </div>
   );

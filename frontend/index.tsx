@@ -16,7 +16,7 @@ import {
   sessionFromRecord,
   STATE_KEY,
 } from "./session.ts";
-import { Card, ErrorBox, GhostButton, PrimaryButton, Shell } from "./ui.tsx";
+import { Card, ErrorBox, GhostButton, PrimaryButton, Shell, SiteFooter } from "./ui.tsx";
 import { DocumentStep, ElicitStep, IntentStep, ProcessingStep } from "./steps_intake.tsx";
 import { ConfirmStep, ReviewStep, SavedStep } from "./steps_review.tsx";
 import { DEMO_FAMILY_ID } from "../shared/demo_playbook.ts";
@@ -459,4 +459,10 @@ function App() {
   );
 }
 
-render(<App />, document.getElementById("root")!);
+render(
+  <Fragment>
+    <App />
+    <SiteFooter />
+  </Fragment>,
+  document.getElementById("root")!,
+);

@@ -11,3 +11,5 @@ playbook.sqlite*
 
 dist/
 .env
+.wrangler
+.claude
