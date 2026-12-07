@@ -8,7 +8,7 @@
         "hono": "^4.13.23",
         "jubarte-wasm": "^0.20.0",
         "openai": "^7.65.0",
-        "unpdf": "^2.2.3",
+        "unpdf": "^3.0.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -125,7 +125,7 @@
 
     "undici-types": ["undici-types@8.14.0", "", {}, "sha512-adaTpowOLjSeKhwA1+gEN/F8Bw/wmKH7Csw+01zmDB1TAYJ+COEn/Cfb9RXSUdssbZOdPBRvI6wOubXyzbiotQ=="],
 
-    "unpdf": ["unpdf@2.2.3", "", { "peerDependencies": { "@napi-rs/canvas": "^0.1.69 || ^1.0.0", "pdfjs-dist": "*" }, "optionalPeers": ["@napi-rs/canvas", "pdfjs-dist"] }, "sha512-fDdQW4Wh+fYow4W0/Cid+Hh4ql1hw3RxhpwXCVHrDzwOpcptqww5QejjssClz7l/srO1S8ObdYswXQbtg+bjbg=="],
+    "unpdf": ["unpdf@3.0.0", "", { "peerDependencies": { "@napi-rs/canvas": "^0.1.69 || ^1.0.0", "pdfjs-dist": "*" }, "optionalPeers": ["@napi-rs/canvas", "pdfjs-dist"] }, "sha512-mhQzkhOZIB13g/zXCjxKBU26ymcBZvO1NJc9rYTseut8Byo9N84oPG9f7z9KI5Q9DjIvLA+R+yTo6cwRzA+lGA=="],
 
     "whatwg-mimetype": ["whatwg-mimetype@3.0.0", "", {}, "sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q=="],
 
