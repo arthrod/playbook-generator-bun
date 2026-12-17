@@ -428,7 +428,7 @@ function App() {
 
       {stage === "error" && (
         <Card>
-          <h2 className="text-xl font-semibold text-rose-800 mb-2">Something went wrong</h2>
+          <h2 className="text-xl font-semibold text-[var(--status-err-fg)] mb-2">Something went wrong</h2>
           <ErrorBox message={session.error_message ?? "Unknown error"} />
           <div className="mt-6 flex gap-3">
             <GhostButton onClick={() => go("document")}>Back to document</GhostButton>

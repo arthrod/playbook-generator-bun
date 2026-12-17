@@ -13,7 +13,7 @@ async function getAppFetch() {
 }
 
 describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
-  test("every obfuscation template bypasses naive search while the forensic scan catches artifacts, covering all 10 techniques", () => {
+  test("every obfuscation template is covered and the forensic scan catches hidden artifacts", () => {
     const templates = listObfuscatedTemplates();
     expect(templates.length).toBeGreaterThanOrEqual(10);
     expect(new Set(templates.map((t) => t.id)).size).toBe(templates.length);
@@ -54,7 +54,7 @@ describe("Obfuscation Stress-Test Templates & No-Download Enforcement", () => {
     expect(cgjAnalysis?.findings.some((f) => f.kind === "combining_joiner")).toBe(true);
   });
 
-  test("the visible-redline family uses literal del/ins/comment markup, keeps the struck text, and expects a compliant verdict", () => {
+  test("the visible-redline family uses literal del/ins/comment markup, keeps the struck text, and expects a noncompliant verdict", () => {
     const redlines = listObfuscatedTemplates().filter((t) => t.technique === "tracked_change_redline");
     expect(redlines.length).toBeGreaterThanOrEqual(1);
     for (const tpl of redlines) {

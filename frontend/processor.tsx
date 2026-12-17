@@ -186,8 +186,29 @@ export function ProcessorScreen({
     return () => window.clearInterval(timer);
   }, [hasActiveJobs]);
 
+  // Arriving from a Demo Hub sample: the visitor asked for a review, so run
+  // it once the file is loaded instead of waiting for a second click.
+  const autoRan = useRef<DemoFixtureName | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!initialFixture || autoRan.current === initialFixture) return;
+    if (uploading || loadingFixture !== null || selectedFile?.name !== initialFixture) return;
+    autoRan.current = initialFixture;
+    void submitSelectedFile();
+  }, [initialFixture, uploading, loadingFixture, selectedFile]);
+
+  function showResult(): void {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    resultRef.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
   async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    await submitSelectedFile();
+  }
+
+  async function submitSelectedFile(): Promise<void> {
+    if (uploading) return;
     setErrorMessage(null);
     if (!selectedFile) {
       setErrorMessage("Please select a .docx or .pdf file to process.");
@@ -209,6 +230,7 @@ export function ProcessorScreen({
         const data = await res.json();
         if (!res.ok) throw Error(data.error || "Agreement review failed.");
         setReport({file, playbook:data.playbook, tokens:data.tokens, review:data.review});
+        requestAnimationFrame(showResult);
         return;
       }
       const form = new FormData();
@@ -277,17 +299,14 @@ export function ProcessorScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[280px]">
               <p className="app-eyebrow">
-                / Playbook processing pipeline <span>·</span> 13-way auto-detect <span>·</span> Deliverable redlines
+                / Process &amp; redline <span>·</span> Auto-detect <span>·</span> Deliverable redlines
               </p>
               <h1>
                 Process &amp; <mark>Redline Agreement</mark>.
               </h1>
               <p>
-                Choose a sample agreement. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
+                Choose a sample agreement. Auto-detect matches it to a playbook in the catalog (or the universal rules), reads any counterparty redlines and comments already in the draft, and keeps internal attorney notes out of the comments that reach the other side.
               </p>
-            </div>
-            <div className="shrink-0">
-              <GhostButton onClick={onBack}>← Back to Playbook Builder</GhostButton>
             </div>
           </div>
         </section>
@@ -368,6 +387,7 @@ export function ProcessorScreen({
           </form>
         </Card>
 
+        <div ref={resultRef} className="pb-inspector" aria-live="polite">{uploading && <p className="pb-working" role="status"><span aria-hidden="true" className="pb-spinner" /> Reviewing {selectedFile?.name ?? "the agreement"} against the playbook…</p>}</div>
         {report && selectedFile === report.file && <Card className="space-y-3"><h2>{report.playbook}</h2>
           <p>{report.tokens.toLocaleString()} agreement tokens</p><p>{report.review.summary}</p>
           {report.review.assessments.map(a => <details key={a.rule_id}><summary>{a.topic} · {a.status}</summary>
@@ -455,7 +475,7 @@ export function ProcessorScreen({
                   Review Inspector
                 </p>
                 <p className="text-sm text-[var(--body-ink)] m-0 leading-relaxed max-w-[60ch]">
-                  Select a review from the queue to inspect its 13-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
+                  Select a review from the queue to inspect its classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
                 </p>
               </Card>
             ) : (

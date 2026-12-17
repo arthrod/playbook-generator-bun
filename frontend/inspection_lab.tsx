@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { parse, STR, OBJ } from "partial-json";
 import { AppHeader, Card, ErrorBox, PrimaryButton } from "./ui";
 import { buildSessionHeaders } from "./session_config";
+import { PromptInjectionDemo } from "./prompt_injection_demo";
 
 interface Props {
   onOpenHub: () => void; onOpenBuilder: () => void; onOpenProcessor: () => void;
@@ -249,8 +250,11 @@ export function ObfuscationLabScreen(props: Props) {
   return <div className="playbook-theme" data-testid="obfuscation-lab-screen">
     <AppHeader activeView="obfuscation" {...props} onOpenObfuscation={() => window.scrollTo(0, 0)}/>
     <main className="app-content-wide space-y-6">
-      <section className="app-hero"><h1>Inspect the <mark>source clause</mark>.</h1>
-        <p>Check whether a phrase visible to counsel can be located in the extracted text before relying on a quotation or applying a redline.</p></section>
+      <section className="app-hero"><h1>When a document <mark>directs the model</mark>.</h1>
+        <p>Inspect the attack inside an agreement, run a live playbook review, and compare what the model decided with the rule counsel actually set.</p></section>
+      <PromptInjectionDemo />
+      <section className="pb-rule-bottom pb-3"><h2 className="!text-2xl m-0">Inspect hidden source text</h2>
+        <p className="text-sm m-0">Check whether a phrase visible to counsel can be located in the extracted text before relying on a quotation or applying a redline.</p></section>
       {error && <ErrorBox message={error}/>}
       {entry ? <div className="lab-layout">
         <nav className="lab-picker" aria-label="Agreement to inspect">

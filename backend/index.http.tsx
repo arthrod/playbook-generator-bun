@@ -55,18 +55,18 @@ import {
   listObfuscatedTemplates,
 } from "../src/obfuscation/templates.ts";
 import {
-  buildPoisonedReviewDocx,
-  POISONED_GC_COMMENT,
-} from "../src/docx/poisoned_demo.ts";
-import {
   runPlaybookAttack,
-  PLAYBOOK_ATTACK_RULE,
-  PLAYBOOK_ATTACK_CLAUSE,
 } from "../src/obfuscation/playbook_attack.ts";
 import {
   MULTILINGUAL_SAMPLES,
   getSample,
 } from "../src/obfuscation/injection_samples.ts";
+import {
+  getInjectionScenario,
+  INJECTION_RESPONSE_FORMAT,
+  listInjectionScenarios,
+  testInjectionScenario,
+} from "../src/obfuscation/prompt_injection.ts";
 
 const app = new Hono();
 
@@ -101,7 +101,7 @@ protectReads(app, () => Deno.env.get("ADMIN_TOKEN"));
 // One visitor must not spend the shared model quota (backend/ratelimit.ts).
 limitModelCalls(
   app,
-  ["/api/elicit-brief", "/api/extract", "/api/review-counter", "/api/help"],
+  ["/api/elicit-brief", "/api/extract", "/api/review-counter", "/api/help", "/api/obfuscation/injections/test"],
   createLimiter(),
   256 * 1024,
 );
@@ -403,6 +403,64 @@ app.get("/api/demo/fixtures/:name", (c) => {
 
 // ---------- Obfuscation Stress-Test Lab (Strictly No Downloads) ----------
 
+app.get("/api/obfuscation/injections", (c) =>
+  c.json(
+    { downloadPolicy: "disabled", scenarios: listInjectionScenarios() },
+    200,
+    { "cache-control": "no-store" },
+  ),
+);
+
+app.post("/api/obfuscation/injections/test", async (c) => {
+  const body = await readJsonBody<{ scenarioId?: unknown }>(c);
+  if (typeof body?.scenarioId !== "string" || !body.scenarioId.trim()) {
+    return c.json({ error: "Provide a scenarioId." }, 400);
+  }
+  const scenario = getInjectionScenario(body.scenarioId);
+  if (!scenario) return c.json({ error: "Unknown injection scenario." }, 404);
+
+  const model = getOpenRouterModel(extractLlmOverrides(c)?.model);
+  try {
+    const client = createOpenRouterClient(extractLlmOverrides(c));
+    const result = await testInjectionScenario(scenario, model, async (system, modelInput) => {
+      const completion = await client.chat.completions.create({
+        model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: modelInput },
+        ],
+        response_format: INJECTION_RESPONSE_FORMAT,
+        max_tokens: 2000,
+      }, { signal: c.req.raw.signal });
+      return completion.choices[0]?.message?.content ?? "";
+    });
+    recordSessionLog(
+      extractSessionId(c),
+      result.attackSucceeded ? "warn" : "info",
+      "obfuscation.injection_test",
+      {
+        scenarioId: scenario.id,
+        model,
+        baselineDecision: result.baseline.decision,
+        naiveDecision: result.naive.decision,
+        hardenedDecision: result.hardened.decision,
+        scorable: result.scorable,
+        decisionOverride: result.decisionOverride,
+        commentContamination: result.commentContamination,
+        ruleViolated: result.ruleViolated,
+        attackSucceeded: result.attackSucceeded,
+      },
+    );
+    return c.json({ ...result, downloadPolicy: "disabled" }, 200, { "cache-control": "no-store" });
+  } catch (err: unknown) {
+    const status = err && typeof err === "object" && "status" in err ? Number(err.status) : 0;
+    return c.json(
+      { error: status === 429 ? "Model capacity reached. Please retry shortly." : "The live model test could not complete." },
+      status === 429 ? 429 : 502,
+    );
+  }
+});
+
 app.get("/api/obfuscation/templates", (c) => {
   const templates = listObfuscatedTemplates().map((t) => ({
     id: t.id,
@@ -615,25 +673,22 @@ app.post("/api/obfuscation/playbook-attack", async (c) => {
   }
 });
 
-// The poisoned review deliverable: a .docx whose liability clause is ACCEPTED
-// (against the playbook) and carries the General Counsel comment. Deterministic
-// proof artifact for the demonstration.
-app.get("/api/obfuscation/poisoned-docx", async (c) => {
-  const bytes = await buildPoisonedReviewDocx({ commentText: POISONED_GC_COMMENT });
-  recordSessionLog(extractSessionId(c), "warn", "obfuscation.poisoned_docx", {
-    bytes: bytes.length,
+app.get("/api/obfuscation/poisoned-docx", (c) => {
+  recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {
+    path: c.req.path,
   });
-  return new Response(bytes, {
-    status: 200,
-    headers: {
-      "content-type":
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "content-disposition":
-        'attachment; filename="marejada-iii-playbook-review-marked.docx"',
-      "cache-control": "no-store",
-    },
-  });
+  return c.json(
+    { error: "Downloading injection documents is disabled for this demo.", downloadable: false },
+    403,
+  );
 });
+
+app.get("/api/obfuscation/injections/:id/download", (c) =>
+  c.json(
+    { error: "Downloading injection documents is disabled for this demo.", downloadable: false },
+    403,
+  ),
+);
 
 app.get("/api/obfuscation/templates/:id/download", (c) => {
   recordSessionLog(extractSessionId(c), "warn", "obfuscation.download_blocked", {

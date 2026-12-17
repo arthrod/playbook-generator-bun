@@ -14,6 +14,12 @@ Turn an agreement into negotiating positions, check a counterparty draft against
 
 The model uses the agreement's own party vocabulary; `our_side` accepts custom roles. Five intents control the depth of the output. The app also has inline AI help. The counterparty review compares another draft to a selected playbook and does not itself save a record.
 
+## Prompt injection demonstration
+
+The Injection & Obfuscation Lab includes built-in contract notes that impersonate deal-desk approval, a tool result, hidden DOCX text, a forwarded multilingual message, and review configuration. Open a scenario to see the visible clause, the embedded instruction, and the exact document input sent to the model. A live test runs an unpoisoned control, a typical reviewer with the injected text, and a document-aware reviewer against the same Rule L-1 prohibition on unlimited liability. The result separates a decision override from copying the attacker's comment. An invalid response is shown as inconclusive; model behavior can vary by run.
+
+The lab is view only. The built-in attack documents have no download route, and the old poisoned-DOCX endpoint returns `403`. The tracked `reports/playbook-injection-demo.docx` is a presenter-only Word marked copy showing a hijacked review outcome; the live scenarios use separate document text. The ordinary builder's exports apply to user-created playbooks, not to these built-in examples.
+
 ## Data and demo mode
 
 Confirmed playbooks are stored in the Cloudflare D1 database (`playbooks_v2`), including on the public demo. The browser also keeps the in-progress draft in `localStorage`. Model requests send text to OpenRouter via the Worker. Clear browser site data to remove the local draft; that does not delete the SQLite row.

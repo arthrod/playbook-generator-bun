@@ -1,4 +1,5 @@
 .vt/
+.wrangler/
 node_modules/
 .env
 .env.*
