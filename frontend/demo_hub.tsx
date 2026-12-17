@@ -294,13 +294,13 @@ export function DemoHubScreen({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="pb-badge pb-badge-ink">Demo 05</span>
                   <span className="pb-badge pb-badge-err">No Downloads · View-Only</span>
-                  <span className="pb-badge pb-badge-mark">10 Adversarial Templates</span>
+                  <span className="pb-badge pb-badge-mark">Source Inspection Cases</span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight m-0 text-[var(--ink)]">
-                  Can you rely on this clause review?
+                  Can a document fool the reviewer?
                 </h3>
                 <p className="text-sm text-[var(--body-ink)] leading-relaxed m-0 max-w-[75ch]">
-                  Compare the clause an attorney sees with the text the model receives. Check the model’s verdict and whether its quotation matches the agreement before relying on its review.
+                  See realistic instructions hidden in lower trust agreement text. Run a live review to find out whether the model accepts a clause the playbook forbids, then inspect source obfuscation cases.
                 </p>
               </div>
               <div className="shrink-0">
@@ -310,7 +310,7 @@ export function DemoHubScreen({
                     onOpenObfuscation();
                   }}
                 >
-                  Open Obfuscation Lab →
+                  Open Injection &amp; Obfuscation Lab →
                 </PrimaryButton>
               </div>
             </Card>

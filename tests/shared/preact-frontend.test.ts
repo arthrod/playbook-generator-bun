@@ -23,6 +23,8 @@ const FRONTEND_TSX_FILES = [
   "/frontend/demo_hub.tsx",
   "/frontend/settings.tsx",
   "/frontend/obfuscation_lab.tsx",
+  "/frontend/inspection_lab.tsx",
+  "/frontend/prompt_injection_demo.tsx",
 ];
 
 describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
@@ -39,7 +41,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
     );
   });
 
-  test("all 10 frontend .tsx files transpile on the fly to clean Preact browser ESM without React, jsxDEV, or blue/gradient classes", async () => {
+  test("frontend .tsx files transpile on the fly to clean Preact browser ESM without React, jsxDEV, or blue/gradient classes", async () => {
     const appFetch = await getAppFetch();
     for (const path of FRONTEND_TSX_FILES) {
       const res = await appFetch(new Request(`http://localhost${path}`));

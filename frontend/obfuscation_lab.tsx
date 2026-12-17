@@ -5,6 +5,7 @@ import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
 import { VendorReview } from "./vendor_review.tsx";
 import { AgreementReview } from "./agreement_review.tsx";
+import { PromptInjectionDemo } from "./prompt_injection_demo.tsx";
 
 interface ObfuscatedTemplateSummary {
   id: string;
@@ -184,13 +185,13 @@ export function ObfuscationLabScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[300px]">
               <p className="app-eyebrow">
-                / Obfuscation stress-test lab <span>·</span> 10 adversarial techniques <span>·</span> View-only (no downloads)
+                / Obfuscation stress-test lab <span>·</span> View-only source inspection <span>·</span> No downloads
               </p>
               <h1>
                 Why Contract <mark>Obfuscation</mark> Is Dangerous.
               </h1>
               <p>
-                Explore ten real-world contract obfuscation templates—including Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary streams, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, homoglyphs, white-on-white 1pt prompt injection, BiDi reversals, and <code>&lt;w:vanish/&gt;</code> runs—and test them live against our OpenRouter model.
+                Explore contract obfuscation templates—including Unicode Tag smuggling, Variation Selector steganography, Zero-Width Binary streams, Private Use Area custom-font remapping, Combining Grapheme Joiner anchor poisoning, homoglyphs, white-on-white 1pt prompt injection, BiDi reversals, <code>&lt;w:vanish/&gt;</code> runs, and tracked changes—and test them live against our OpenRouter model.
               </p>
             </div>
             <div className="shrink-0">
@@ -216,8 +217,10 @@ export function ObfuscationLabScreen({
 
         {errorMessage && <ErrorBox message={errorMessage} />}
 
+        <PromptInjectionDemo />
+
         <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6 items-start">
-          {/* Left: 5 Obfuscated Templates */}
+          {/* Template picker */}
           <Card className="!p-5">
             <div className="flex items-center justify-between gap-2 pb-3 mb-4 pb-rule-bottom">
               <h2 className="!text-base !tracking-tight m-0">

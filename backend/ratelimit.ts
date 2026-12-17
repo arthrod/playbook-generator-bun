@@ -1,11 +1,8 @@
-// Limits on the routes that call the model (publicize plan 06, step 6).
-// Every arthrod val on std/openai shares one 10-per-minute quota, so a single visitor
-// must not be able to spend it: 8 calls per caller per 10 minutes, 6 per minute for the
-// whole val (leaving room for the other vals), and a body-size cap.
-// Counters live in this isolate's memory: no extra network round-trip per call, and an
-// approximation when Val Town runs several isolates. No SQLite / OpenAI imports, so it
-// is testable offline (ratelimit_test.ts).
-import type { Context, Hono, Next } from "npm:hono";
+// Limits on model routes: 8 calls per caller per 10 minutes, 6 per minute per
+// isolate, plus a request-body cap. Counters live in memory, so this is an
+// approximation when several Bun processes or Worker isolates serve traffic.
+// There are no database or model imports, so decisions remain testable offline.
+import type { Context, Env, Hono, MiddlewareHandler, Schema } from "npm:hono";
 
 export const LIMITS = { perIp: 8, perIpWindowMs: 600_000, global: 6, globalWindowMs: 60_000 };
 
@@ -41,14 +38,19 @@ export function createLimiter(now: () => number = Date.now): Limiter {
   };
 }
 
-function callerIp(c: Context): string {
+function callerIp<E extends Env>(c: Context<E>): string {
   const forwarded = c.req.header("x-forwarded-for");
   return (forwarded?.split(",")[0] ?? c.req.header("cf-connecting-ip") ?? "unknown").trim();
 }
 
 /** Install the caps on the model routes. Call BEFORE the routes are declared. */
-export function limitModelCalls(app: Hono, paths: string[], limiter: Limiter, maxBytes: number): void {
-  const gate = async (c: Context, next: Next) => {
+export function limitModelCalls<E extends Env, S extends Schema, BasePath extends string>(
+  app: Hono<E, S, BasePath>,
+  paths: string[],
+  limiter: Limiter,
+  maxBytes: number,
+): void {
+  const gate: MiddlewareHandler<E> = async (c, next) => {
     // Content-Length when sent; otherwise measure (chunked bodies carry no header).
     const header = c.req.header("content-length");
     const length = header !== undefined
