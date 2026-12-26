@@ -3,10 +3,10 @@ import { countTokens } from "./tokens";
 import { AGREEMENT_TOKEN_LIMIT, DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
 import { Hono } from "hono";
 import { createLimiter, limitModelCalls } from "../backend/ratelimit";
-import { elicitBrief, extractPlaybook, reviewCounter } from "../backend/llm";
+import { elicitBrief, explain, extractPlaybook, reviewCounter } from "../backend/llm";
 import { readJsonBody } from "../backend/http_util";
 import { validateBrief } from "../shared/validate_brief";
-import type { ExtractRequest, PlaybookRule } from "../shared/types";
+import type { ExtractRequest, PlaybookBrief, PlaybookRule } from "../shared/types";
 
 export const model = new Hono<{ Bindings: { OPENROUTER_API_KEY?: string } }>();
 const defaultModel = DEFAULT_REVIEW_MODEL;
@@ -23,7 +23,7 @@ model.post("/settings/test", async c => {
   if (!response.ok) return c.json({ok: false, error: `OpenRouter key check returned HTTP ${response.status}.`}, 400);
   return c.json({ok: true, mode: personalKey ? "byok" : "server"});
 });
-limitModelCalls(model, ["/extract", "/elicit-brief", "/review-counter"], createLimiter(), 4 * 1024 * 1024);
+limitModelCalls(model, ["/extract", "/elicit-brief", "/review-counter", "/help"], createLimiter(), 4 * 1024 * 1024);
 model.onError((err, c) => {
   const status = "status" in err ? Number(err.status) : 0;
   return c.json({ error: status === 429 ? "Model capacity reached. Please retry shortly." : "The model could not complete this review." }, status === 429 ? 429 : 502);
@@ -42,6 +42,15 @@ for (const path of ["/extract", "/elicit-brief"] as const) {
     return c.json({elicitation: await elicitBrief(brief, doc, opts)});
   });
 }
+model.post("/help", async c => {
+  const body = await readJsonBody<{brief?: Partial<PlaybookBrief>; question?: string}>(c);
+  const question = typeof body?.question === "string" ? body.question.trim() : "";
+  if (!question) return c.json({error: "Enter a question."}, 400);
+  const brief = body?.brief && typeof body.brief === "object" ? body.brief : {};
+  return c.json({explanation: await explain(brief, question, {
+    apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, model: c.req.header("X-OpenRouter-Model") || defaultModel,
+  })});
+});
 model.post("/review-counter", async c => {
   const body = await readJsonBody<{rules: PlaybookRule[]; counterparty_text: string; party_vocabulary?: string}>(c);
   if (!Array.isArray(body?.rules) || !body.rules.length || body.rules.length > 200 || typeof body.counterparty_text !== "string" || body.counterparty_text.trim().length < 40)
