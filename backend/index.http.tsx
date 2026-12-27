@@ -7,7 +7,8 @@ import { getPlaybook, listFamilyVersions, listPlaybooks, savePlaybook } from "./
 import { ensureDemoPlaybook } from "./seed.ts";
 import { diffRules } from "../shared/versioning.ts";
 import { elicitBrief, explain, extractPlaybook, reviewCounter } from "./llm.ts";
-import { assertPlaybookRecord, isSafeAssetPath, truncateDoc } from "../shared/catalog.ts";
+import { countTokens, splitDocument } from "../src/tokens.ts";
+import { assertPlaybookRecord, isSafeAssetPath } from "../shared/catalog.ts";
 import { readJsonBody } from "./http_util.ts";
 import { protectReads } from "./auth.ts";
 import { lineageForSubmit } from "../shared/demo_playbook.ts";
@@ -103,11 +104,7 @@ limitModelCalls(
   app,
   ["/api/elicit-brief", "/api/extract", "/api/review-counter", "/api/help"],
   createLimiter(),
-  256 * 1024,
 );
-
-/** Upper bound on rules sent to /api/review-counter in one call. */
-const MAX_REVIEW_RULES = 200;
 
 // ---------- Static frontend ----------
 
@@ -143,27 +140,28 @@ app.post("/api/elicit-brief", async (c) => {
     return c.json({ error: briefOrErr }, 400);
   }
   const text = typeof body.document_text === "string" ? body.document_text : "";
-  if (text.trim().length < 40) {
-    return c.json({ error: "document_text too short" }, 400);
+  if (!text.trim()) {
+    return c.json({ error: "document_text is empty" }, 400);
   }
 
+  const tokens = countTokens(text);
   console.log(
     "[elicit-brief] intent=",
     briefOrErr.intent,
-    "chars=",
-    text.length,
+    "tokens=",
+    tokens,
   );
 
   const sessionId = extractSessionId(c);
   const llmOpts = extractLlmOverrides(c);
   recordSessionLog(sessionId, "info", "api.elicit_brief.start", {
     intent: briefOrErr.intent,
-    chars: text.length,
+    tokens,
     usingByokKey: Boolean(llmOpts?.apiKey),
     model: llmOpts?.model ?? getOpenRouterModel(),
   });
 
-  const elicitation = await elicitBrief(briefOrErr, text, llmOpts);
+  const elicitation = await elicitBrief(briefOrErr, splitDocument(text), llmOpts);
   recordSessionLog(sessionId, "info", "api.elicit_brief.done", {
     detectedType: elicitation.detected_agreement_type,
     fields: elicitation.fields.length,
@@ -183,11 +181,11 @@ app.post("/api/extract", async (c) => {
     return c.json({ error: briefOrErr }, 400);
   }
   const text = typeof body.document_text === "string" ? body.document_text : "";
-  if (text.trim().length < 40) {
+  if (!text.trim()) {
     return c.json(
       {
         error:
-          "document_text too short — paste the agreement or key clauses (≥ ~40 chars).",
+          "document_text is empty — paste the agreement.",
       },
       400,
     );
@@ -199,11 +197,12 @@ app.post("/api/extract", async (c) => {
     );
   }
 
+  const tokens = countTokens(text);
   console.log(
     "[extract] intent=",
     briefOrErr.intent,
-    "chars=",
-    text.length,
+    "tokens=",
+    tokens,
     "gran=",
     briefOrErr.granularity,
   );
@@ -212,13 +211,13 @@ app.post("/api/extract", async (c) => {
   const llmOpts = extractLlmOverrides(c);
   recordSessionLog(sessionId, "info", "api.extract.start", {
     intent: briefOrErr.intent,
-    chars: text.length,
+    tokens,
     granularity: briefOrErr.granularity,
     usingByokKey: Boolean(llmOpts?.apiKey),
     model: llmOpts?.model ?? getOpenRouterModel(),
   });
 
-  const result = await extractPlaybook(briefOrErr, text, llmOpts);
+  const result = await extractPlaybook(briefOrErr, splitDocument(text), llmOpts);
   console.log(
     "[extract] rules=",
     result.rules.length,
@@ -250,15 +249,12 @@ app.post("/api/review-counter", async (c) => {
   if (rules.length === 0) {
     return c.json({ error: "rules must be a non-empty array" }, 400);
   }
-  if (rules.length > MAX_REVIEW_RULES) {
-    return c.json({ error: `at most ${MAX_REVIEW_RULES} rules per review` }, 400);
-  }
   const text = typeof body.counterparty_text === "string" ? body.counterparty_text : "";
-  if (text.trim().length < 40) {
+  if (!text.trim()) {
     return c.json(
       {
         error:
-          "counterparty_text too short — paste the other side's draft or key clauses (≥ ~40 chars).",
+          "counterparty_text is empty — paste the other side's draft.",
       },
       400,
     );
@@ -266,23 +262,24 @@ app.post("/api/review-counter", async (c) => {
   const partyVocab =
     typeof body.party_vocabulary === "string" ? body.party_vocabulary : undefined;
 
+  const tokens = countTokens(text);
   console.log(
     "[review-counter] rules=",
     rules.length,
-    "chars=",
-    text.length,
+    "tokens=",
+    tokens,
   );
 
   const sessionId = extractSessionId(c);
   const llmOpts = extractLlmOverrides(c);
   recordSessionLog(sessionId, "info", "api.review_counter.start", {
     rules: rules.length,
-    chars: text.length,
+    tokens,
     usingByokKey: Boolean(llmOpts?.apiKey),
     model: llmOpts?.model ?? getOpenRouterModel(),
   });
 
-  const result = await reviewCounter(rules, text, partyVocab, llmOpts);
+  const result = await reviewCounter(rules, splitDocument(text), partyVocab, llmOpts);
   console.log(
     "[review-counter] assessments=",
     result.assessments.length,
@@ -671,10 +668,7 @@ app.post("/api/submit", async (c) => {
   } catch (e: unknown) {
     return c.json({ error: (e instanceof Error ? e.message : String(e)) }, 400);
   }
-  const playbook = {
-    ...body.playbook,
-    source_excerpt: truncateDoc(body.playbook.source_excerpt || "", 8000),
-  };
+  const playbook = body.playbook;
   let familyId: string | undefined;
   try {
     familyId = lineageForSubmit(body.family_id);

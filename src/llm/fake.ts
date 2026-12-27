@@ -38,7 +38,7 @@ export interface FakeLlmProviderOptions {
   scriptedClassification?:
     | ClassificationResult
     | ((
-        docSample: string,
+        documentText: string,
         filename: string,
         catalog: DecisionCatalogSummary[],
       ) => ClassificationResult);
@@ -306,11 +306,11 @@ function findUniqueAnchor(text: string): string | null {
 }
 
 function deterministicClassify(
-  docSample: string,
+  documentText: string,
   filename: string,
   catalog: DecisionCatalogSummary[],
 ): ClassificationResult {
-  const haystack = `${filename}\n${docSample}`.toLowerCase();
+  const haystack = `${filename}\n${documentText}`.toLowerCase();
   const catalogIds = new Set(catalog.map((c) => c.id));
 
   for (const cue of NON_LEGAL_CUES) {
@@ -460,7 +460,7 @@ function generateDeterministicOps(
 
   // Generic deterministic fallback: anchor a comment on the first substantive paragraph
   for (const p of paragraphs) {
-    if (p.text.trim().length < 20) continue;
+    if (!p.text.trim()) continue;
     const anchor = findUniqueAnchor(p.text);
     if (anchor) {
       ops.push({
@@ -528,11 +528,11 @@ export class FakeLlmProvider implements LlmProvider {
   }
 
   async classifyDocument(
-    docSample: string,
+    documentText: string,
     filename: string,
     catalog: DecisionCatalogSummary[],
   ): Promise<ClassificationResult> {
-    const built = buildClassificationPrompt(docSample, filename, catalog);
+    const built = buildClassificationPrompt(documentText, filename, catalog);
     this.calls.push({
       method: "classifyDocument",
       prompt: `${built.system}\n\n${built.user}`,
@@ -542,12 +542,12 @@ export class FakeLlmProvider implements LlmProvider {
 
     return this.runWithInFlight(() => {
       if (typeof this.scriptedClassification === "function") {
-        return this.scriptedClassification(docSample, filename, catalog);
+        return this.scriptedClassification(documentText, filename, catalog);
       }
       if (this.scriptedClassification) {
         return { ...this.scriptedClassification };
       }
-      return deterministicClassify(docSample, filename, catalog);
+      return deterministicClassify(documentText, filename, catalog);
     });
   }
 

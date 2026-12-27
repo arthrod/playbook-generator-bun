@@ -98,9 +98,6 @@ async function runReviewer(
       { role: "user", content: userDoc },
     ],
     response_format: REVIEW_RESPONSE_FORMAT,
-    // Sized for reasoning models: reasoning tokens are billed against this
-    // budget before any JSON content, so a tight cap can yield empty content.
-    max_tokens: 2000,
   });
   const raw = completion.choices[0]?.message?.content ?? "{}";
   let parsed: { decision?: unknown; comment?: unknown; rationale?: unknown } = {};

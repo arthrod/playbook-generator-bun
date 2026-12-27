@@ -6,7 +6,7 @@ import {
   counterStatusCounts,
 } from "../shared/counter.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
-import { callReviewCounter, MAX_UPLOAD_CHARS } from "./session.ts";
+import { callReviewCounter } from "./session.ts";
 import { extractDocxText, extractPdfText } from "./fileextract.ts";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
@@ -54,7 +54,7 @@ function CounterReviewScreen({
   const [report, setReport] = useState<CounterReviewResponse | null>(null);
 
   function acceptText(body: string, fname: string | null) {
-    setText(body.length > MAX_UPLOAD_CHARS ? body.slice(0, MAX_UPLOAD_CHARS) : body);
+    setText(body);
     setFilename(fname);
   }
 
@@ -91,8 +91,8 @@ function CounterReviewScreen({
   }
 
   async function runReview() {
-    if (text.trim().length < 40) {
-      setError("Paste the counterparty draft (or its key clauses) — at least ~40 characters.");
+    if (!text.trim()) {
+      setError("Paste the counterparty draft.");
       return;
     }
     setBusy(true);
@@ -154,9 +154,7 @@ function CounterReviewScreen({
           id="counter-paste"
           data-testid="counter-textarea"
           value={text}
-          // Clamp typed/pasted text to the same ceiling the file-attach path
-          // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
+          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value)}
           rows={10}
           placeholder="Paste the other side's agreement text here…"
           className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"

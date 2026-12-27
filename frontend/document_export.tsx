@@ -57,7 +57,7 @@ export function DocumentExport({ file, assessments = [] }: {file: File; assessme
     <JubarteViewer document={output?.document ?? file} title={output ? "Redlined agreement" : "Source agreement"}/>
     <label className="block">Source paragraph<select className="block max-w-full" disabled={busy} value={selected} onChange={e=>{
       const id=e.currentTarget.value; select(id); edit(paragraphs.find(p=>p.id===id)?.text ?? ""); setOutput(null);
-    }}>{paragraphs.map(p=><option key={p.id} value={p.id}>{p.index+1}. {p.text.slice(0,100)}</option>)}</select></label>
+    }}>{paragraphs.map(p=><option key={p.id} value={p.id}>{p.index+1}. {p.text}</option>)}</select></label>
     <label className="block">Proposed wording<textarea rows={4} className="block w-full" disabled={busy} value={replacement} onInput={e=>{edit(e.currentTarget.value);setOutput(null);}}/></label>
     <PrimaryButton disabled={busy || !chosen || !replacement.trim() || replacement===chosen.text} onClick={generate}>{busy?"Rendering revision…":"Generate tracked revision"}</PrimaryButton>
     {error && <p role="alert">{error}</p>}

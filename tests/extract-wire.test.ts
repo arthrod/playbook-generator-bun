@@ -21,7 +21,7 @@ test("SDK sends the strict extraction schema on both attempts and rejects unknow
     return Response.json({choices: [{message: {content: JSON.stringify(result)}}]});
   }});
   try {
-    const result = await extractPlaybook(sample.brief, sample.source_excerpt, {
+    const result = await extractPlaybook(sample.brief, [sample.source_excerpt], {
       apiKey: "fixture", baseURL: server.url.href, maxRetries: 0,
     });
     expect(calls).toBe(2);

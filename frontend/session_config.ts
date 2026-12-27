@@ -14,11 +14,11 @@ export interface OpenRouterUserSettings {
 }
 
 export const CURATED_OPENROUTER_MODELS: readonly { id: string; label: string }[] = [
-  { id: "", label: "Server Default (openrouter/free)" },
+  { id: "", label: "Default: DeepSeek V4.1 Flash" },
   { id: "openrouter/free", label: "openrouter/free — Automatic Free Router" },
-  { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini — Fast Structured JSON" },
-  { id: "anthropic/claude-3.5-haiku", label: "anthropic/claude-3.5-haiku — Legal Drafting" },
-  { id: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash — Long-Context Contracts" },
+  { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini — Fast Structured JSON (your key)" },
+  { id: "anthropic/claude-3.5-haiku", label: "anthropic/claude-3.5-haiku — Legal Drafting (your key)" },
+  { id: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash — Long-Context Contracts (your key)" },
   { id: "baidu/ernie-5.5-flash-preview:free", label: "baidu/ernie-5.5-flash-preview:free" },
 ];
 

@@ -273,6 +273,25 @@ export function repairCounterReview(
   return { summary, assessments };
 }
 
+/** When parts of one document disagree on a rule, the reading that most needs a lawyer wins. */
+const SEVERITY: readonly CounterStatus[] = ["nogo", "fallback", "unclear", "met", "missing"];
+
+/** One report from the reviews of each part of a document. A rule is missing only if every part lacks it. */
+export function mergeCounterReviews(reviews: CounterReviewResponse[]): CounterReviewResponse {
+  const [first, ...rest] = reviews;
+  if (!first || !rest.length) return first!;
+  return {
+    summary: [...new Set(reviews.map((r) => r.summary))].join("\n\n"),
+    assessments: first.assessments.map(({ rule_id }) => {
+      const found = reviews.flatMap((r) => r.assessments.filter((a) => a.rule_id === rule_id))
+        .sort((a, b) => SEVERITY.indexOf(a.status) - SEVERITY.indexOf(b.status));
+      const present = found.filter((a) => a.status !== "missing");
+      const notes = [...new Set((present.length ? present : found).map((a) => a.deviation_note).filter(Boolean))];
+      return { ...found[0]!, deviation_note: notes.join(" ") };
+    }),
+  };
+}
+
 export function assertCounterReview(res: CounterReviewResponse): void {
   if (typeof res.summary !== "string") {
     throw new Error("counter: missing summary");
@@ -283,7 +302,7 @@ export function assertCounterReview(res: CounterReviewResponse): void {
   for (const a of res.assessments) {
     if (!a.rule_id) {
       throw new Error(
-        `counter: assessment missing rule_id: ${JSON.stringify(a).slice(0, 120)}`,
+        `counter: assessment missing rule_id (topic: ${a.topic})`,
       );
     }
     if (!STATUSES.has(a.status)) {

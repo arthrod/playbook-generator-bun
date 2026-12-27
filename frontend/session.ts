@@ -1,5 +1,5 @@
 // Session state, API callers, and record helpers. No JSX; runs in the browser.
-import { defaultBrief, truncateDoc } from "../shared/catalog.ts";
+import { defaultBrief } from "../shared/catalog.ts";
 import { recordLinks } from "../shared/review_session.ts";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
@@ -24,7 +24,6 @@ import type {
 } from "../shared/types.ts";
 
 const STATE_KEY = "playbook-from-doc.session.v3";
-const MAX_UPLOAD_CHARS = 200_000;
 
 // ---------- session persistence ----------
 
@@ -293,7 +292,7 @@ function buildRecord(session: ClientSession): PlaybookRecord {
     summary: session.summary,
     ai_notes: session.ai_notes,
     // "Save positions only" opt-out: persist no document text when discarded.
-    source_excerpt: session.discard_source ? "" : truncateDoc(session.document_text, 8000),
+    source_excerpt: session.discard_source ? "" : session.document_text,
     source_filename: session.source_filename,
     links: recordLinks(session.links, session.rules, session.selections),
     vault_only: session.vault_only,
@@ -314,7 +313,6 @@ export {
   fetchPlaybook,
   fetchPlaybooks,
   loadSession,
-  MAX_UPLOAD_CHARS,
   persist,
   resetSession,
   riskColor,

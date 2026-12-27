@@ -4,6 +4,7 @@ import type {
   DocumentCategory,
   Paragraph,
 } from "../../shared/processing_types.ts";
+import { splitDocument } from "../tokens.ts";
 
 const VALID_CATEGORIES: readonly DocumentCategory[] = [
   "matched_playbook",
@@ -19,128 +20,21 @@ function isValidCategory(value: unknown): value is DocumentCategory {
   );
 }
 
-function formatParagraphForSample(p: Paragraph): string {
+function formatParagraphForPrompt(p: Paragraph): string {
   const sectionPrefix =
     p.sectionPath.length > 0 ? `(${p.sectionPath.join(" > ")}) ` : "";
   return `[${p.id}] ${sectionPrefix}${p.text}`;
 }
 
-/**
- * Extracts a representative sample (~6,000-8,000 chars by default) for the
- * 13-way Document Classification Model: opening clauses, deduplicated section
- * headings / `sectionPath` outline, and closing clauses.
- * Returns the full formatted document without truncation if it fits in `maxChars`.
- */
-export function extractClassificationSample(
-  paragraphs: Paragraph[],
-  maxChars = 7500,
-): string {
-  if (paragraphs.length === 0 || maxChars <= 0) {
-    return "";
-  }
+/** The whole document, formatted for classification, in parts of one model call each. */
+export function classificationParts(paragraphs: Paragraph[]): string[] {
+  return splitDocument(paragraphs.map(formatParagraphForPrompt).join("\n"));
+}
 
-  const formatted = paragraphs.map(formatParagraphForSample);
-  const fullText = formatted.join("\n");
-  if (fullText.length <= maxChars) {
-    return fullText;
-  }
-
-  const openBudget = Math.floor(maxChars * 0.45);
-  const outlineBudget = Math.floor(maxChars * 0.2);
-
-  // 1. Opening clauses
-  const openingLines: string[] = [];
-  let openingChars = 0;
-  let openingEndIdx = 0;
-  for (let i = 0; i < formatted.length; i++) {
-    const line = formatted[i];
-    const addition = line.length + 1;
-    if (openingLines.length > 0 && openingChars + addition > openBudget) {
-      break;
-    }
-    if (openingLines.length === 0 && line.length > openBudget) {
-      openingLines.push(line.slice(0, openBudget));
-      openingChars = openBudget;
-      openingEndIdx = i + 1;
-      break;
-    }
-    openingLines.push(line);
-    openingChars += addition;
-    openingEndIdx = i + 1;
-  }
-
-  // 2. Deduplicated section headings / sectionPath outline
-  const seenHeadings = new Set<string>();
-  const outlineLines: string[] = [];
-  let outlineChars = 0;
-  for (const p of paragraphs) {
-    const candidates: string[] = [];
-    if (p.sectionPath.length > 0) {
-      candidates.push(p.sectionPath.join(" > "));
-    }
-    const trimmed = p.text.trim();
-    if (
-      trimmed.length > 0 &&
-      trimmed.length <= 120 &&
-      (/^(?:article|section|\d+\.|\d+\.\d+|[A-Z][A-Z0-9\s,&/-]{3,})$/.test(
-        trimmed,
-      ) ||
-        p.sectionPath.length === 0)
-    ) {
-      if (trimmed.length <= 90 && !trimmed.endsWith(".")) {
-        candidates.push(trimmed);
-      }
-    }
-
-    for (const heading of candidates) {
-      const normalized = heading.trim();
-      if (!normalized || seenHeadings.has(normalized)) continue;
-      seenHeadings.add(normalized);
-      const line = `- ${normalized}`;
-      if (outlineChars + line.length + 1 > outlineBudget) break;
-      outlineLines.push(line);
-      outlineChars += line.length + 1;
-    }
-  }
-
-  // 3. Closing clauses (from end, without overlapping opening)
-  const headerOverhead = 90;
-  const usedSoFar = openingChars + outlineChars + headerOverhead;
-  const closeBudget = Math.max(200, maxChars - usedSoFar);
-
-  const closingLinesReversed: string[] = [];
-  let closingChars = 0;
-  for (let i = formatted.length - 1; i >= openingEndIdx; i--) {
-    const line = formatted[i];
-    const addition = line.length + 1;
-    if (
-      closingLinesReversed.length > 0 &&
-      closingChars + addition > closeBudget
-    ) {
-      break;
-    }
-    if (closingLinesReversed.length === 0 && line.length > closeBudget) {
-      closingLinesReversed.push(line.slice(-closeBudget));
-      closingChars = closeBudget;
-      break;
-    }
-    closingLinesReversed.push(line);
-    closingChars += addition;
-  }
-  const closingLines = closingLinesReversed.reverse();
-
-  const sections: string[] = [
-    `=== OPENING CLAUSES ===\n${openingLines.join("\n")}`,
-  ];
-  if (outlineLines.length > 0) {
-    sections.push(`=== SECTION OUTLINE ===\n${outlineLines.join("\n")}`);
-  }
-  if (closingLines.length > 0) {
-    sections.push(`=== CLOSING CLAUSES ===\n${closingLines.join("\n")}`);
-  }
-
-  const combined = sections.join("\n\n");
-  return combined.length <= maxChars ? combined : combined.slice(0, maxChars);
+/** When parts disagree, the most specific reading wins; a tie goes to the most confident. */
+export function combineClassifications(results: ClassificationResult[]): ClassificationResult {
+  return [...results].sort((a, b) =>
+    VALID_CATEGORIES.indexOf(a.category) - VALID_CATEGORIES.indexOf(b.category) || b.confidence - a.confidence)[0]!;
 }
 
 /**
@@ -149,7 +43,7 @@ export function extractClassificationSample(
  * (`other_agreement`, `other_legal_document`, `not_a_legal_document`).
  */
 export function buildClassificationPrompt(
-  docSample: string,
+  documentText: string,
   filename: string,
   catalog: DecisionCatalogSummary[],
 ): { system: string; user: string } {
@@ -184,8 +78,8 @@ export function buildClassificationPrompt(
   const user = [
     `Filename: ${filename}`,
     "",
-    "# DOCUMENT SAMPLE",
-    docSample,
+    "# DOCUMENT",
+    documentText,
   ].join("\n");
 
   return { system, user };

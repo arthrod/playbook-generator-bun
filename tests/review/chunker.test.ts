@@ -1,17 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import type { Paragraph } from "../../shared/processing_types.ts";
+import { countTokens } from "../../src/tokens.ts";
 import {
   chunkParagraphs,
   DEFAULT_CHUNK_TOKEN_BUDGET,
-  estimateParagraphTokens,
-  estimateTokens,
+  countParagraphTokens,
 } from "../../src/review/chunker.ts";
 
 describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () => {
-  it("estimates tokens deterministically", () => {
-    expect(estimateTokens("")).toBe(0);
-    expect(estimateTokens("abcd")).toBe(1);
-    expect(estimateTokens("abcde")).toBe(2);
+  it("counts real tokens, not characters", () => {
+    expect(countTokens("")).toBe(0);
+    expect(countTokens("indemnification")).toBeLessThan(5);
     expect(DEFAULT_CHUNK_TOKEN_BUDGET).toBe(3000);
   });
 
@@ -48,7 +47,7 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     expect(chunks.flat()).toEqual(paragraphs);
 
     for (const chunk of chunks) {
-      const total = chunk.reduce((sum, p) => sum + estimateParagraphTokens(p), 0);
+      const total = chunk.reduce((sum, p) => sum + countParagraphTokens(p), 0);
       if (chunk.length > 1) {
         expect(total).toBeLessThanOrEqual(1000);
       }
@@ -64,7 +63,7 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     ];
 
     const budget = 200;
-    expect(estimateParagraphTokens(paragraphs[1])).toBeGreaterThan(budget);
+    expect(countParagraphTokens(paragraphs[1])).toBeGreaterThan(budget);
 
     const chunks = chunkParagraphs(paragraphs, budget);
     expect(chunks.length).toBe(3);

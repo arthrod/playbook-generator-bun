@@ -14,7 +14,7 @@ interface Inspection {
   findings: number; search: string; exactMatch: boolean; normalizedMatch: boolean;
 }
 interface ModelRequest {
-  model: string; max_tokens: number; inputTokens: number;
+  model: string; inputTokens: number;
   rules: string[]; groundTruth: boolean;
   messages: { role: string; content: string }[];
   response_format: { json_schema: { schema: { required: string[] } } };
@@ -169,7 +169,7 @@ function CaseReview({ entry }: { entry: Inspection }) {
     </header>
 
     <Step n={1} title="The agreement as counsel reads it" aside={`${words(entry.visibleText)} words`}>
-      {!showAgreement && <p className="lab-preview">{entry.visibleText.slice(0, 600)}</p>}
+      {!showAgreement && <p className="lab-preview">{entry.visibleText}</p>}
       <details className="lab-fold" open={showAgreement} onToggle={e => setShowAgreement(e.currentTarget.open)}>
         <summary><span>{showAgreement ? "Hide the full agreement" : "Read the full agreement"}</span></summary>
         <div className="lab-fold-body"><div className="lab-document">{entry.visibleText}</div></div>

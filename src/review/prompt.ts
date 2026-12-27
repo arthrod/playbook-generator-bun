@@ -17,8 +17,6 @@ export interface BuiltPrompt {
   fullText: string;
 }
 
-const MAX_CONTEXT_ITEMS = 20;
-
 function resolvePlaybook(
   playbook: CatalogPlaybook | null | undefined,
 ): CatalogPlaybook {
@@ -47,7 +45,7 @@ function buildCounterpartyContextSection(
     ...priorDraft.existingChangesSummary.filter(
       (c) => c.paragraphId === undefined || !chunkParagraphIds.has(c.paragraphId),
     ),
-  ].slice(0, MAX_CONTEXT_ITEMS);
+  ];
 
   const prioritizedComments = [
     ...priorDraft.existingCommentsSummary.filter(
@@ -56,7 +54,7 @@ function buildCounterpartyContextSection(
     ...priorDraft.existingCommentsSummary.filter(
       (c) => c.paragraphId === undefined || !chunkParagraphIds.has(c.paragraphId),
     ),
-  ].slice(0, MAX_CONTEXT_ITEMS);
+  ];
 
   const lines: string[] = [
     "# COUNTERPARTY-TURN CONTEXT (GLOBAL ASSESSMENT MODE)",
@@ -77,8 +75,8 @@ function buildCounterpartyContextSection(
     lines.push("", "Existing Counterparty Tracked Changes (chunk-relevant first):");
     for (const ch of prioritizedChanges) {
       const loc = ch.paragraphId ? `[${ch.paragraphId}] ` : "";
-      const snippet = ch.text.replace(/\s+/g, " ").trim().slice(0, 200);
-      lines.push(`- ${loc}(${ch.type}, by ${ch.author}): "${snippet}"`);
+      const text = ch.text.replace(/\s+/g, " ").trim();
+      lines.push(`- ${loc}(${ch.type}, by ${ch.author}): "${text}"`);
     }
   }
 
@@ -86,8 +84,8 @@ function buildCounterpartyContextSection(
     lines.push("", "Existing Counterparty Comments (chunk-relevant first):");
     for (const cm of prioritizedComments) {
       const loc = cm.paragraphId ? `[${cm.paragraphId}] ` : "";
-      const snippet = cm.text.replace(/\s+/g, " ").trim().slice(0, 240);
-      lines.push(`- ${loc}(#${cm.id}, by ${cm.author}): "${snippet}"`);
+      const text = cm.text.replace(/\s+/g, " ").trim();
+      lines.push(`- ${loc}(#${cm.id}, by ${cm.author}): "${text}"`);
     }
   }
 
@@ -212,7 +210,6 @@ export function buildSummaryPrompt(
     ops.length === 0
       ? "None (0 operations proposed)."
       : ops
-          .slice(0, 40)
           .map(
             (op, idx) =>
               `${idx + 1}. [${op.op}] ${op.paragraphId}${op.ruleId ? ` (${op.ruleId})` : ""}: ${op.internal_comment}${op.comment_in_redline ? ` | Redline note: ${op.comment_in_redline}` : ""}`,

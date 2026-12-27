@@ -8,6 +8,8 @@
   "build": { "command": "bun run build" },
   "routes": [{ "pattern": "playbooks.arthur.law", "custom_domain": true }],
   "workers_dev": true,
+  // Used only to reach the capped AI Gateway (worker/spending.ts).
+  "ai": { "binding": "AI" },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "playbook-generator-demo",

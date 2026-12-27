@@ -1,29 +1,22 @@
 import type { Paragraph } from "../../shared/processing_types.ts";
+import { countTokens } from "../tokens.ts";
 
 export const DEFAULT_CHUNK_TOKEN_BUDGET = 3000;
 
 /**
- * Deterministic token estimator (~4 chars per token; 0 for empty string).
- */
-export function estimateTokens(text: string): number {
-  if (text.length === 0) return 0;
-  return Math.ceil(text.length / 4);
-}
-
-/**
- * Estimates tokens for a paragraph including its formatted ID and sectionPath
+ * Counts the tokens of a paragraph including its formatted ID and sectionPath
  * metadata overhead so chunk budgets stay conservative.
  */
-export function estimateParagraphTokens(p: Paragraph): number {
+export function countParagraphTokens(p: Paragraph): number {
   const sectionLabel =
     p.sectionPath.length > 0 ? `(Section: ${p.sectionPath.join(" > ")}) ` : "";
   const formatted = `[${p.id}] ${sectionLabel}${p.text}\n`;
-  return estimateTokens(formatted);
+  return countTokens(formatted);
 }
 
 /**
  * Splits paragraphs into lossless, order-preserving whole-paragraph chunks
- * bounded by `maxTokens` (using `estimateParagraphTokens`).
+ * bounded by `maxTokens` (using `countParagraphTokens`).
  * Any single paragraph exceeding `maxTokens` sits alone in its own 1-element chunk.
  */
 export function chunkParagraphs(
@@ -43,7 +36,7 @@ export function chunkParagraphs(
   let currentTokens = 0;
 
   for (const paragraph of paragraphs) {
-    const pTokens = estimateParagraphTokens(paragraph);
+    const pTokens = countParagraphTokens(paragraph);
 
     if (pTokens > maxTokens) {
       if (currentChunk.length > 0) {

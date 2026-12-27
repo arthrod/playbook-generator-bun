@@ -548,8 +548,8 @@ function ElicitRuleCard({
                     : "border-[var(--ink)] bg-[var(--mark)] text-[var(--ink)]")}
               >
                 {linkedToSource
-                  ? `Unlink from "${linkSourceTopic.slice(0, 24)}"`
-                  : `Link to "${linkSourceTopic.slice(0, 24)}"`}
+                  ? `Unlink from "${linkSourceTopic}"`
+                  : `Link to "${linkSourceTopic}"`}
               </button>
             )}
           </div>
@@ -586,7 +586,7 @@ function ElicitRuleCard({
                 const active = pickedChip === c;
                 return (
                   <button
-                    key={i + c.slice(0, 40)}
+                    key={`${i}-${c}`}
                     type="button"
                     onClick={() => choosePreferred(c)}
                     className={
@@ -735,7 +735,7 @@ function ElicitRuleCard({
               </div>
               <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
                 {rule.alternates.map((a) => (
-                  <li key={a.rank + a.text.slice(0, 24)}>{a.text}</li>
+                  <li key={`${a.rank}-${a.text}`}>{a.text}</li>
                 ))}
               </ol>
             </div>

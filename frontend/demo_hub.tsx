@@ -1,5 +1,6 @@
 import { Fragment, h } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
 import { AppHeader, Card, GhostButton, PrimaryButton } from "./ui.tsx";
 import {
   getSessionId,
@@ -125,7 +126,7 @@ export function DemoHubScreen({
               <span className="pb-badge pb-badge-warn">Configure OpenRouter Key</span>
             )}
             <span className="font-mono text-[11px] text-[var(--muted)]">
-              Model: <strong className="text-[var(--ink)]">{modelOverride || serverStatus?.defaultModel || "openrouter/free"}</strong>
+              Model: <strong className="text-[var(--ink)]">{modelOverride || serverStatus?.defaultModel || DEFAULT_REVIEW_MODEL}</strong>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">

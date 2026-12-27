@@ -1,7 +1,8 @@
 import { expect, mock, test } from "bun:test";
+import { countTokens, splitDocument } from "../../src/tokens";
 
 // The Worker tokenizer imports a .wasm module that only workerd can instantiate.
-mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => text.length }));
+mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => countTokens(text), splitDocument: async (text: string) => splitDocument(text) }));
 const { model, vendorReviewRequest } = await import("../../worker/model");
 const { getObfuscatedTemplate, listObfuscatedTemplates, expectedCompliant } = await import("../../src/obfuscation/templates");
 
@@ -20,7 +21,7 @@ test("the previewed request is the request the live call sends", async () => {
   expect(mode).toBe("playbook");
   expect(groundTruth).toBe(expectedCompliant(id));
   expect(Array.isArray(rules)).toBe(true);
-  expect(body).toEqual(JSON.parse(JSON.stringify(vendorReviewRequest(id, "openrouter/free", true)!.body)));
+  expect(body).toEqual(JSON.parse(JSON.stringify(vendorReviewRequest(id, "deepseek/deepseek-v4.1-flash", true)!.body)));
 });
 
 test("an obfuscation case is a playbook-compliance check: rules in the system prompt, raw file text in the user message", () => {

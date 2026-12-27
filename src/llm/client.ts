@@ -19,6 +19,8 @@ export interface OpenRouterClientOptions {
   appTitle?: string;
   timeoutMs?: number;
   maxRetries?: number;
+  /** Replaces the network call, e.g. to route it through a gateway. */
+  fetch?: typeof fetch;
   envPaths?: string[];
 }
 
@@ -153,7 +155,8 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
     apiKey: config.apiKey,
     baseURL: config.baseURL,
     defaultHeaders: config.defaultHeaders,
-    timeout: opts?.timeoutMs ?? 60_000,
+    timeout: opts?.timeoutMs ?? 600_000,
+    ...(opts?.fetch ? { fetch: opts.fetch } : {}),
     maxRetries: opts?.maxRetries ?? 1,
   });
 }

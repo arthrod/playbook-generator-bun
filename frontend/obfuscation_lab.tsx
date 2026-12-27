@@ -410,7 +410,7 @@ export function ObfuscationLabScreen({
                       {selectedTemplate.humanVisibleText}
                     </div>
                     <p className="font-mono text-[10px] text-[var(--muted)] m-0">
-                      {selectedTemplate.humanVisibleText.length.toLocaleString()} characters rendered · scroll to read the full agreement as an attorney would
+                      Scroll to read the full agreement as an attorney would
                     </p>
                   </section>
 
@@ -475,7 +475,7 @@ export function ObfuscationLabScreen({
                         </PrimaryButton>
                       </div>
                       <ul className="space-y-2 m-0 p-0 list-none">
-                        {analysis.findings.slice(0, 12).map((f, idx) => (
+                        {analysis.findings.map((f, idx) => (
                           <li
                             key={`${f.kind}-${f.offset}-${idx}`}
                             className="border border-[var(--faint)] bg-[var(--paper)] px-3.5 py-2.5 text-xs space-y-1"

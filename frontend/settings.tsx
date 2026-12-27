@@ -1,4 +1,4 @@
-import { DEFAULT_DECISION_MODEL } from "../shared/model_defaults";
+import { DEFAULT_DECISION_MODEL, DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
 import { Fragment, h, type TargetedEvent, type TargetedSubmitEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -346,7 +346,7 @@ export function SettingsScreen({
                   id="settings-model-custom"
                   data-testid="settings-openrouter-model"
                   type="text"
-                  placeholder={serverStatus?.defaultModel || "openrouter/free"}
+                  placeholder={serverStatus?.defaultModel || DEFAULT_REVIEW_MODEL}
                   value={model}
                   onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
                     setModel(e.currentTarget.value);

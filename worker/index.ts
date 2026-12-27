@@ -17,4 +17,5 @@ app.route("/api", model);
 app.route("/api", agreement);
 app.route("/api", processor);
 app.route("/api", inspection);
+export { ModelGateway } from "./model_gateway";
 export default app;

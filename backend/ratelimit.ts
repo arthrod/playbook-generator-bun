@@ -1,13 +1,12 @@
-// Limits on the routes that call the model (publicize plan 06, step 6).
-// Every arthrod val on std/openai shares one 10-per-minute quota, so a single visitor
-// must not be able to spend it: 8 calls per caller per 10 minutes, 6 per minute for the
-// whole val (leaving room for the other vals), and a body-size cap.
+// Limits on the routes that call the model: 8 calls per caller per 10 minutes and
+// 12 per minute for everyone. They slow down abuse; the monthly budget in
+// worker/spending.ts is what caps cost. Requests have no size limit.
 // Counters live in this isolate's memory: no extra network round-trip per call, and an
-// approximation when Val Town runs several isolates. No SQLite / OpenAI imports, so it
-// is testable offline (ratelimit_test.ts).
+// approximation when several isolates run. No SQLite / OpenAI imports, so it is
+// testable offline (ratelimit_test.ts).
 import type { Context, Hono, Next } from "npm:hono";
 
-export const LIMITS = { perIp: 8, perIpWindowMs: 600_000, global: 6, globalWindowMs: 60_000 };
+export const LIMITS = { perIp: 8, perIpWindowMs: 600_000, global: 12, globalWindowMs: 60_000 };
 
 /** Pure decision from the counts already in the two windows. */
 export function decide(perIpCount: number, globalCount: number): { ok: boolean; retryAfterS?: number } {
@@ -41,22 +40,14 @@ export function createLimiter(now: () => number = Date.now): Limiter {
   };
 }
 
+/** Cloudflare sets CF-Connecting-IP. A caller can forge X-Forwarded-For, so it is only a fallback. */
 function callerIp(c: Context): string {
-  const forwarded = c.req.header("x-forwarded-for");
-  return (forwarded?.split(",")[0] ?? c.req.header("cf-connecting-ip") ?? "unknown").trim();
+  return (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
 }
 
 /** Install the caps on the model routes. Call BEFORE the routes are declared. */
-export function limitModelCalls(app: Hono, paths: string[], limiter: Limiter, maxBytes: number): void {
+export function limitModelCalls(app: Hono, paths: string[], limiter: Limiter): void {
   const gate = async (c: Context, next: Next) => {
-    // Content-Length when sent; otherwise measure (chunked bodies carry no header).
-    const header = c.req.header("content-length");
-    const length = header !== undefined
-      ? Number(header)
-      : (await c.req.raw.clone().arrayBuffer()).byteLength;
-    if (length > maxBytes) {
-      return c.json({ error: `request too large (max ${Math.round(maxBytes / 1024)} KB)` }, 413);
-    }
     const verdict = limiter.take(callerIp(c));
     if (!verdict.ok) {
       c.header("Retry-After", String(verdict.retryAfterS ?? 60));

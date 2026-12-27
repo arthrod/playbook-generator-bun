@@ -7,7 +7,8 @@ import { getDecisionCatalogSummaries } from "../../playbooks/catalog.ts";
 import {
   assertClassification,
   buildClassificationPrompt,
-  extractClassificationSample,
+  classificationParts,
+  combineClassifications,
   repairClassification,
 } from "../../src/review/classifier.ts";
 import { FakeLlmProvider } from "../../src/llm/fake.ts";
@@ -16,40 +17,27 @@ const CATALOG = getDecisionCatalogSummaries();
 const VALID_IDS = CATALOG.map((c) => c.id);
 
 describe("13-way Document Classification Model (src/review/classifier.ts)", () => {
-  it("extractClassificationSample returns full document losslessly when within maxChars", () => {
-    const paragraphs: Paragraph[] = [
-      { id: "p0", index: 0, text: "MUTUAL NON-DISCLOSURE AGREEMENT", sectionPath: [] },
-      { id: "p1", index: 1, text: "This Agreement is entered into between Acme Corp and Beta LLC.", sectionPath: ["Recitals"] },
-      { id: "p2", index: 2, text: "Governing law shall be the State of Delaware.", sectionPath: ["General"] },
-    ];
-    const sample = extractClassificationSample(paragraphs, 7500);
-    expect(sample).toContain("[p0] MUTUAL NON-DISCLOSURE AGREEMENT");
-    expect(sample).toContain("[p1] (Recitals) This Agreement is entered into");
-    expect(sample).toContain("[p2] (General) Governing law shall be the State of Delaware.");
-    expect(sample).not.toContain("=== OPENING CLAUSES ===");
+  it("sends the whole document for classification, however long", () => {
+    const paragraphs: Paragraph[] = Array.from({ length: 4000 }, (_, i) => ({
+      id: `p${i}`,
+      index: i,
+      text: `Paragraph ${i} sets out commercial covenants, representations, warranties, remedies and notices between the parties to this agreement.`.repeat(2),
+      sectionPath: [`Section ${i}`],
+    }));
+    const parts = classificationParts(paragraphs);
+    expect(parts.length).toBeGreaterThan(1);
+    const sent = parts.join("");
+    for (const p of paragraphs) expect(sent).toContain(`[${p.id}] (Section ${p.index}) ${p.text}`);
   });
 
-  it("extractClassificationSample samples opening, deduplicated section outline, and closing within maxChars for long docs", () => {
-    const paragraphs: Paragraph[] = [];
-    for (let i = 0; i < 80; i++) {
-      const section = `Section ${Math.floor(i / 8) + 1}. Clause Group ${Math.floor(i / 8) + 1}`;
-      paragraphs.push({
-        id: `p${i}`,
-        index: i,
-        text: `Paragraph ${i} body text with commercial covenants and obligations repeated for length. `.repeat(4),
-        sectionPath: [section],
-      });
-    }
-    paragraphs[0].text = "OPENING TITLE: MASTER COMMERCIAL AGREEMENT BETWEEN ALPHA AND OMEGA";
-    paragraphs[79].text = "IN WITNESS WHEREOF, the parties execute this agreement under Delaware law.";
-
-    const sample = extractClassificationSample(paragraphs, 4000);
-    expect(sample.length).toBeLessThanOrEqual(4000);
-    expect(sample).toContain("=== OPENING CLAUSES ===");
-    expect(sample).toContain("OPENING TITLE: MASTER COMMERCIAL AGREEMENT");
-    expect(sample).toContain("=== SECTION OUTLINE ===");
-    expect(sample).toContain("=== CLOSING CLAUSES ===");
-    expect(sample).toContain("IN WITNESS WHEREOF");
+  it("the most specific reading of any part names the document", () => {
+    const base = { matched_playbook_id: null, detected_document_type: "x", rationale: "x" };
+    const combined = combineClassifications([
+      { ...base, category: "not_a_legal_document", confidence: 0.99 },
+      { ...base, category: "matched_playbook", matched_playbook_id: "a", confidence: 0.6 },
+      { ...base, category: "matched_playbook", matched_playbook_id: "b", confidence: 0.8 },
+    ]);
+    expect(combined.matched_playbook_id).toBe("b");
   });
 
   it("buildClassificationPrompt lists all 10 catalog playbooks, all 3 non-catalog buckets, and forbids SaaS default", () => {

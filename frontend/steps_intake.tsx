@@ -2,7 +2,6 @@ import { Fragment, h, type TargetedDragEvent, type TargetedEvent } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks";
 import { GOVERNING_LAW_OPTIONS, INTENT_LABEL, INTENT_OPTIONS } from "../shared/catalog.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
-import { MAX_UPLOAD_CHARS } from "./session.ts";
 import { SAMPLE_DOC, SAMPLE_DOC_NAME } from "./sample.ts";
 import { extractDocxText, extractPdfText } from "./fileextract.ts";
 import { Card, Chip, ErrorBox, GhostButton, HelpInline, PrimaryButton } from "./ui.tsx";
@@ -420,9 +419,9 @@ function DocumentStep({
     } catch { /* ignore quota */ }
   }
 
-  /** Accept extracted text into the paste box (respecting the char cap). */
+  /** Accept extracted text into the paste box. */
   function acceptText(body: string, fname: string) {
-    setText(body.length > MAX_UPLOAD_CHARS ? body.slice(0, MAX_UPLOAD_CHARS) : body);
+    setText(body);
     setFilename(fname);
     setErr(null);
   }
@@ -476,8 +475,8 @@ function DocumentStep({
       setErr("Give the playbook a short name.");
       return;
     }
-    if (text.trim().length < 40) {
-      setErr("Paste at least a few clauses (≈40+ characters).");
+    if (!text.trim()) {
+      setErr("Paste the agreement text.");
       return;
     }
     if (session.brief.intent === "single_clause" && !session.brief.focus.trim()) {
@@ -572,13 +571,10 @@ function DocumentStep({
         className="w-full border border-slate-300 rounded px-3 py-2 text-sm min-h-[220px] font-mono leading-relaxed"
         placeholder="Paste clauses here…"
         value={text}
-        // Clamp typed/pasted text to the same ceiling the file-attach path
-        // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
+        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value)}
       />
       <div className="mt-1 text-xs text-slate-400">
-        {text.length.toLocaleString()} characters
-        {text.length > 14000 && " — agreement limit is 64,000 tokens"}
+        Any length. Every part of the agreement is read.
       </div>
 
       <label className="mt-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">
@@ -604,7 +600,7 @@ function DocumentStep({
 
       <div className="mt-6 flex justify-between gap-3">
         <GhostButton onClick={onBack}>Back</GhostButton>
-        <PrimaryButton onClick={submit} disabled={text.trim().length < 40 || !name.trim()}>
+        <PrimaryButton onClick={submit} disabled={!text.trim() || !name.trim()}>
           Continue — AI will ask about context
         </PrimaryButton>
       </div>

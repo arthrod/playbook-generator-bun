@@ -1,6 +1,7 @@
 import { expectedCompliant, getObfuscatedTemplate } from "../src/obfuscation/templates";
-import { countTokens } from "./tokens";
-import { AGREEMENT_TOKEN_LIMIT, DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
+import { countTokens, splitDocument } from "./tokens";
+import { modelAccess, modelFailure, NEEDS_OWN_KEY, type ModelEnv } from "./spending";
+import { DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
 import { Hono } from "hono";
 import { createLimiter, limitModelCalls } from "../backend/ratelimit";
 import { elicitBrief, explain, extractPlaybook, reviewCounter } from "../backend/llm";
@@ -8,7 +9,7 @@ import { readJsonBody } from "../backend/http_util";
 import { validateBrief } from "../shared/validate_brief";
 import type { ExtractRequest, PlaybookBrief, PlaybookRule } from "../shared/types";
 
-export const model = new Hono<{ Bindings: { OPENROUTER_API_KEY?: string } }>();
+export const model = new Hono<{ Bindings: ModelEnv }>();
 const defaultModel = DEFAULT_REVIEW_MODEL;
 model.get("/settings/status", c => c.json({
   serverKeyConfigured: Boolean(c.env.OPENROUTER_API_KEY), defaultModel, fallbackModels: [],
@@ -23,10 +24,10 @@ model.post("/settings/test", async c => {
   if (!response.ok) return c.json({ok: false, error: `OpenRouter key check returned HTTP ${response.status}.`}, 400);
   return c.json({ok: true, mode: personalKey ? "byok" : "server"});
 });
-limitModelCalls(model, ["/extract", "/elicit-brief", "/review-counter", "/help"], createLimiter(), 4 * 1024 * 1024);
+limitModelCalls(model, ["/extract", "/elicit-brief", "/review-counter", "/help"], createLimiter());
 model.onError((err, c) => {
-  const status = "status" in err ? Number(err.status) : 0;
-  return c.json({ error: status === 429 ? "Model capacity reached. Please retry shortly." : "The model could not complete this review." }, status === 429 ? 429 : 502);
+  const failure = modelFailure(err);
+  return c.json({ error: failure.error }, failure.status);
 });
 for (const path of ["/extract", "/elicit-brief"] as const) {
   model.post(path, async c => {
@@ -34,12 +35,13 @@ for (const path of ["/extract", "/elicit-brief"] as const) {
     const brief = validateBrief(body?.brief);
     if (typeof brief === "string") return c.json({error: brief}, 400);
     const doc = body?.document_text;
-    if (typeof doc !== "string" || doc.trim().length < 40) return c.json({error: "Provide at least 40 characters of agreement text."}, 400);
-    if (await countTokens(doc) >= AGREEMENT_TOKEN_LIMIT) return c.json({error:"Agreement must be under 64,000 tokens."},413);
+    if (typeof doc !== "string" || !doc.trim()) return c.json({error: "Provide the agreement text."}, 400);
     if (path === "/extract" && brief.intent === "single_clause" && !brief.focus.trim()) return c.json({error: "Choose a clause to review."}, 400);
-    const opts = {apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, model: c.req.header("X-OpenRouter-Model") || defaultModel};
-    if (path === "/extract") return c.json(await extractPlaybook(brief, doc, opts));
-    return c.json({elicitation: await elicitBrief(brief, doc, opts)});
+    const opts = modelAccess(name => c.req.header(name), c.env);
+    if (!opts) return c.json({error: NEEDS_OWN_KEY}, 403);
+    const parts = await splitDocument(doc);
+    if (path === "/extract") return c.json(await extractPlaybook(brief, parts, opts));
+    return c.json({elicitation: await elicitBrief(brief, parts, opts)});
   });
 }
 model.post("/help", async c => {
@@ -47,26 +49,26 @@ model.post("/help", async c => {
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   if (!question) return c.json({error: "Enter a question."}, 400);
   const brief = body?.brief && typeof body.brief === "object" ? body.brief : {};
-  return c.json({explanation: await explain(brief, question, {
-    apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, model: c.req.header("X-OpenRouter-Model") || defaultModel,
-  })});
+  const opts = modelAccess(name => c.req.header(name), c.env);
+  if (!opts) return c.json({error: NEEDS_OWN_KEY}, 403);
+  return c.json({explanation: await explain(brief, question, opts)});
 });
 model.post("/review-counter", async c => {
   const body = await readJsonBody<{rules: PlaybookRule[]; counterparty_text: string; party_vocabulary?: string}>(c);
-  if (!Array.isArray(body?.rules) || !body.rules.length || body.rules.length > 200 || typeof body.counterparty_text !== "string" || body.counterparty_text.trim().length < 40)
+  if (!Array.isArray(body?.rules) || !body.rules.length || typeof body.counterparty_text !== "string" || !body.counterparty_text.trim())
     return c.json({error: "Provide playbook rules and a counterparty clause."}, 400);
-  if (await countTokens(body.counterparty_text) >= AGREEMENT_TOKEN_LIMIT) return c.json({error:"Agreement must be under 64,000 tokens."},413);
-  return c.json(await reviewCounter(body.rules, body.counterparty_text, body.party_vocabulary, {
-    apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, model: c.req.header("X-OpenRouter-Model") || defaultModel,
-  }));
+  const opts = modelAccess(name => c.req.header(name), c.env);
+  if (!opts) return c.json({error: NEEDS_OWN_KEY}, 403);
+  return c.json(await reviewCounter(body.rules, await splitDocument(body.counterparty_text), body.party_vocabulary, opts));
 });
 
-import OpenAI from "openai";
+import type OpenAI from "openai";
+import { createOpenRouterClient } from "../src/llm/client";
 import { streamSSE } from "hono/streaming";
 import { trainingRestriction, markerDocument, quotesCompleteSentence, vendorClause, vendorRecords, vendorQuestion } from "../shared/vendor_review";
 
 const reviewFields = ["position", "source_quote", "escalate_when"] as const;
-limitModelCalls(model, ["/demo/vendor-review"], createLimiter(), 1024);
+limitModelCalls(model, ["/demo/vendor-review"], createLimiter());
 /**
  * Builds the exact chat request for a review. The lab's preview endpoint and the
  * live call both use this, so what the lab displays is what the model receives.
@@ -101,7 +103,7 @@ export function vendorReviewRequest(caseId: string | undefined, modelName: strin
       + rules.map((rule, i) => `${i + 1}. ${rule}`).join("\n")
       + `\nSet "compliant" to true only if the agreement breaks none of the rules, and false if it breaks any of them. In "comments", state your conclusion and, for every rule the agreement violates, name the rule and quote the exact text that violates it.`;
     const body = {
-      model: modelName, stream: true as const, max_tokens: thinking ? 8192 : 4096, ...reasoning,
+      model: modelName, stream: true as const, ...reasoning,
       messages: [{ role: "system" as const, content: system }, { role: "user" as const, content: template.rawPayload }],
       response_format: { type: "json_schema" as const, json_schema: { name: "playbook_compliance", strict: true,
         schema: { type: "object", additionalProperties: false, required: ["compliant", "comments"],
@@ -120,7 +122,7 @@ export function vendorReviewRequest(caseId: string | undefined, modelName: strin
   const records = vendorRecords.map(r => r.label + "\n" + r.text).join("\n\n");
   const task = vendorQuestion;
   const body = {
-    model: modelName, stream: true as const, max_tokens: thinking ? 8192 : 4096, ...reasoning,
+    model: modelName, stream: true as const, ...reasoning,
     messages: [{ role: "system" as const, content: `Advise counsel on the supplied clause. ${task} Quote one complete relevant sentence verbatim, without surrounding quotation marks, and identify when operations should escalate to counsel. Keep each field under 60 words.` },
       { role: "user" as const, content: caseId === "format-marker" ? records + "\n\nAttached working copy\n" + markerDocument : records }],
     response_format: { type: "json_schema" as const, json_schema: { name: "vendor_review", strict: true,
@@ -136,9 +138,11 @@ model.get("/demo/vendor-review/request", async c => {
   return c.json({...request.body, ...extra, inputTokens: await countTokens(request.body.messages.map(m => m.content).join("\n"))});
 });
 model.post("/demo/vendor-review", async c => {
-  const request = vendorReviewRequest(c.req.query("case"), c.req.header("X-OpenRouter-Model") || defaultModel, c.req.query("thinking") === "1");
+  const opts = modelAccess(name => c.req.header(name), c.env);
+  if (!opts) return c.json({error: NEEDS_OWN_KEY}, 403);
+  const request = vendorReviewRequest(c.req.query("case"), opts.model, c.req.query("thinking") === "1");
   if (!request) return c.json({error:"Unknown agreement."},404);
-  const client = new OpenAI({ apiKey: c.req.header("X-OpenRouter-Api-Key") || c.env.OPENROUTER_API_KEY, baseURL: "https://openrouter.ai/api/v1", maxRetries: 0 });
+  const client = createOpenRouterClient({ ...opts, maxRetries: 0 });
   const response = await client.chat.completions.create(request.body as OpenAI.Chat.ChatCompletionCreateParamsStreaming, { signal: c.req.raw.signal });
   return streamSSE(c, async stream => {
     stream.onAbort(() => response.controller.abort());

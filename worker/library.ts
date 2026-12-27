@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { adminOnly } from "../backend/auth";
 import { readJsonBody } from "../backend/http_util";
-import { assertPlaybookRecord, truncateDoc } from "../shared/catalog";
+import { assertPlaybookRecord } from "../shared/catalog";
 import { DEMO_FAMILY_ID, lineageForSubmit } from "../shared/demo_playbook";
 import type { SubmitRequest } from "../shared/types";
 import { diffRules, latestPerFamily } from "../shared/versioning";
@@ -69,7 +69,7 @@ library.post("/submit", async c => {
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
   }
-  const record = { ...body.playbook, source_excerpt: truncateDoc(body.playbook.source_excerpt || "", 8000) };
+  const record = body.playbook;
   const [saved] = await drizzle(c.env.DB).insert(playbooks).values({
     family_id: family,
     version: sql`(SELECT COALESCE(MAX(version), 0) + 1 FROM playbooks_v2 WHERE family_id = ${family})`,

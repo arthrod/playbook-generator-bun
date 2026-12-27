@@ -40,7 +40,7 @@ function buildSafeRedlinedFilename(originalName: string): string {
     ?.replace(/\.(docx|pdf)$/i, "")
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .replace(/^_+|_+$/g, "");
-  const stem = base && base.length > 0 ? base.slice(0, 120) : "document";
+  const stem = base && base.length > 0 ? base : "document";
   return `${stem}-redlined.docx`;
 }
 

@@ -457,7 +457,7 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
             Fallbacks (in order)
           </div>
           <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
-            {rule.alternates.map((a) => <li key={a.rank + a.text.slice(0, 24)}>{a.text}</li>)}
+            {rule.alternates.map((a) => <li key={`${a.rank}-${a.text}`}>{a.text}</li>)}
           </ol>
         </div>
       )}

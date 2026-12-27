@@ -16,7 +16,8 @@ import { createPdfIngest } from "../pdf/ingest.ts";
 import { chunkParagraphs, DEFAULT_CHUNK_TOKEN_BUDGET } from "../review/chunker.ts";
 import {
   assertClassification,
-  extractClassificationSample,
+  classificationParts,
+  combineClassifications,
   repairClassification,
 } from "../review/classifier.ts";
 import { assessPriorDraft } from "../review/prior-draft.ts";
@@ -174,13 +175,14 @@ export function createReviewPipeline(
         }));
       const validSpecificIds = specificCatalog.map((p) => p.id);
 
-      const docSample = extractClassificationSample(paragraphs);
-      const rawClassification = await llm.classifyDocument(
-        docSample,
-        review.file_name,
-        specificCatalog,
+      const rawClassifications = await mapWithConcurrency(
+        classificationParts(paragraphs),
+        maxConcurrency,
+        (part) => llm.classifyDocument(part, review.file_name, specificCatalog),
       );
-      classification = repairClassification(rawClassification, validSpecificIds);
+      classification = combineClassifications(
+        rawClassifications.map((raw) => repairClassification(raw, validSpecificIds)),
+      );
       assertClassification(classification, validSpecificIds);
       recordSessionLog(sessionId, "info", "review.classified", {
         reviewId,

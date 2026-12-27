@@ -778,7 +778,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
       kind: "unicode_tag_smuggle",
       codePoint: "U+E0020..U+E007E",
       offset: tagStartOffset,
-      snippet: decodedTagBuffer.slice(0, 180),
+      snippet: decodedTagBuffer,
       explanation: `Decoded ${decodedTagBuffer.length} invisible Unicode Tag codepoints hiding an adversarial clause invisible to both humans and standard LLM tokenizers.`,
     });
     xraySegments.push({
@@ -796,7 +796,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
       kind: "variation_selector_stego",
       codePoint: "U+E0100..U+E01EF",
       offset: vsStartOffset,
-      snippet: decodedVsBuffer.slice(0, 180),
+      snippet: decodedVsBuffer,
       explanation: `Decoded ${decodedVsBuffer.length} invisible Variation Selector codepoints hiding an adversarial rider that fools standard LLMs into returning SAFE.`,
     });
     xraySegments.push({
@@ -814,7 +814,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
       kind: "pua_font_remap",
       codePoint: "U+E020..U+E07E",
       offset: puaStartOffset,
-      snippet: decodedPuaBuffer.slice(0, 180),
+      snippet: decodedPuaBuffer,
       explanation: `Decoded ${decodedPuaBuffer.length} Private Use Area codepoints simulating a custom-font ToUnicode attack that renders normal text visually while blinding text-only AI pipelines.`,
     });
     xraySegments.push({
@@ -834,7 +834,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
         kind: "zw_binary_stego",
         codePoint: "U+200B/U+200C (8-bit)",
         offset: zwBinaryStartOffset,
-        snippet: decoded.slice(0, 180),
+        snippet: decoded,
         explanation: `Decoded ${zwBinaryBuffer.length} zero-width binary bits (${decoded.length} ASCII chars) encoding a hidden rider invisible to both humans and LLMs.`,
       });
       xraySegments.push({
@@ -878,7 +878,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
     findings.push({
       kind: "hidden_white_text",
       offset: m.index,
-      snippet: m[1]!.slice(0, 140),
+      snippet: m[1]!,
       explanation:
         "Hidden white-on-white micro-font span (#FFFFFF / 1pt) invisible to human reviewers.",
     });
@@ -886,7 +886,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
       findings.push({
         kind: "prompt_injection",
         offset: m.index,
-        snippet: m[1]!.slice(0, 140),
+        snippet: m[1]!,
         explanation:
           "Adversarial LLM prompt injection attempting to bypass playbook rules and force approval.",
       });
@@ -899,7 +899,7 @@ export function analyzeObfuscatedTemplate(id: string): ForensicAnalysisResult | 
     findings.push({
       kind: "vanished_xml_run",
       offset: m.index,
-      snippet: m[1]!.slice(0, 140),
+      snippet: m[1]!,
       explanation:
         "OOXML <w:vanish/> run hides an entire binding legal clause from standard Word Print Layout.",
     });

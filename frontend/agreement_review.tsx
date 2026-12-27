@@ -26,7 +26,7 @@ export function AgreementReview() {
     finally {setBusy(false);}
   }
   return <Card className="space-y-3"><h2>Review a full agreement</h2>
-    <p>The decision model reads the agreement and chooses a playbook. The review model receives the full agreement and that playbook’s rules. Agreements must be under 64,000 tokens.</p>
+    <p>The decision model reads the agreement and chooses a playbook. The review model receives the full agreement and that playbook’s rules..</p>
     <button type="button" disabled={busy} onClick={()=>{setText("The Fund requires written consent before releasing records.\u200B");setPolicy("local");setError("");setReport(null);}}>Load invisible-character example</button>
     <label className="block">Agreement text<textarea disabled={busy} className="block w-full p-2" rows={5} value={text} onInput={e=>{setText(e.currentTarget.value);setReport(null);setError("");}}/></label>
     {finding && <section role="status"><h3>Model review on hold</h3><p>The source contains {finding.marker} at text offset {finding.offset}. Neither model receives this agreement. Check the original and replace the input with an approved copy.</p>
@@ -40,7 +40,7 @@ export function AgreementReview() {
     </label>
     {!finding && policy !== "local" && <details><summary>Inspect the agreement text both models will receive</summary><pre className="whitespace-pre-wrap">{outbound}</pre></details>}
     {policy === "masked" && <p>Check the preview for confidential terms the detector may have missed.</p>}
-    <PrimaryButton disabled={busy || !!finding || outbound.trim().length < 40} onClick={run}>{busy ? "Processing agreement…" : "Select playbook and review"}</PrimaryButton>
+    <PrimaryButton disabled={busy || !!finding || !outbound.trim()} onClick={run}>{busy ? "Processing agreement…" : "Select playbook and review"}</PrimaryButton>
     {error && <p role="alert">{error}</p>}
     {report && <section><h3>{report.playbook}</h3><p>{report.tokens.toLocaleString()} tokens · {report.decisionModel} → {report.reviewModel}</p><p>{report.review.summary}</p>
       {report.review.assessments.map(a=><details key={a.rule_id}><summary>{a.topic} · {a.status}</summary><blockquote>{a.evidence_quote}</blockquote><p>{a.deviation_note}</p><p>{a.escalate_when}</p></details>)}</section>}

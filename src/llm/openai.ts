@@ -278,12 +278,12 @@ export class OpenRouterLlmProvider implements LlmProvider {
   }
 
   async classifyDocument(
-    docSample: string,
+    documentText: string,
     filename: string,
     catalog: DecisionCatalogSummary[],
   ): Promise<ClassificationResult> {
     const { system, user } = buildClassificationPrompt(
-      docSample,
+      documentText,
       filename,
       catalog,
     );
