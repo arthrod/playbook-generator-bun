@@ -919,7 +919,7 @@ function ConfirmStep({
           <span className="font-medium text-slate-900">
             Save positions only (discard document text).
           </span>{" "}
-          By default a short excerpt of the document is stored with the playbook.
+          By default the full text of the document is stored with the playbook.
           Check this to store <strong>no</strong> document text at all.
         </span>
       </label>

@@ -529,7 +529,7 @@ function DocumentStep({
               itself is never uploaded.
             </li>
             <li>
-              By default an ~8,000-character <strong>excerpt is stored</strong> with the
+              By default the <strong>full text is stored</strong> with the
               saved playbook. You can turn this off at the save step
               (“Save positions only”).
             </li>
