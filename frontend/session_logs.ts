@@ -2,6 +2,7 @@
 // Logs are scoped strictly to the current browser sessionId and automatically
 // redact any OpenRouter API keys or bearer tokens.
 
+import { redactSecrets, redactSecretText } from "../shared/secret_redaction.ts";
 import { getSessionId, hasByokApiKey, loadOpenRouterSettings } from "./session_config.ts";
 
 export type LogLevel = "info" | "warn" | "error";
@@ -28,8 +29,6 @@ export interface SessionLogBundle {
 
 const LOGS_STORAGE_KEY = "pb_session_logs_v1";
 const MAX_CLIENT_LOGS = 300;
-const SECRET_KEY_RE = /(api[_-]?key|authorization|token|secret|password)/i;
-const SECRET_VALUE_RE = /\b(sk-or-v1-[a-zA-Z0-9_-]{8,}|sk-[a-zA-Z0-9_-]{16,}|Bearer\s+[a-zA-Z0-9._-]{10,})\b/gi;
 
 type LogListener = () => void;
 const logListeners = new Set<LogListener>();
@@ -47,24 +46,6 @@ function emitLogChange(): void {
 export function subscribeSessionLogs(fn: LogListener): () => void {
   logListeners.add(fn);
   return () => logListeners.delete(fn);
-}
-
-function redactText(input: string): string {
-  return input.replace(SECRET_VALUE_RE, "[REDACTED]");
-}
-
-function redactValue(value: unknown, depth = 0): unknown {
-  if (depth > 5) return "[TRUNCATED]";
-  if (typeof value === "string") return redactText(value);
-  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = SECRET_KEY_RE.test(k) ? "[REDACTED]" : redactValue(v, depth + 1);
-    }
-    return out;
-  }
-  return value;
 }
 
 export function getClientLogs(): SessionLogEntry[] {
@@ -97,9 +78,9 @@ export function logClientEvent(
     timestamp: new Date().toISOString(),
     source: "client",
     level,
-    event: redactText(event),
+    event: redactSecretText(event),
     ...(detail && Object.keys(detail).length > 0
-      ? { detail: redactValue(detail) as Record<string, unknown> }
+      ? { detail: redactSecrets(detail, 5) as Record<string, unknown> }
       : {}),
   };
   entries.push(entry);
@@ -127,14 +108,19 @@ export async function buildSessionLogBundle(): Promise<SessionLogBundle> {
   let serverEntries: SessionLogEntry[] = [];
 
   try {
-    const res = await fetch("/api/session/logs", {
-      headers: { "X-Session-Id": sessionId },
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { entries?: SessionLogEntry[] };
-      if (Array.isArray(data.entries)) {
-        serverEntries = data.entries;
-      }
+    let after = 0;
+    for (;;) {
+      const res = await fetch(`/api/session/logs?after=${after}`, {
+        headers: { "X-Session-Id": sessionId },
+      });
+      if (!res.ok) break;
+      const data = (await res.json()) as { entries?: Array<SessionLogEntry & { seq?: number }> };
+      const page = Array.isArray(data.entries) ? data.entries : [];
+      if (page.length === 0) break;
+      serverEntries.push(...page);
+      const last = page[page.length - 1]?.seq;
+      if (typeof last !== "number" || page.length < 100) break;
+      after = last;
     }
   } catch {
     // Proceed with client entries if server is unreachable

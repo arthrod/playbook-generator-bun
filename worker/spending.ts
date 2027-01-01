@@ -21,7 +21,7 @@ export interface GatewayBinding {
     ): Promise<Response>;
   };
 }
-export interface ModelEnv { OPENROUTER_API_KEY?: string; AI?: GatewayBinding }
+export interface ModelEnv { OPENROUTER_API_KEY?: string; AI?: GatewayBinding; DB?: import("@cloudflare/workers-types").D1Database }
 
 /** A `fetch` for the OpenAI SDK that sends the request through the capped gateway. */
 export function cappedFetch(ai: GatewayBinding): typeof fetch {

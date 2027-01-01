@@ -61,45 +61,57 @@ describe("Session-Exclusive Logs, OpenRouter BYOK Settings & Demo Fixtures", () 
     expect(scrubbed.nested.message).not.toContain("sk-or-v1-");
   });
 
-  test("GET/DELETE /api/session/logs enforces X-Session-Id and isolates sessions", async () => {
+  test("GET/DELETE /api/session/logs binds X-Session-Id to the visitor cookie", async () => {
     const appFetch = await getAppFetch();
-    const sid1 = "sess_http_iso_111111";
-    const sid2 = "sess_http_iso_222222";
-    clearSessionLogs(sid1);
-    clearSessionLogs(sid2);
+    const sharedTab = "sess_http_iso_shared_tab";
 
     const missing = await appFetch(new Request("http://localhost/api/session/logs"));
     expect(missing.status).toBe(400);
 
-    recordSessionLog(sid1, "info", "demo.event.one", { file: "small.docx" });
-    recordSessionLog(sid2, "info", "demo.event.two", { file: "other.docx" });
+    const first = await appFetch(new Request("http://localhost/api/session/logs", {
+      headers: { "X-Session-Id": sharedTab },
+    }));
+    expect(first.status).toBe(200);
+    const cookieA = first.headers.get("set-cookie")?.match(/pg_sid=([A-Za-z0-9_-]{43})/)?.[1];
+    expect(cookieA).toBeTruthy();
 
-    const res1 = await appFetch(
-      new Request("http://localhost/api/session/logs", {
-        headers: { "X-Session-Id": sid1 },
-      }),
-    );
-    expect(res1.status).toBe(200);
-    const body1 = (await res1.json()) as {
-      sessionId: string;
-      count: number;
-      entries: { event: string }[];
-    };
-    expect(body1.sessionId).toBe(sid1);
-    expect(body1.count).toBe(1);
-    expect(body1.entries[0]!.event).toBe("demo.event.one");
-    expect(JSON.stringify(body1)).not.toContain("demo.event.two");
+    const recorded = await appFetch(new Request("http://localhost/api/obfuscation/templates/obf-bidi-cap/download", {
+      headers: { "X-Session-Id": sharedTab, cookie: `pg_sid=${cookieA}` },
+    }));
+    expect(recorded.status).toBe(403);
 
-    const del1 = await appFetch(
-      new Request("http://localhost/api/session/logs", {
-        method: "DELETE",
-        headers: { "X-Session-Id": sid1 },
-      }),
-    );
-    expect(del1.status).toBe(200);
-    expect(getSessionLogs(sid1)).toHaveLength(0);
-    expect(getSessionLogs(sid2)).toHaveLength(1);
-    clearSessionLogs(sid2);
+    const own = await appFetch(new Request("http://localhost/api/session/logs", {
+      headers: { "X-Session-Id": sharedTab, cookie: `pg_sid=${cookieA}` },
+    }));
+    expect(own.status).toBe(200);
+    const ownBody = (await own.json()) as { sessionId: string; entries: { event: string }[] };
+    expect(ownBody.sessionId).toBe(sharedTab);
+    expect(ownBody.entries.length).toBeGreaterThan(0);
+
+    const strangerNoCookie = await appFetch(new Request("http://localhost/api/session/logs", {
+      headers: { "X-Session-Id": sharedTab },
+    }));
+    expect(strangerNoCookie.status).toBe(200);
+    expect(((await strangerNoCookie.json()) as { entries: unknown[] }).entries).toEqual([]);
+    const cookieB = strangerNoCookie.headers.get("set-cookie")?.match(/pg_sid=([A-Za-z0-9_-]{43})/)?.[1];
+    expect(cookieB).toBeTruthy();
+    expect(cookieB).not.toBe(cookieA);
+
+    const strangerRead = await appFetch(new Request("http://localhost/api/session/logs", {
+      headers: { "X-Session-Id": sharedTab, cookie: `pg_sid=${cookieB}` },
+    }));
+    expect(((await strangerRead.json()) as { entries: unknown[] }).entries).toEqual([]);
+
+    const strangerDelete = await appFetch(new Request("http://localhost/api/session/logs", {
+      method: "DELETE",
+      headers: { "X-Session-Id": sharedTab, cookie: `pg_sid=${cookieB}` },
+    }));
+    expect(strangerDelete.status).toBe(200);
+
+    const stillThere = await appFetch(new Request("http://localhost/api/session/logs", {
+      headers: { "X-Session-Id": sharedTab, cookie: `pg_sid=${cookieA}` },
+    }));
+    expect(((await stillThere.json()) as { entries: unknown[] }).entries.length).toBe(ownBody.entries.length);
   });
 
   test("GET /api/settings/status returns safe status without leaking any API key", async () => {

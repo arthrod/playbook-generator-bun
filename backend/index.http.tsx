@@ -69,7 +69,18 @@ import {
   getSample,
 } from "../src/obfuscation/injection_samples.ts";
 
+import { sessionLogKey, visitorSession } from "../worker/session.ts";
+import { withModelTrace } from "../worker/model_trace.ts";
+
 const app = new Hono();
+const requestLogKeys = new WeakMap<Request, string | null>();
+
+app.use("/api/*", async (c, next) => {
+  visitorSession(c);
+  const key = await sessionLogKey(c);
+  requestLogKeys.set(c.req.raw, key);
+  return withModelTrace({ db: undefined, sessionKey: key, apiKey: c.req.header("x-openrouter-api-key")?.trim() }, () => next());
+});
 
 const REPO_ROOT = join(import.meta.dir, "..");
 const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
@@ -81,7 +92,7 @@ const ALLOWED_DEMO_FIXTURES: Record<string, string> = {
 };
 
 function extractSessionId(c: Context): string | null {
-  return normalizeSessionId(c.req.header("x-session-id"));
+  return requestLogKeys.get(c.req.raw) ?? null;
 }
 
 function extractLlmOverrides(c: Context): OpenRouterClientOptions | undefined {
@@ -356,7 +367,7 @@ app.get("/api/session/logs", (c) => {
   }
   const entries = getSessionLogs(sessionId);
   return c.json({
-    sessionId,
+    sessionId: normalizeSessionId(c.req.header("x-session-id")),
     count: entries.length,
     entries,
   });
@@ -368,7 +379,7 @@ app.delete("/api/session/logs", (c) => {
     return c.json({ error: "missing or invalid X-Session-Id header" }, 400);
   }
   clearSessionLogs(sessionId);
-  return c.json({ ok: true, sessionId });
+  return c.json({ ok: true, sessionId: normalizeSessionId(c.req.header("x-session-id")) });
 });
 
 // Whitelisted bundled demo DOCX fixtures for 1-click Cloudflare demo runs.

@@ -1,6 +1,7 @@
 import { Fragment, h } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
+import { openModelTranscript } from "./transcript.tsx";
 import { AppHeader, Card, GhostButton, PrimaryButton } from "./ui.tsx";
 import {
   getSessionId,
@@ -155,6 +156,7 @@ export function DemoHubScreen({
               >
                 {downloadingLogs ? "Exporting…" : "Download Session Logs"}
               </GhostButton>
+              <GhostButton onClick={() => openModelTranscript()}>Open model transcript</GhostButton>
             </div>
         </details>
 
@@ -165,7 +167,7 @@ export function DemoHubScreen({
               Choose a workflow
             </h2>
             <span className="font-mono text-[11px] text-[var(--muted)]">
-              All demos share the same session log and OpenRouter key configuration
+              All demos share this browser session&apos;s model transcript and OpenRouter key
             </span>
           </div>
 

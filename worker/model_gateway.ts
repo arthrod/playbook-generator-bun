@@ -23,7 +23,7 @@ export class ModelGateway extends WorkerEntrypoint<ModelEnv> {
   async chat({ model, messages, response_format }: ChatInput): Promise<ChatResult> {
     if (!MODELS.includes(model)) return { ok: false, status: 400, budget: false };
     try {
-      const completion = await createOpenRouterClient(cappedClient(this.env)).chat.completions.create({
+      const completion = await createOpenRouterClient({ ...cappedClient(this.env), trace: false }).chat.completions.create({
         model, messages, ...(response_format ? { response_format, provider: { require_parameters: true } } : {}),
       } as Parameters<ReturnType<typeof createOpenRouterClient>["chat"]["completions"]["create"]>[0] & { stream?: false });
       const choice = completion.choices?.[0];

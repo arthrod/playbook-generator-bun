@@ -22,6 +22,8 @@ export interface OpenRouterClientOptions {
   /** Replaces the network call, e.g. to route it through a gateway. */
   fetch?: typeof fetch;
   envPaths?: string[];
+  /** When false, chat completions are not written to a visitor transcript. */
+  trace?: boolean;
 }
 
 export interface OpenRouterConfig {
@@ -151,7 +153,7 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
       "OPENROUTER_API_KEY is not configured in environment or .env",
     );
   }
-  return new OpenAI({
+  const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
     defaultHeaders: config.defaultHeaders,
@@ -159,6 +161,15 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
     ...(opts?.fetch ? { fetch: opts.fetch } : {}),
     maxRetries: opts?.maxRetries ?? 1,
   });
+  if (opts?.trace === false) return client;
+  // Record every chat completion started inside withModelTrace().
+  const completions = client.chat.completions;
+  const create = completions.create.bind(completions);
+  completions.create = ((body: Parameters<typeof create>[0], options?: Parameters<typeof create>[1]) =>
+    import("../../worker/model_trace").then(({ traceModelCall }) =>
+      traceModelCall(body as { model?: unknown; messages?: unknown; stream?: unknown }, () => create(body, options)),
+    )) as typeof completions.create;
+  return client;
 }
 
 /**

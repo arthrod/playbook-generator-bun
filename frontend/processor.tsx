@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
+import { openModelTranscript } from "./transcript.tsx";
 import type { DemoFixtureName } from "./demo_hub.tsx";
 import type {
   CatalogPlaybook,
@@ -385,6 +386,7 @@ export function ProcessorScreen({
         </Card>
 
         {report && selectedFile === report.file && <Card className="space-y-3"><h2>{report.playbook}</h2>
+          <button type="button" className="app-reset" onClick={() => openModelTranscript()} data-testid="review-open-transcript">Model transcript</button>
           <p>{report.tokens.toLocaleString()} agreement tokens</p><p>{report.review.summary}</p>
           {report.review.assessments.map(a => <details key={a.rule_id}><summary>{a.topic} · {a.status}</summary>
             <blockquote>{a.evidence_quote}</blockquote><p>{a.deviation_note}</p><p>{a.escalate_when}</p></details>)}
@@ -486,14 +488,24 @@ export function ProcessorScreen({
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 ${statusBadgeClass(
-                        selectedReview.status,
-                        selectedReview.outcome,
-                      )}`}
-                    >
-                      {formatStatusLabel(selectedReview)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={statusBadgeClass(
+                          selectedReview.status,
+                          selectedReview.outcome,
+                        )}
+                      >
+                        {formatStatusLabel(selectedReview)}
+                      </span>
+                      <button
+                        type="button"
+                        className="app-reset"
+                        onClick={() => openModelTranscript(selectedReview.id)}
+                        data-testid="review-open-transcript"
+                      >
+                        Model transcript
+                      </button>
+                    </div>
                   </div>
 
                   {selectedReview.error && (

@@ -6,6 +6,7 @@ import { DEFAULT_DECISION_MODEL } from "../shared/model_defaults";
 import { inspectAgreementText } from "../shared/text_integrity";
 import { isFree, modelAccess, modelFailure, NEEDS_OWN_KEY, type ModelEnv } from "./spending";
 import { countTokens, splitDocument } from "./tokens";
+import { traceDecisionCall } from "./model_trace";
 
 /** Decision models such as LingDT accept 32,768 tokens per question. Leave room for instructions and criteria. */
 export const DECISION_PART_TOKENS = 24_000;
@@ -32,12 +33,13 @@ agreement.post("/agreement/review", async c => {
   let confidence: number | undefined;
   if (!selected) {
     const criteria = Object.fromEntries(getCatalogPlaybooks().map(p => [p.id, p.description]));
-    const decide = (state: string) => fetch("https://openrouter.ai/api/alpha/decisions", {
+    const questions = {playbook:{
+      type:"choice", instructions:"Select the negotiating playbook applicable to this agreement. Use universal for agreements outside the named categories.", criteria,
+    }};
+    const decide = (state: string) => traceDecisionCall({ model: decisionModel, state, questions }, () => fetch("https://openrouter.ai/api/alpha/decisions", {
       method:"POST", headers: {Authorization: `Bearer ${apiKey}`, "Content-Type":"application/json"},
-      body: JSON.stringify({model:decisionModel, state, questions:{playbook:{
-        type:"choice", instructions:"Select the negotiating playbook applicable to this agreement. Use universal for agreements outside the named categories.", criteria,
-      }}}), signal: c.req.raw.signal,
-    });
+      body: JSON.stringify({model:decisionModel, state, questions}), signal: c.req.raw.signal,
+    }));
     const decisionParts = await splitDocument(text, DECISION_PART_TOKENS);
     const decisions = await Promise.all(decisionParts.map(decide));
     const decision = decisions.find(response => !response.ok);
