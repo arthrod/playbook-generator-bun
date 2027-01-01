@@ -4,7 +4,7 @@
 // Counters live in this isolate's memory: no extra network round-trip per call, and an
 // approximation when several isolates run. No SQLite / OpenAI imports, so it is
 // testable offline (ratelimit_test.ts).
-import type { Context, Hono, Next } from "npm:hono";
+import type { Context, Env, Hono, Next } from "npm:hono";
 
 export const LIMITS = { perIp: 8, perIpWindowMs: 600_000, global: 12, globalWindowMs: 60_000 };
 
@@ -46,8 +46,8 @@ function callerIp(c: Context): string {
 }
 
 /** Install the caps on the model routes. Call BEFORE the routes are declared. */
-export function limitModelCalls(app: Hono, paths: string[], limiter: Limiter): void {
-  const gate = async (c: Context, next: Next) => {
+export function limitModelCalls<E extends Env = Env>(app: Hono<E>, paths: string[], limiter: Limiter): void {
+  const gate = async (c: Context<E>, next: Next) => {
     const verdict = limiter.take(callerIp(c));
     if (!verdict.ok) {
       c.header("Retry-After", String(verdict.retryAfterS ?? 60));

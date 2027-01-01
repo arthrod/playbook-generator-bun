@@ -620,7 +620,7 @@ app.get("/api/obfuscation/poisoned-docx", async (c) => {
   recordSessionLog(extractSessionId(c), "warn", "obfuscation.poisoned_docx", {
     bytes: bytes.length,
   });
-  return new Response(bytes, {
+  return new Response(Uint8Array.from(bytes), {
     status: 200,
     headers: {
       "content-type":

@@ -21,6 +21,8 @@
     "backend/**/*.ts",
     "backend/**/*.tsx",
     "scripts/**/*.ts",
+    "worker/**/*.ts",
+    "worker/**/*.d.ts",
     "tests/**/*.ts",
     "tests/**/*.d.ts"
   ],
