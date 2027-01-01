@@ -7,16 +7,22 @@ mock.module("../../worker/tokens", () => ({
 }));
 const { agreement, DECISION_PART_TOKENS } = await import("../../worker/agreement");
 
+const reviewCompletion = () => Response.json({
+  choices: [{ message: { content: JSON.stringify({ summary: "ok", assessments: [] }) }, finish_reason: "stop" }],
+});
+
 const env = {
   OPENROUTER_API_KEY: "deployment-key",
-  AI: { gateway: () => ({ run: async () => Response.json({ choices: [{ message: { content: "{}" }, finish_reason: "stop" }] }) }) },
+  AI: { gateway: () => ({ run: async () => reviewCompletion() }) },
 };
 
 test("an explicit playbook skips the paid decision-model check", async () => {
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async () => Response.json({
-    choices: [{ message: { content: JSON.stringify({ summary: "ok", assessments: [] }) }, finish_reason: "stop" }],
-  })) as unknown as typeof fetch;
+  let decisions = 0;
+  globalThis.fetch = (async (url: unknown) => {
+    if (String(url).includes("/decisions")) decisions++;
+    throw new Error("explicit playbook selection must not call the decision model");
+  }) as unknown as typeof fetch;
   try {
     const res = await agreement.request("/agreement/review", {
       method: "POST",
@@ -30,7 +36,11 @@ test("an explicit playbook skips the paid decision-model check", async () => {
         playbookId: "pb-mutual-nda",
       }),
     }, env);
-    expect(res.status).not.toBe(403);
+    expect(res.status).toBe(200);
+    expect(decisions).toBe(0);
+    const body = await res.json() as { playbook?: string; review?: { summary?: string } };
+    expect(body.playbook).toBe("Mutual Non-Disclosure Agreement");
+    expect(body.review?.summary).toBe("ok");
   } finally {
     globalThis.fetch = realFetch;
   }

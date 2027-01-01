@@ -53,7 +53,11 @@ test("multipart extraction reviews every part and grounds quotes in the joined d
       apiKey: "fixture", baseURL: server.url.href, maxRetries: 0,
     });
     expect(seen).toHaveLength(2);
+    expect(seen.filter((message) => message.includes(first))).toHaveLength(1);
+    expect(seen.filter((message) => message.includes(second))).toHaveLength(1);
     expect(result.rules.map((rule) => rule.id)).toEqual(sample.rules.map((rule) => rule.id));
-    expect(result.rules.every((rule) => !rule.source_quote || `${first}\n${second}`.includes(rule.source_quote))).toBe(true);
+    const joined = `${first}${second}`;
+    expect(result.rules.every((rule) => !rule.source_quote || joined.includes(rule.source_quote))).toBe(true);
+    expect(result.rules.every((rule) => rule.source_quote_verification?.status === "exact" || rule.source_quote_verification?.status === "normalized")).toBe(true);
   } finally { server.stop(true); }
 });
