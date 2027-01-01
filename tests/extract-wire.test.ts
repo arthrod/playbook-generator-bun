@@ -61,3 +61,26 @@ test("multipart extraction reviews every part and grounds quotes in the joined d
     expect(result.rules.every((rule) => rule.source_quote_verification?.status === "exact" || rule.source_quote_verification?.status === "normalized")).toBe(true);
   } finally { server.stop(true); }
 });
+
+test("multipart extraction keeps a distinct rule from each part", async () => {
+  const sample = demoPlaybook();
+  const first = sample.rules[0]!;
+  const second = sample.rules[1]!;
+  const output = {
+    agreement_type: sample.agreement_type, party_vocabulary: sample.party_vocabulary,
+    summary: sample.summary, ai_notes: sample.ai_notes,
+    intent_suggestion: null, intent_suggestion_reason: null,
+  };
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
+    const body = await req.json() as { messages: { content: string }[] };
+    const user = body.messages.at(-1)?.content ?? "";
+    const rules = user.includes(second.source_quote) ? [second] : [first];
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ ...output, rules }) } }] });
+  }});
+  try {
+    const result = await extractPlaybook(sample.brief, [first.source_quote, second.source_quote], {
+      apiKey: "fixture", baseURL: server.url.href, maxRetries: 0,
+    });
+    expect(result.rules.map((rule) => rule.id).sort()).toEqual([first.id, second.id].sort());
+  } finally { server.stop(true); }
+});
