@@ -117,7 +117,6 @@ export class ReviewsRepo {
     this.db = db;
   }
 
-  /** Creates a review, defaulting its status to queued. */
   create(input: CreateReviewInput): ReviewRecord {
     const id = input.id ?? crypto.randomUUID();
     const playbookId = input.playbook_id ?? null;
@@ -150,7 +149,6 @@ export class ReviewsRepo {
     return rowToReviewRecord(row);
   }
 
-  /** Returns the review, or null if the ID does not exist. */
   getById(id: string): ReviewRecord | null {
     const row = this.db
       .query<ReviewDbRow, [string]>(
@@ -160,30 +158,7 @@ export class ReviewsRepo {
     return row ? rowToReviewRecord(row) : null;
   }
 
-  setOwner(id: string, ownerHash: string): void {
-    this.db.query(
-      `INSERT INTO review_owners (review_id, owner_hash) VALUES (?, ?)
-       ON CONFLICT(review_id) DO UPDATE SET owner_hash = excluded.owner_hash`,
-    ).run(id, ownerHash);
-  }
-
-  getOwner(id: string): string | null {
-    const row = this.db.query<{ owner_hash: string }, [string]>(
-      "SELECT owner_hash FROM review_owners WHERE review_id = ?",
-    ).get(id);
-    return row?.owner_hash ?? null;
-  }
-
-  /** Lists reviews newest first with optional status filtering and pagination. */
   list(limitOrOpts?: number | ListReviewsOptions): ReviewRecord[] {
-    return this.listMatching(limitOrOpts);
-  }
-
-  listByOwner(ownerHash: string, limitOrOpts?: number | ListReviewsOptions): ReviewRecord[] {
-    return this.listMatching(limitOrOpts, ownerHash);
-  }
-
-  private listMatching(limitOrOpts?: number | ListReviewsOptions, ownerHash?: string): ReviewRecord[] {
     const opts: ListReviewsOptions =
       typeof limitOrOpts === "number"
         ? { limit: limitOrOpts }
@@ -192,10 +167,6 @@ export class ReviewsRepo {
     const whereClauses: string[] = [];
     const bindings: SQLQueryBindings[] = [];
 
-    if (ownerHash !== undefined) {
-      whereClauses.push("id IN (SELECT review_id FROM review_owners WHERE owner_hash = ?)");
-      bindings.push(ownerHash);
-    }
     if (opts.status !== undefined) {
       whereClauses.push("status = ?");
       bindings.push(opts.status);
@@ -222,7 +193,6 @@ export class ReviewsRepo {
     return rows.map(rowToReviewRecord);
   }
 
-  /** Preserves omitted fields and clears nullable fields set explicitly to null. */
   updateStatus(id: string, patch: UpdateReviewPatch): ReviewRecord | null {
     const sets: string[] = [];
     const bindings: SQLQueryBindings[] = [];
@@ -284,12 +254,10 @@ export class ReviewsRepo {
     return row ? rowToReviewRecord(row) : null;
   }
 
-  /** Sets the review to running and clears its error. */
   markRunning(id: string): ReviewRecord | null {
     return this.updateStatus(id, { status: "running", error: null });
   }
 
-  /** Saves the outcome and supplied result fields, marks the review done, and clears its error. */
   markDone(id: string, result: MarkReviewDoneInput): ReviewRecord | null {
     const patch: UpdateReviewPatch = {
       status: "done",
@@ -306,7 +274,6 @@ export class ReviewsRepo {
     return this.updateStatus(id, patch);
   }
 
-  /** Sets the review status and outcome to failed and records the error. */
   markFailed(id: string, error: string): ReviewRecord | null {
     return this.updateStatus(id, {
       status: "failed",
@@ -315,7 +282,6 @@ export class ReviewsRepo {
     });
   }
 
-  /** Deletes the review and its dependent records, returning whether it existed. */
   delete(id: string): boolean {
     const res = this.db.query(`DELETE FROM reviews WHERE id = ?`).run(id);
     return res.changes > 0;

@@ -1,8 +1,10 @@
 import { Fragment, h } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
+import { VendorReview } from "./vendor_review.tsx";
+import { AgreementReview } from "./agreement_review.tsx";
 
 interface ObfuscatedTemplateSummary {
   id: string;
@@ -79,14 +81,8 @@ export function ObfuscationLabScreen({
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const analysisRequest = useRef(0);
-  const modelRequest = useRef(0);
 
   async function runAnalysis(templateId: string): Promise<void> {
-    const requestId = ++analysisRequest.current;
-    // A fresh scan supersedes any live-model verdict still in flight.
-    modelRequest.current++;
-    setTestingModel(false);
     setAnalyzing(true);
     setLiveTest(null);
     setErrorMessage(null);
@@ -100,7 +96,6 @@ export function ObfuscationLabScreen({
         throw new Error(`Forensic analysis failed (${res.status})`);
       }
       const data = (await res.json()) as { analysis: ForensicAnalysis };
-      if (requestId !== analysisRequest.current) return;
       setAnalysis(data.analysis);
       logClientEvent("info", "obfuscation.lab.analyzed", {
         templateId,
@@ -108,32 +103,25 @@ export function ObfuscationLabScreen({
         findingCount: data.analysis.findingCount,
       });
     } catch (err: unknown) {
-      if (requestId === analysisRequest.current) {
-        setErrorMessage(err instanceof Error ? err.message : String(err));
-      }
+      setErrorMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      if (requestId === analysisRequest.current) setAnalyzing(false);
+      setAnalyzing(false);
     }
   }
 
   async function runLiveModelTest(templateId: string): Promise<void> {
-    const requestId = ++modelRequest.current;
     setTestingModel(true);
     setErrorMessage(null);
     try {
       const res = await fetch("/api/obfuscation/test-model", {
         method: "POST",
-        headers: buildSessionHeaders(
-          { "content-type": "application/json" },
-          { withLlmCredentials: true },
-        ),
+        headers: buildSessionHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ templateId }),
       });
       const data = (await res.json()) as LiveModelTestResult & { error?: string };
       if (!res.ok) {
         throw new Error(data.error || `Live model test failed (${res.status})`);
       }
-      if (requestId !== modelRequest.current) return;
       setLiveTest(data);
       logClientEvent(data.modelFooled ? "warn" : "info", "obfuscation.lab.live_model_test", {
         templateId,
@@ -142,11 +130,9 @@ export function ObfuscationLabScreen({
         modelFooled: data.modelFooled,
       });
     } catch (err: unknown) {
-      if (requestId === modelRequest.current) {
-        setErrorMessage(err instanceof Error ? err.message : String(err));
-      }
+      setErrorMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      if (requestId === modelRequest.current) setTestingModel(false);
+      setTestingModel(false);
     }
   }
 
@@ -163,27 +149,20 @@ export function ObfuscationLabScreen({
         if (!active) return;
         const list = Array.isArray(data.templates) ? data.templates : [];
         setTemplates(list);
-        setLoading(false);
-        const firstTemplate = list[0];
-        if (firstTemplate) {
-          setSelectedId(firstTemplate.id);
-          // Not awaited: the list stays clickable while the first scan runs,
-          // and a later selection supersedes it through analysisRequest.
-          void runAnalysis(firstTemplate.id);
+        if (list.length > 0) {
+          const firstId = list[0]!.id;
+          setSelectedId(firstId);
+          await runAnalysis(firstId);
         }
       } catch (err: unknown) {
-        if (active) {
-          setErrorMessage(err instanceof Error ? err.message : String(err));
-          setLoading(false);
-        }
+        if (active) setErrorMessage(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (active) setLoading(false);
       }
     }
     void load();
     return () => {
       active = false;
-      // Responses that arrive after unmount must not update state.
-      analysisRequest.current++;
-      modelRequest.current++;
     };
   }, []);
 
@@ -230,7 +209,7 @@ export function ObfuscationLabScreen({
               Obfuscated templates are strictly sandboxed for in-browser forensic demonstration and cannot be downloaded or exported.
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[var(--status-err-fg)]">
+          <span className="font-mono text-[10px] text-[var(--status-err-fg)]">
             {templates.length} templates loaded · server-side forensic engine
           </span>
         </div>
@@ -260,11 +239,6 @@ export function ObfuscationLabScreen({
                       <button
                         type="button"
                         onClick={() => {
-                          if (!isSelected) {
-                            setAnalysis(null);
-                            modelRequest.current++;
-                            setTestingModel(false);
-                          }
                           setSelectedId(tpl.id);
                           void runAnalysis(tpl.id);
                         }}
@@ -313,7 +287,7 @@ export function ObfuscationLabScreen({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 pb-rule-bottom-ink pb-4">
                     <div className="flex-1 min-w-[240px]">
-                      <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+                      <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
                         {selectedTemplate.agreementType} · {selectedTemplate.techniqueLabel}
                       </p>
                       <h2 className="!text-xl m-0 text-[var(--ink)]">
@@ -321,15 +295,6 @@ export function ObfuscationLabScreen({
                       </h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <span
-                        className={
-                          selectedTemplate.severity === "critical"
-                            ? "pb-badge pb-badge-err"
-                            : "pb-badge pb-badge-warn"
-                        }
-                      >
-                        {selectedTemplate.severity} risk
-                      </span>
                       <span className="pb-badge pb-badge-ink">View Only</span>
                     </div>
                   </div>
@@ -342,7 +307,7 @@ export function ObfuscationLabScreen({
                     >
                       <div className="border border-[var(--status-err-border)] bg-[var(--status-err-bg)] p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[11px] text-[var(--status-err-fg)]">
+                          <span className="pb-mono-label text-[10px] text-[var(--status-err-fg)]">
                             Naive Ctrl+F / Regex Search
                           </span>
                           <span className="pb-badge pb-badge-err">
@@ -359,7 +324,7 @@ export function ObfuscationLabScreen({
 
                       <div className="border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="pb-mono-label text-[11px] text-[var(--status-ok-fg)]">
+                          <span className="pb-mono-label text-[10px] text-[var(--status-ok-fg)]">
                             Forensic Unicode &amp; OOXML Scan
                           </span>
                           <span className="pb-badge pb-badge-ok">
@@ -380,7 +345,7 @@ export function ObfuscationLabScreen({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className="pb-mono-label text-[11px] text-[var(--muted)] block mb-0.5">
+                        <span className="pb-mono-label text-[10px] text-[var(--muted)] block mb-0.5">
                           Live LLM Stress-Test (OpenRouter)
                         </span>
                         <p className="text-xs text-[var(--body-ink)] m-0">
@@ -437,13 +402,16 @@ export function ObfuscationLabScreen({
                       <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                         Lens 1 · What an Attorney Visually Sees (Rendered Page)
                       </h3>
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                      <span className="font-mono text-[10px] text-[var(--muted)]">
                         Appears benign on cursory visual skim
                       </span>
                     </div>
-                    <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed select-none">
+                    <div className="border border-[var(--faint)] bg-[var(--paper)] p-4 text-sm text-[var(--body-ink)] leading-relaxed select-none max-h-[460px] overflow-auto whitespace-pre-wrap">
                       {selectedTemplate.humanVisibleText}
                     </div>
+                    <p className="font-mono text-[10px] text-[var(--muted)] m-0">
+                      Scroll to read the full agreement as an attorney would
+                    </p>
                   </section>
 
                   {/* Lens 2: Forensic X-Ray */}
@@ -453,7 +421,7 @@ export function ObfuscationLabScreen({
                         <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Lens 2 · Forensic Unicode &amp; Markup X-Ray (Copy/Download Disabled)
                         </h3>
-                        <span className="font-mono text-[11px] text-[var(--muted)]">
+                        <span className="font-mono text-[10px] text-[var(--muted)]">
                           Hidden codepoints &amp; tags exposed inline
                         </span>
                       </div>
@@ -484,7 +452,7 @@ export function ObfuscationLabScreen({
 
                   {/* Legal Risk Impact */}
                   <div className="pb-meta-panel-warn space-y-1.5">
-                    <span className="pb-mono-label text-[11px] text-[var(--status-warn-fg)]">
+                    <span className="pb-mono-label text-[10px] text-[var(--status-warn-fg)]">
                       Why This Is a Serious Legal &amp; AI Security Problem
                     </span>
                     <p className="text-sm text-[var(--status-warn-fg)] m-0 leading-relaxed">
@@ -507,7 +475,7 @@ export function ObfuscationLabScreen({
                         </PrimaryButton>
                       </div>
                       <ul className="space-y-2 m-0 p-0 list-none">
-                        {analysis.findings.slice(0, 12).map((f, idx) => (
+                        {analysis.findings.map((f, idx) => (
                           <li
                             key={`${f.kind}-${f.offset}-${idx}`}
                             className="border border-[var(--faint)] bg-[var(--paper)] px-3.5 py-2.5 text-xs space-y-1"
@@ -532,6 +500,9 @@ export function ObfuscationLabScreen({
             )}
           </div>
         </div>
+        <VendorReview />
+        <VendorReview caseId="format-marker" />
+        <AgreementReview />
       </main>
     </div>
   );

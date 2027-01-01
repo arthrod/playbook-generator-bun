@@ -1,17 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import type { Paragraph } from "../../shared/processing_types.ts";
+import { countTokens } from "../../src/tokens.ts";
 import {
   chunkParagraphs,
   DEFAULT_CHUNK_TOKEN_BUDGET,
-  estimateParagraphTokens,
-  estimateTokens,
+  countParagraphTokens,
 } from "../../src/review/chunker.ts";
 
 describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () => {
-  it("estimates tokens deterministically", () => {
-    expect(estimateTokens("")).toBe(0);
-    expect(estimateTokens("abcd")).toBe(1);
-    expect(estimateTokens("abcde")).toBe(2);
+  it("counts real tokens, not characters", () => {
+    expect(countTokens("")).toBe(0);
+    expect(countTokens("indemnification")).toBeLessThan(5);
     expect(DEFAULT_CHUNK_TOKEN_BUDGET).toBe(3000);
   });
 
@@ -48,7 +47,7 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     expect(chunks.flat()).toEqual(paragraphs);
 
     for (const chunk of chunks) {
-      const total = chunk.reduce((sum, p) => sum + estimateParagraphTokens(p), 0);
+      const total = chunk.reduce((sum, p) => sum + countParagraphTokens(p), 0);
       if (chunk.length > 1) {
         expect(total).toBeLessThanOrEqual(1000);
       }
@@ -64,7 +63,7 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     ];
 
     const budget = 200;
-    expect(estimateParagraphTokens(paragraphs[1])).toBeGreaterThan(budget);
+    expect(countParagraphTokens(paragraphs[1])).toBeGreaterThan(budget);
 
     const chunks = chunkParagraphs(paragraphs, budget);
     expect(chunks.length).toBe(3);
@@ -73,16 +72,4 @@ describe("Lossless token-bounded paragraph chunker (src/review/chunker.ts)", () 
     expect(chunks[2]).toEqual([paragraphs[2]]);
     expect(chunks.flat()).toEqual(paragraphs);
   });
-});
-
-it("budgets the rendered default section headers and paragraph separators", () => {
-  const paragraphs: Paragraph[] = [
-    { id: "p1", index: 0, text: "x", sectionPath: [] },
-    { id: "p2", index: 1, text: "y", sectionPath: [] },
-  ];
-  const block = "Section: Document\n[p1] x\nSection: Document\n[p2] y";
-  const budget = estimateTokens(block);
-  expect(estimateParagraphTokens(paragraphs[0])).toBe(estimateTokens(block.split("\nSection:")[0]));
-  expect(chunkParagraphs(paragraphs, budget - 1)).toEqual([[paragraphs[0]], [paragraphs[1]]]);
-  expect(chunkParagraphs(paragraphs, budget)).toEqual([paragraphs]);
 });

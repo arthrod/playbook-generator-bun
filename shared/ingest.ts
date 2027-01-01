@@ -15,9 +15,6 @@ export type Extractor = "docx" | "pdf" | "text" | "unsupported";
 /** Reason we fell back to the paste box. */
 export type FallbackReason = "empty" | "error" | "unsupported";
 
-/** Below this many trimmed characters, extracted text is treated as failed. */
-export const MIN_EXTRACTED_CHARS = 20;
-
 const TEXT_EXTENSIONS = [".txt", ".md", ".markdown", ".rtf", ".csv"];
 
 const DOCX_MIME =
@@ -54,15 +51,11 @@ export function pickExtractor(filename: string, mime = ""): Extractor {
 }
 
 /**
- * True when extracted text is empty, whitespace-only, or too short to be a real
- * document — the tell-tale of a scanned/image PDF or a parser that produced
- * nothing. Callers use this to keep the paste box and show a fallback message.
+ * True when a file gave no text at all: the tell-tale of a scanned/image PDF.
+ * Callers use this to keep the paste box and show a fallback message.
  */
-export function needsFallback(
-  extractedText: string,
-  minChars = MIN_EXTRACTED_CHARS,
-): boolean {
-  return extractedText.trim().length < minChars;
+export function needsFallback(extractedText: string): boolean {
+  return !extractedText.trim();
 }
 
 /** Suffix a message with the filename when we know it. */

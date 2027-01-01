@@ -30,6 +30,7 @@ export interface CounterAssessment {
   matched_position: string;
   /** Short quote grounded in THEIR draft (or "" when missing). */
   evidence_quote: string;
+  proposed_wording?: string;
   /** How their language deviates from what we want. */
   deviation_note: string;
   /** Who to escalate to — carried from our rule for deviations. */
@@ -71,6 +72,7 @@ export const COUNTER_SCHEMA = {
             "status",
             "matched_position",
             "evidence_quote",
+            "proposed_wording",
             "deviation_note",
             "escalate_when",
             "risk",
@@ -81,6 +83,7 @@ export const COUNTER_SCHEMA = {
             status: STATUS_ENUM,
             matched_position: { type: "string" },
             evidence_quote: { type: "string" },
+            proposed_wording: { type: "string", description: "For an identified deviation, supply contract language replacing only the exact evidence_quote. Preserve defined terms. Otherwise return an empty string." },
             deviation_note: { type: "string" },
             escalate_when: { type: "string" },
             risk: RISK_ENUM,
@@ -155,6 +158,7 @@ For each rule also return:
   draft actually does on this topic (what we would be agreeing to).
 - evidence_quote: a SHORT verbatim quote from the COUNTERPARTY DRAFT that grounds
   your verdict. Use "" when status is missing (nothing to quote).
+- proposed_wording: Only for a deviation requiring an edit, draft operative contract language that can directly replace evidence_quote in its sentence. Preserve defined parties and surrounding grammar. Put commentary, observations about the draft, and explanations in deviation_note. Return "" for met or missing items or when you cannot supply a precise replacement.
 - deviation_note: how their language differs from what we want (empty for a clean met).
 - escalate_when: who to escalate to when this deviates (carry our rule's escalate contact).
 - risk: green / yellow / red — how dangerous accepting their language is for us.
@@ -251,6 +255,7 @@ export function repairCounterReview(
       status,
       matched_position: asString(a.matched_position).trim(),
       evidence_quote: asString(a.evidence_quote).trim(),
+      proposed_wording: asString(a.proposed_wording).trim(),
       deviation_note: asString(a.deviation_note).trim(),
       escalate_when,
       risk,
@@ -268,6 +273,25 @@ export function repairCounterReview(
   return { summary, assessments };
 }
 
+/** When parts of one document disagree on a rule, the reading that most needs a lawyer wins. */
+const SEVERITY: readonly CounterStatus[] = ["nogo", "fallback", "unclear", "met", "missing"];
+
+/** One report from the reviews of each part of a document. A rule is missing only if every part lacks it. */
+export function mergeCounterReviews(reviews: CounterReviewResponse[]): CounterReviewResponse {
+  const [first, ...rest] = reviews;
+  if (!first || !rest.length) return first!;
+  return {
+    summary: [...new Set(reviews.map((r) => r.summary))].join("\n\n"),
+    assessments: first.assessments.map(({ rule_id }) => {
+      const found = reviews.flatMap((r) => r.assessments.filter((a) => a.rule_id === rule_id))
+        .sort((a, b) => SEVERITY.indexOf(a.status) - SEVERITY.indexOf(b.status));
+      const present = found.filter((a) => a.status !== "missing");
+      const notes = [...new Set((present.length ? present : found).map((a) => a.deviation_note).filter(Boolean))];
+      return { ...found[0]!, deviation_note: notes.join(" ") };
+    }),
+  };
+}
+
 export function assertCounterReview(res: CounterReviewResponse): void {
   if (typeof res.summary !== "string") {
     throw new Error("counter: missing summary");
@@ -278,7 +302,7 @@ export function assertCounterReview(res: CounterReviewResponse): void {
   for (const a of res.assessments) {
     if (!a.rule_id) {
       throw new Error(
-        `counter: assessment missing rule_id: ${JSON.stringify(a).slice(0, 120)}`,
+        `counter: assessment missing rule_id (topic: ${a.topic})`,
       );
     }
     if (!STATUSES.has(a.status)) {

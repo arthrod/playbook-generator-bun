@@ -137,7 +137,7 @@ function detectRequestKind(
     return "review_counter";
   }
 
-  // 2. 15-way document classification
+  // 2. 13-way document classification
   if (
     (propKeys.includes("category") && propKeys.includes("matched_playbook_id")) ||
     /classif/i.test(schemaName) ||
@@ -205,14 +205,11 @@ function extractDocumentSectionForClassification(userText: string): string {
   let candidate = userText;
 
   // If the prompt has an explicit document sample / excerpt / content section, isolate it
-  // Match only the header line (no unbounded tail in the pattern), then slice.
-  const docHeader =
-    /(?:^|\n)(?:#+[ \t]*)?(?:document[ \t]*(?:sample|excerpt|text|content|body)|agreement[ \t]*(?:sample|excerpt|text|content)|uploaded[ \t]*document|file[ \t]*content)[ \t]*[:\n]/i.exec(
-      candidate,
-    );
-  if (docHeader) {
-    const section = candidate.slice(docHeader.index + docHeader[0].length).trim();
-    if (section.length > 0) candidate = section;
+  const docSectionMatch = candidate.match(
+    /(?:^|\n)(?:#+\s*)?(?:document\s*(?:sample|excerpt|text|content|body)|agreement\s*(?:sample|excerpt|text|content)|uploaded\s*document|file\s*content)\s*[:\n]\s*([\s\S]+)$/i,
+  );
+  if (docSectionMatch && docSectionMatch[1] && docSectionMatch[1].trim().length > 0) {
+    candidate = docSectionMatch[1];
   }
 
   // Remove any inline JSON catalog objects containing pb-* playbook IDs
@@ -227,7 +224,7 @@ function extractDocumentSectionForClassification(userText: string): string {
   return cleaned.length > 0 ? cleaned : userText;
 }
 
-export function classifyDocumentPrompt(userText: string): ClassificationResult {
+function classifyDocumentPrompt(userText: string): ClassificationResult {
   const docText = extractDocumentSectionForClassification(userText);
   const lower = docText.toLowerCase();
   const headerLower = lower.slice(0, 320);
@@ -349,32 +346,27 @@ export function classifyDocumentPrompt(userText: string): ClassificationResult {
     },
   ];
 
-  // Pass A then Pass B: among rules whose primary cue matches, pick the one
-  // whose cue appears earliest. The title sits at the top, so an NDA that later
-  // names a "Consulting LLC" or a "Data Processor" party stays an NDA; array
-  // order only breaks exact ties.
-  function earliestPrimaryMatch(text: string) {
-    let best: { rule: (typeof specificRules)[number]; index: number } | null = null;
-    for (const rule of specificRules) {
-      const match = rule.primary.exec(text);
-      if (match && (best === null || match.index < best.index)) {
-        best = { rule, index: match.index };
-      }
-    }
-    return best?.rule ?? null;
-  }
-
-  for (const [text, confidence] of [
-    [headerLower, 0.96],
-    [lower, 0.94],
-  ] as const) {
-    const rule = earliestPrimaryMatch(text);
-    if (rule) {
+  // Pass A: Match strong primary cues in the document title / header / filename first
+  for (const rule of specificRules) {
+    if (rule.primary.test(headerLower)) {
       return {
         category: "matched_playbook",
         matched_playbook_id: rule.id,
         detected_document_type: rule.label,
-        confidence,
+        confidence: 0.96,
+        rationale: `Document matches ${rule.label} (${rule.id}).`,
+      };
+    }
+  }
+
+  // Pass B: Match strong primary cues anywhere in the stripped document excerpt
+  for (const rule of specificRules) {
+    if (rule.primary.test(lower)) {
+      return {
+        category: "matched_playbook",
+        matched_playbook_id: rule.id,
+        detected_document_type: rule.label,
+        confidence: 0.94,
         rationale: `Document matches ${rule.label} (${rule.id}).`,
       };
     }
@@ -458,24 +450,21 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
   if (found.length > 0) return found;
 
   // Fenced JSON blocks
-  for (const m of prompt.matchAll(/```([\s\S]*?)```/g)) {
-    const snippet = m[1].replace(/^json/i, "").trim();
-    if (snippet) tryParseJsonSnippet(snippet);
+  for (const m of prompt.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
+    if (m[1]) tryParseJsonSnippet(m[1].trim());
   }
   if (found.length > 0) return found;
 
   // Balanced JSON array/object blocks embedded inside prose
-  let cursor = 0;
-  while (cursor < prompt.length) {
-    const start = cursor++;
-    const ch = prompt[start];
+  for (let i = 0; i < prompt.length; i++) {
+    const ch = prompt[i];
     if (ch !== "[" && ch !== "{") continue;
     const openCh = ch;
     const closeCh = ch === "[" ? "]" : "}";
     let depth = 0;
     let inString = false;
     let escaped = false;
-    for (let j = start; j < prompt.length; j++) {
+    for (let j = i; j < prompt.length; j++) {
       const c = prompt[j];
       if (inString) {
         if (escaped) {
@@ -494,8 +483,8 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
       } else if (c === closeCh) {
         depth -= 1;
         if (depth === 0) {
-          tryParseJsonSnippet(prompt.slice(start, j + 1));
-          cursor = j + 1;
+          tryParseJsonSnippet(prompt.slice(i, j + 1));
+          i = j;
           break;
         }
       }
@@ -529,22 +518,22 @@ function extractParagraphsFromPrompt(prompt: string): ExtractedParagraph[] {
   // Strategy 3: Line-prefix markers `[p0] text`, `(p0) text`, `p0: text`, `id=p0 text`
   const lines = prompt.split(/\r?\n/);
   for (const line of lines) {
-    const mBracket = line.match(/^\s*\[([a-zA-Z0-9_-]+)\]\s+(\S.*)$/);
+    const mBracket = line.match(/^\s*\[([a-zA-Z0-9_-]+)\]\s+(.+)$/);
     if (mBracket) {
       pushPara(mBracket[1], mBracket[2]);
       continue;
     }
-    const mParen = line.match(/^\s*\(([a-zA-Z0-9_-]+)\)\s+(\S.*)$/);
+    const mParen = line.match(/^\s*\(([a-zA-Z0-9_-]+)\)\s+(.+)$/);
     if (mParen) {
       pushPara(mParen[1], mParen[2]);
       continue;
     }
-    const mColon = line.match(/^\s*(p\d+|para[_-]?\d+)\s*[:|-]\s+(\S.*)$/i);
+    const mColon = line.match(/^\s*(p\d+|para[_-]?\d+)\s*[:|-]\s+(.+)$/i);
     if (mColon) {
       pushPara(mColon[1], mColon[2]);
       continue;
     }
-    const mEq = line.match(/^\s*id=([a-zA-Z0-9_-]+)\s+(\S.*)$/);
+    const mEq = line.match(/^\s*id=([a-zA-Z0-9_-]+)\s+(.+)$/);
     if (mEq) {
       pushPara(mEq[1], mEq[2]);
     }

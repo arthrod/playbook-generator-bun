@@ -1,3 +1,4 @@
+import { DEFAULT_DECISION_MODEL } from "../shared/model_defaults";
 // Browser session-scoped OpenRouter BYOK settings and session ID management.
 // Stored exclusively in sessionStorage so credentials never persist across tabs
 // or get written to SQLite.
@@ -6,16 +7,18 @@ const SESSION_ID_KEY = "pb_session_id_v1";
 const SETTINGS_KEY = "pb_openrouter_settings_v1";
 
 export interface OpenRouterUserSettings {
+  adminKey?: string;
+  decisionModel?: string;
   apiKey: string;
   model: string;
 }
 
 export const CURATED_OPENROUTER_MODELS: readonly { id: string; label: string }[] = [
-  { id: "", label: "Server Default (openrouter/free)" },
+  { id: "", label: "Server default" },
   { id: "openrouter/free", label: "openrouter/free — Automatic Free Router" },
-  { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini — Fast Structured JSON" },
-  { id: "anthropic/claude-3.5-haiku", label: "anthropic/claude-3.5-haiku — Legal Drafting" },
-  { id: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash — Long-Context Contracts" },
+  { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini — Fast Structured JSON (your key)" },
+  { id: "anthropic/claude-3.5-haiku", label: "anthropic/claude-3.5-haiku — Legal Drafting (your key)" },
+  { id: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash — Long-Context Contracts (your key)" },
   { id: "baidu/ernie-5.5-flash-preview:free", label: "baidu/ernie-5.5-flash-preview:free" },
 ];
 
@@ -65,6 +68,8 @@ export function loadOpenRouterSettings(): OpenRouterUserSettings {
     if (!raw) return { apiKey: "", model: "" };
     const parsed = JSON.parse(raw) as Partial<OpenRouterUserSettings>;
     return {
+      adminKey: typeof parsed.adminKey === "string" ? parsed.adminKey.trim() : "",
+      decisionModel: parsed.decisionModel || DEFAULT_DECISION_MODEL,
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
       model: typeof parsed.model === "string" ? parsed.model.trim() : "",
     };
@@ -73,23 +78,13 @@ export function loadOpenRouterSettings(): OpenRouterUserSettings {
   }
 }
 
-export function validateOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
+export function saveOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
   const cleaned: OpenRouterUserSettings = {
+    adminKey: next.adminKey?.trim() || "",
+    decisionModel: next.decisionModel?.trim() || DEFAULT_DECISION_MODEL,
     apiKey: next.apiKey.trim(),
     model: next.model.trim(),
   };
-  const printableAscii = /^[\x21-\x7E]+$/;
-  if (cleaned.apiKey && !printableAscii.test(cleaned.apiKey)) {
-    throw new Error("The OpenRouter API key must contain only printable ASCII characters without spaces.");
-  }
-  if (cleaned.model && !printableAscii.test(cleaned.model)) {
-    throw new Error("The OpenRouter model must contain only printable ASCII characters without spaces.");
-  }
-  return cleaned;
-}
-
-export function saveOpenRouterSettings(next: OpenRouterUserSettings): OpenRouterUserSettings {
-  const cleaned = validateOpenRouterSettings(next);
   try {
     window.sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(cleaned));
   } catch {
@@ -120,16 +115,14 @@ export function maskApiKey(key: string): string {
 }
 
 export function buildSessionHeaders(
-  base?: Record<string, string>,
-  opts?: { withLlmCredentials?: boolean },
+  extra?: Record<string, string>,
 ): Record<string, string> {
   const headers: Record<string, string> = {
-    ...(base ?? {}),
+    ...(extra ?? {}),
     "X-Session-Id": getSessionId(),
   };
-  if (!opts?.withLlmCredentials) return headers;
-
   const settings = loadOpenRouterSettings();
+  headers["X-Decision-Model"] = settings.decisionModel || DEFAULT_DECISION_MODEL;
   if (settings.apiKey) {
     headers["X-OpenRouter-Api-Key"] = settings.apiKey;
   }

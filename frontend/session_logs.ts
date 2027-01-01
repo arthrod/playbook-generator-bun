@@ -23,7 +23,6 @@ export interface SessionLogBundle {
   modelOverride: string | null;
   clientCount: number;
   serverCount: number;
-  serverLogsAvailable: boolean;
   totalCount: number;
   entries: SessionLogEntry[];
 }
@@ -91,16 +90,15 @@ export function logClientEvent(
   saveClientLogs(entries);
 }
 
-export async function clearSessionLogsAll(): Promise<boolean> {
+export async function clearSessionLogsAll(): Promise<void> {
   saveClientLogs([]);
   try {
-    const res = await fetch("/api/session/logs", {
+    await fetch("/api/session/logs", {
       method: "DELETE",
       headers: { "X-Session-Id": getSessionId() },
     });
-    return res.ok;
   } catch {
-    return false;
+    // ignore offline/network errors
   }
 }
 
@@ -108,18 +106,21 @@ export async function buildSessionLogBundle(): Promise<SessionLogBundle> {
   const sessionId = getSessionId();
   const clientEntries = getClientLogs();
   let serverEntries: SessionLogEntry[] = [];
-  let serverLogsAvailable = false;
 
   try {
-    const res = await fetch("/api/session/logs", {
-      headers: { "X-Session-Id": sessionId },
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { entries?: SessionLogEntry[] } | null;
-      serverLogsAvailable = true;
-      if (Array.isArray(data?.entries)) {
-        serverEntries = data.entries;
-      }
+    let after = 0;
+    for (;;) {
+      const res = await fetch(`/api/session/logs?after=${after}`, {
+        headers: { "X-Session-Id": sessionId },
+      });
+      if (!res.ok) break;
+      const data = (await res.json()) as { entries?: Array<SessionLogEntry & { seq?: number }> };
+      const page = Array.isArray(data.entries) ? data.entries : [];
+      if (page.length === 0) break;
+      serverEntries.push(...page);
+      const last = page[page.length - 1]?.seq;
+      if (typeof last !== "number" || page.length < 100) break;
+      after = last;
     }
   } catch {
     // Proceed with client entries if server is unreachable
@@ -138,7 +139,6 @@ export async function buildSessionLogBundle(): Promise<SessionLogBundle> {
     modelOverride: settings.model || null,
     clientCount: clientEntries.length,
     serverCount: serverEntries.length,
-    serverLogsAvailable,
     totalCount: merged.length,
     entries: merged,
   };

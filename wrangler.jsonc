@@ -1,41 +1,22 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "playbook-generator-demo",
-  "main": "cloudflare/worker.ts",
-  "compatibility_date": "2026-01-01",
-  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "build": { "command": "bun run build" },
   "routes": [
     { "pattern": "playbooks.arthur.law", "custom_domain": true },
     { "pattern": "www.playbooks.arthur.law", "custom_domain": true }
   ],
-  "containers": [
-    {
-      "class_name": "PlaybookDemoContainer",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./Dockerfile"
-        }
-      }
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "PLAYBOOK_DEMO",
-        "class_name": "PlaybookDemoContainer"
-      }
-    ]
-  },
-  "exports": {
-    "PlaybookDemoContainer": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
-  },
-  "vars": {
-    "OPENROUTER_MODEL": "openrouter/free",
-    "LLM": "openrouter",
-    "TRUST_PROXY": "cloudflare"
-  }
+  "workers_dev": true,
+  // Used only to reach the capped AI Gateway (worker/spending.ts).
+  "ai": { "binding": "AI" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "playbook-generator-demo",
+    "database_id": "b33997cd-712e-437b-be20-6c2c2a7a58ac",
+    "migrations_dir": "migrations"
+  }]
 }

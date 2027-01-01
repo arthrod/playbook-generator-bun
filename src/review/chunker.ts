@@ -1,31 +1,22 @@
 import type { Paragraph } from "../../shared/processing_types.ts";
+import { countTokens } from "../tokens.ts";
 
 export const DEFAULT_CHUNK_TOKEN_BUDGET = 3000;
-export const PARAGRAPH_SEPARATOR = "\n";
 
 /**
- * Deterministic token estimator (~4 chars per token; 0 for empty string).
+ * Counts the tokens of a paragraph including its formatted ID and sectionPath
+ * metadata overhead so chunk budgets stay conservative.
  */
-export function estimateTokens(text: string): number {
-  return estimateTokensForLength(text.length);
-}
-
-function estimateTokensForLength(length: number): number {
-  return Math.ceil(length / 4);
-}
-
-export function formatChunkParagraph(p: Paragraph): string {
-  const section = p.sectionPath.length > 0 ? p.sectionPath.join(" > ") : "Document";
-  return `Section: ${section}\n[${p.id}] ${p.text}`;
-}
-
-export function estimateParagraphTokens(p: Paragraph): number {
-  return estimateTokens(formatChunkParagraph(p));
+export function countParagraphTokens(p: Paragraph): number {
+  const sectionLabel =
+    p.sectionPath.length > 0 ? `(Section: ${p.sectionPath.join(" > ")}) ` : "";
+  const formatted = `[${p.id}] ${sectionLabel}${p.text}\n`;
+  return countTokens(formatted);
 }
 
 /**
  * Splits paragraphs into lossless, order-preserving whole-paragraph chunks
- * bounded by `maxTokens` for the rendered paragraph block.
+ * bounded by `maxTokens` (using `countParagraphTokens`).
  * Any single paragraph exceeding `maxTokens` sits alone in its own 1-element chunk.
  */
 export function chunkParagraphs(
@@ -42,17 +33,29 @@ export function chunkParagraphs(
 
   const chunks: Paragraph[][] = [];
   let currentChunk: Paragraph[] = [];
-  let currentChars = 0;
+  let currentTokens = 0;
 
   for (const paragraph of paragraphs) {
-    const paragraphChars = formatChunkParagraph(paragraph).length;
-    const nextChars = currentChars + PARAGRAPH_SEPARATOR.length + paragraphChars;
-    if (currentChunk.length > 0 && estimateTokensForLength(nextChars) > maxTokens) {
-      chunks.push(currentChunk);
-      currentChunk = [];
+    const pTokens = countParagraphTokens(paragraph);
+
+    if (pTokens > maxTokens) {
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk);
+        currentChunk = [];
+        currentTokens = 0;
+      }
+      chunks.push([paragraph]);
+      continue;
     }
-    currentChars = currentChunk.length > 0 ? nextChars : paragraphChars;
-    currentChunk.push(paragraph);
+
+    if (currentChunk.length > 0 && currentTokens + pTokens > maxTokens) {
+      chunks.push(currentChunk);
+      currentChunk = [paragraph];
+      currentTokens = pTokens;
+    } else {
+      currentChunk.push(paragraph);
+      currentTokens += pTokens;
+    }
   }
 
   if (currentChunk.length > 0) {

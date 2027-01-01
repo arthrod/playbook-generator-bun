@@ -120,7 +120,7 @@ export interface PdfIngest {
 
 export interface LlmProvider {
   classifyDocument(
-    docSample: string,
+    documentText: string,
     filename: string,
     catalog: Array<{ id: string; title: string; description: string }>,
   ): Promise<ClassificationResult>;

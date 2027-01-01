@@ -6,7 +6,7 @@ import {
   counterStatusCounts,
 } from "../shared/counter.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
-import { callReviewCounter, MAX_UPLOAD_CHARS } from "./session.ts";
+import { callReviewCounter } from "./session.ts";
 import { extractDocxText, extractPdfText } from "./fileextract.ts";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import type {
@@ -54,7 +54,7 @@ function CounterReviewScreen({
   const [report, setReport] = useState<CounterReviewResponse | null>(null);
 
   function acceptText(body: string, fname: string | null) {
-    setText(body.length > MAX_UPLOAD_CHARS ? body.slice(0, MAX_UPLOAD_CHARS) : body);
+    setText(body);
     setFilename(fname);
   }
 
@@ -91,8 +91,8 @@ function CounterReviewScreen({
   }
 
   async function runReview() {
-    if (text.trim().length < 40) {
-      setError("Paste the counterparty draft (or its key clauses) — at least ~40 characters.");
+    if (!text.trim()) {
+      setError("Paste the counterparty draft.");
       return;
     }
     setBusy(true);
@@ -146,7 +146,7 @@ function CounterReviewScreen({
       <Card>
         <label
           htmlFor="counter-paste"
-          className="text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          className="text-[10px] font-semibold uppercase tracking-wider text-slate-500"
         >
           Counterparty draft
         </label>
@@ -154,40 +154,11 @@ function CounterReviewScreen({
           id="counter-paste"
           data-testid="counter-textarea"
           value={text}
-          // Clamp typed/pasted text to the same ceiling the file-attach path
-          // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
+          onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value)}
           rows={10}
           placeholder="Paste the other side's agreement text here…"
           className="mt-1 w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono leading-relaxed focus:border-slate-500 focus:outline-none"
         />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="text-xs text-slate-600 border border-slate-300 hover:border-slate-500 rounded px-3 py-2 cursor-pointer">
-            Attach .docx / .pdf / .txt
-            <input
-              data-testid="counter-file"
-              type="file"
-              accept=".docx,.pdf,.txt,.md,.markdown,.rtf,.csv"
-              className="hidden"
-              onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
-                const f = e.currentTarget.files?.[0];
-                if (f) void readFile(f);
-              }}
-            />
-          </label>
-          {extracting && (
-            <span className="text-xs text-slate-500" data-testid="counter-extracting">
-              Extracting text from {filename ?? "your file"}…
-            </span>
-          )}
-          {filename && !extracting && (
-            <span className="text-xs font-medium text-slate-700">Attached: {filename}</span>
-          )}
-          <span className="text-[11px] text-[var(--muted)] ml-auto">
-            Parsed in your browser — the file is not uploaded.
-          </span>
-        </div>
-
         {error && <ErrorBox message={error} />}
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -225,7 +196,7 @@ function ReportView({ report }: { report: CounterReviewResponse }) {
   return (
     <div className="mt-6 space-y-4" data-testid="counter-report">
       <Card>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
           Review summary
         </div>
         <p className="text-sm text-slate-800 leading-relaxed" data-testid="counter-summary">
@@ -269,7 +240,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
           </h3>
           <span
             data-testid="counter-status-chip"
-            className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
+            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${counterStatusColor(a.status)}`}
           >
             {COUNTER_STATUS_LABEL[a.status]}
           </span>
@@ -277,7 +248,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
 
         {a.matched_position && (
           <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               What their draft does
             </div>
             <p className="text-sm text-slate-800 whitespace-pre-wrap" data-testid="counter-matched">
@@ -289,7 +260,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
         {a.evidence_quote
           ? (
             <div className="mb-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                 Their language
               </div>
               <blockquote
@@ -308,7 +279,7 @@ function AssessmentCard({ assessment: a }: { assessment: CounterAssessment }) {
 
         {a.deviation_note && (
           <div className="mb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               How it deviates
             </div>
             <p className="text-sm text-slate-700 whitespace-pre-wrap" data-testid="counter-deviation">

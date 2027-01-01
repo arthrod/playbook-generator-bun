@@ -10,7 +10,7 @@ const USE_QUOTE =
 const COMPELLED_QUOTE =
   "Recipient may disclose Confidential Information to the extent required by law, provided Recipient gives prompt written notice (where legally permitted) and cooperates with efforts to seek protective treatment.";
 
-/** Fictional sample stored in SQLite so the public library has a playbook to open. */
+/** Sample stored in SQLite so the public library has a playbook to open. */
 export function demoPlaybook(): PlaybookRecord {
   return {
     name: "Sample mutual NDA",
@@ -22,11 +22,11 @@ export function demoPlaybook(): PlaybookRecord {
       our_side: "disclosing party",
       contract_type: "mutual NDA",
       granularity: "default",
-      notes: "Sample stored for the public demo. Acme Corp and Recipient are fictional.",
+      notes: "Review from the disclosing party’s perspective.",
       governing_law: "Delaware",
     },
     summary:
-      "Sample playbook for a fictional mutual NDA. It is stored in this val's SQLite database so the library has a record to open.",
+      "Mutual NDA negotiating positions. Use the source quotations to check each negotiating position.",
     ai_notes: "Written as a demo record. It was not produced by a live model call.",
     source_filename: "sample-mutual-nda.txt",
     source_excerpt: [TERM_QUOTE, USE_QUOTE, COMPELLED_QUOTE].join("\n\n"),

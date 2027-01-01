@@ -221,10 +221,11 @@ export class JubarteDocxEngine implements DocxEngine {
       const level = parseHeadingLevel(p.style);
       const trimmedText = p.text.trim();
       if (level !== null && trimmedText.length > 0) {
-        let lastHeading = headingStack.at(-1);
-        while (lastHeading && lastHeading.level >= level) {
+        while (
+          headingStack.length > 0 &&
+          headingStack[headingStack.length - 1]!.level >= level
+        ) {
           headingStack.pop();
-          lastHeading = headingStack.at(-1);
         }
         headingStack.push({ level, title: trimmedText });
       }
@@ -237,11 +238,6 @@ export class JubarteDocxEngine implements DocxEngine {
     });
   }
 
-  /**
-   * Validates each anchor as an exact, unique match in its paragraph of the
-   * input DOCX before delegating edits to Jubarte with the revision policy.
-   * Throws AnchorError for a missing paragraph or a missing or ambiguous anchor.
-   */
   async applyPlan(
     bytes: Uint8Array,
     ops: EditOp[],
@@ -253,7 +249,8 @@ export class JubarteDocxEngine implements DocxEngine {
       paragraphById.set(para.id, para);
     }
 
-    for (const [i, op] of ops.entries()) {
+    for (let i = 0; i < ops.length; i += 1) {
+      const op = ops[i]!;
       const target = paragraphById.get(op.paragraphId);
       if (!target) {
         throw new AnchorError("PARAGRAPH_NOT_FOUND", op, i, 0);
@@ -276,22 +273,10 @@ export class JubarteDocxEngine implements DocxEngine {
           `Operation #${i} (${op.op} on ${op.paragraphId}) requires a string newText`,
         );
       }
-      if (op.op === "comment" && !op.comment_in_redline?.trim()) {
-        // internal_comment must never be embedded, so a comment op without
-        // counterparty-facing text has nothing to place in the DOCX.
-        throw new Error(
-          `Operation #${i} (comment on ${op.paragraphId}) requires a non-empty comment_in_redline`,
-        );
-      }
     }
 
     const trimmedGeneralComment = opts.generalComment?.trim() ?? "";
-    const existingRevisions = opts.existingRevisions ?? "keep";
-    if (
-      ops.length === 0 &&
-      trimmedGeneralComment.length === 0 &&
-      existingRevisions === "keep"
-    ) {
+    if (ops.length === 0 && trimmedGeneralComment.length === 0) {
       return new Uint8Array(bytes);
     }
 
@@ -315,7 +300,7 @@ export class JubarteDocxEngine implements DocxEngine {
     const plan: JubartePlan = {
       schema_version: 1,
       author: opts.author,
-      existing_revisions: existingRevisions,
+      existing_revisions: opts.existingRevisions ?? "keep",
       operations,
     };
 
