@@ -13,7 +13,7 @@
     "docx": "9.5.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
-    "jubarte-wasm": "^0.20.0",
+    "jubarte-wasm": "^0.21.0",
     "openai": "^7.65.0",
     "partial-json": "^0.1.7",
     "tiktoken": "^1.0.22",
