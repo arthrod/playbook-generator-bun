@@ -1,5 +1,4 @@
 import OpenAI from "openai";
-import { traceModelCall } from "../server/model-trace.ts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -20,6 +19,8 @@ export interface OpenRouterClientOptions {
   appTitle?: string;
   timeoutMs?: number;
   maxRetries?: number;
+  /** Replaces the network call, e.g. to route it through a gateway. */
+  fetch?: typeof fetch;
   envPaths?: string[];
 }
 
@@ -31,7 +32,7 @@ export interface OpenRouterConfig {
   defaultHeaders: Record<string, string>;
 }
 
-const REPO_ROOT = join(import.meta.dir, "..", "..");
+const REPO_ROOT = join(import.meta.dir ?? ".", "..", "..");
 
 /**
  * Reads a single key from a dotenv-formatted file without mutating process.env
@@ -68,8 +69,7 @@ export function readEnvKeyFromFile(filePath: string, key: string): string {
 
 /**
  * Resolves the OpenRouter API key from explicit override, process.env,
- * repo-local `.env`, or home `~/.env`. `OPENAI_API_KEY` is deliberately not a
- * fallback: an OpenAI credential must never be sent to OpenRouter.
+ * repo-local `.env`, home `~/.env`, or fallback `OPENAI_API_KEY`.
  * Never logs or returns secret values in errors.
  */
 export function resolveOpenRouterApiKey(
@@ -90,6 +90,9 @@ export function resolveOpenRouterApiKey(
     const val = readEnvKeyFromFile(filePath, "OPENROUTER_API_KEY");
     if (val) return val;
   }
+
+  const fromOpenAiEnv = process.env.OPENAI_API_KEY?.trim();
+  if (fromOpenAiEnv) return fromOpenAiEnv;
 
   return "";
 }
@@ -115,6 +118,7 @@ export function getOpenRouterConfig(
   const baseURL =
     opts?.baseURL?.trim() ||
     process.env.OPENROUTER_BASE_URL?.trim() ||
+    process.env.OPENAI_BASE_URL?.trim() ||
     DEFAULT_OPENROUTER_BASE_URL;
   const model = getOpenRouterModel(opts?.model);
   const defaultHeaders: Record<string, string> = {
@@ -147,37 +151,30 @@ export function createOpenRouterClient(opts?: OpenRouterClientOptions): OpenAI {
       "OPENROUTER_API_KEY is not configured in environment or .env",
     );
   }
-  const client = new OpenAI({
+  return new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
     defaultHeaders: config.defaultHeaders,
-    timeout: opts?.timeoutMs ?? 60_000,
+    timeout: opts?.timeoutMs ?? 600_000,
+    ...(opts?.fetch ? { fetch: opts.fetch } : {}),
     maxRetries: opts?.maxRetries ?? 1,
   });
-  // Every chat completion is recorded in full in the caller's session log
-  // when it runs inside withModelTrace() (src/server/model-trace.ts).
-  const completions = client.chat.completions;
-  const create = completions.create.bind(completions);
-  completions.create = ((body: Parameters<typeof create>[0], options?: Parameters<typeof create>[1]) =>
-    traceModelCall(body, () => create(body, options))) as typeof completions.create;
-  return client;
 }
 
 /**
- * Parses JSON content returned by an LLM, unwrapping one markdown code fence
- * (```json ... ```) when a free model wraps its JSON in one. The fence may sit
- * on its own lines or on the same line as the JSON. Linear time: only the
- * leading and trailing fence markers are stripped, no backtracking search.
+ * Parses JSON content returned by an LLM, gracefully unwrapping a single
+ * markdown code fence (```json ... ```) if a free model emits one around JSON.
  */
 export function parseJsonContent(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch (originalError) {
     const trimmed = raw.trim();
-    if (trimmed.length >= 6 && trimmed.startsWith("```") && trimmed.endsWith("```")) {
-      let inner = trimmed.slice(3, -3);
-      if (/^json/i.test(inner)) inner = inner.slice(4);
-      return JSON.parse(inner);
+    const fenceMatch = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(
+      trimmed,
+    );
+    if (fenceMatch) {
+      return JSON.parse(fenceMatch[1]);
     }
     throw originalError;
   }

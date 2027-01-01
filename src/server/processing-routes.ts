@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { callerIp, createLimiter } from "../../backend/ratelimit.ts";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -13,11 +12,10 @@ import {
 } from "../../playbooks/catalog.ts";
 import type { ProcessingRepos } from "../db/repo/index.ts";
 import { setReviewRuntimeContext } from "./runtime-context.ts";
-import { reviewAccess, type ReviewAccessEnv, sessionLogKey } from "./review-access.ts";
 import { recordSessionLog } from "./session-logs.ts";
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
-const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024; // headroom for Content-Length pre-check
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PLAYBOOK_ID_RE = /^[a-zA-Z0-9._-]{1,128}$/;
@@ -33,27 +31,16 @@ export interface ProcessingRoutesOptions {
     | (() => Promise<PreviewRenderer | null> | PreviewRenderer | null);
   /** Max uploaded file size in bytes (default 25 MB). */
   maxUploadBytes?: number;
-  /** Reads the configured admin token at request time. */
-  getAdminToken?: () => string | undefined;
-  /**
-   * Visitor upload caps (admins are exempt): `perIp` per caller and `global`
-   * across all visitors, each per `windowMs`. Default 8 / 40 per 10 minutes.
-   */
-  uploadLimits?: { perIp: number; global: number; windowMs: number };
 }
 
 function buildSafeRedlinedFilename(originalName: string): string {
-  const base =
-    originalName
-      .split(/[\\/]/)
-      .pop()
-      ?.replace(/\.(docx|pdf)$/i, "")
-      .replace(/[^a-zA-Z0-9._-]/g, "_") ?? "";
-  let start = 0;
-  let end = base.length;
-  while (start < end && base[start] === "_") start++;
-  while (end > start && base[end - 1] === "_") end--;
-  const stem = base.slice(start, Math.min(end, start + 120)) || "document";
+  const base = originalName
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.(docx|pdf)$/i, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const stem = base && base.length > 0 ? base : "document";
   return `${stem}-redlined.docx`;
 }
 
@@ -65,10 +52,6 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
 
   if (typeof o.id !== "string" || !PLAYBOOK_ID_RE.test(o.id.trim())) {
     return "id must be a non-empty string matching /^[a-zA-Z0-9._-]{1,128}$/";
-  }
-  const id = o.id.trim();
-  if (id === UNIVERSAL_PLAYBOOK_ALIAS) {
-    return `id is a reserved alias; use ${UNIVERSAL_PLAYBOOK_ID}`;
   }
   if (typeof o.title !== "string" || !o.title.trim()) {
     return "title must be a non-empty string";
@@ -94,7 +77,7 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
   }
 
   return {
-    id,
+    id: o.id.trim(),
     title: o.title.trim(),
     description: o.description.trim(),
     isUniversal: o.isUniversal,
@@ -103,82 +86,31 @@ function validateCatalogPlaybookBody(body: unknown): CatalogPlaybook | string {
   };
 }
 
-export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<ReviewAccessEnv> {
-  const app = new Hono<ReviewAccessEnv>();
+export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono {
+  const app = new Hono();
   const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
-  const maxBodyBytes = maxUploadBytes + MULTIPART_OVERHEAD_BYTES;
-  const limits = options.uploadLimits ?? { perIp: 8, global: 40, windowMs: 600_000 };
-  const uploadLimiter = createLimiter(Date.now, {
-    perIpOnly: true,
-    maxPerIp: limits.perIp,
-    perIpWindowMs: limits.windowMs,
-  });
-  // One shared bucket: a ceiling that per-IP rotation cannot get around.
-  const uploadCeiling = createLimiter(Date.now, {
-    perIpOnly: true,
-    maxPerIp: limits.global,
-    perIpWindowMs: limits.windowMs,
-  });
-  const ALL_VISITORS = "*";
   const reposOption = options.repos;
   const getRepos: () => ProcessingRepos =
     typeof reposOption === "function" ? reposOption : () => reposOption;
 
-  app.use("/api/reviews/*", reviewAccess(options.getAdminToken));
-
-  function getAccessibleReview(repos: ProcessingRepos, id: string, ownerHash: string | null) {
-    if (ownerHash !== null && repos.reviews.getOwner(id) !== ownerHash) return null;
-    return repos.reviews.getById(id);
-  }
-
   // 1. POST /api/reviews — multipart upload (.docx / .pdf) + optional playbookId
   app.post("/api/reviews", async (c) => {
-    const ownerHash = c.get("reviewOwnerHash");
-    const ip = callerIp(c);
-    const tooMany = (retryAfterS?: number) => {
-      c.header("Retry-After", String(retryAfterS ?? 60));
-      return c.json({ error: "Too many uploads. Try again later." }, 429);
-    };
-    // Refuse early (before reading the body) when the caller is already over
-    // a cap; a slot is spent only once the upload has been validated below.
-    if (ownerHash !== null) {
-      const ceiling = uploadCeiling.peek(ALL_VISITORS);
-      if (!ceiling.ok) return tooMany(ceiling.retryAfterS);
-      const mine = uploadLimiter.peek(ip);
-      if (!mine.ok) return tooMany(mine.retryAfterS);
-    }
-
     const contentLengthHeader = c.req.header("content-length");
-    if (Number(contentLengthHeader) > maxBodyBytes) {
-      return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+    if (contentLengthHeader !== undefined) {
+      const contentLength = Number(contentLengthHeader);
+      if (
+        Number.isFinite(contentLength) &&
+        contentLength > maxUploadBytes + MULTIPART_OVERHEAD_BYTES
+      ) {
+        return c.json({ error: "uploaded file exceeds maximum size" }, 413);
+      }
     }
 
-    const reader = c.req.raw.body?.getReader();
-    if (!reader) {
-      return c.json({ error: "expected multipart/form-data body" }, 400);
-    }
     let formData: FormData;
     try {
-      const body = new Bun.ArrayBufferSink();
-      body.start();
-      let size = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > maxBodyBytes) {
-          void reader.cancel().catch(() => {});
-          return c.json({ error: "uploaded file exceeds maximum size" }, 413);
-        }
-        body.write(value);
-      }
-      formData = await new Response(body.end(), {
-        headers: c.req.raw.headers,
-      }).formData();
+      formData = await c.req.formData();
     } catch {
       return c.json({ error: "expected multipart/form-data body" }, 400);
-    } finally {
-      reader.releaseLock();
     }
 
     const file = formData.get("file");
@@ -245,13 +177,6 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
       return c.json({ error: "uploaded file exceeds maximum size" }, 413);
     }
 
-    if (ownerHash !== null) {
-      const mine = uploadLimiter.take(ip);
-      if (!mine.ok) return tooMany(mine.retryAfterS);
-      const ceiling = uploadCeiling.take(ALL_VISITORS);
-      if (!ceiling.ok) return tooMany(ceiling.retryAfterS);
-    }
-
     const { review } = repos.createReviewWithJob(
       {
         file_name: fileName,
@@ -261,11 +186,9 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
         status: "queued",
       },
       bytes,
-      undefined,
-      ownerHash ?? undefined,
     );
 
-    const sessionId = sessionLogKey(c) ?? undefined;
+    const sessionId = c.req.header("x-session-id")?.trim() || undefined;
     const byokApiKey = c.req.header("x-openrouter-api-key")?.trim() || undefined;
     const byokModel = c.req.header("x-openrouter-model")?.trim() || undefined;
     setReviewRuntimeContext(review.id, {
@@ -293,15 +216,14 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
   // 2. GET /api/reviews — list reviews newest first
   app.get("/api/reviews", (c) => {
     const repos = getRepos();
-    const ownerHash = c.get("reviewOwnerHash");
-    const list = ownerHash === null ? repos.reviews.list() : repos.reviews.listByOwner(ownerHash);
+    const list = repos.reviews.list();
     return c.json(list, 200);
   });
 
   // 3. GET /api/reviews/:id — fetch single review
   app.get("/api/reviews/:id", (c) => {
     const repos = getRepos();
-    const review = getAccessibleReview(repos, c.req.param("id"), c.get("reviewOwnerHash"));
+    const review = repos.reviews.getById(c.req.param("id"));
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }
@@ -312,7 +234,7 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
   app.get("/api/reviews/:id/docx", (c) => {
     const repos = getRepos();
     const id = c.req.param("id");
-    const review = getAccessibleReview(repos, id, c.get("reviewOwnerHash"));
+    const review = repos.reviews.getById(id);
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }
@@ -347,7 +269,7 @@ export function createProcessingRoutes(options: ProcessingRoutesOptions): Hono<R
   app.get("/api/reviews/:id/preview.pdf", async (c) => {
     const repos = getRepos();
     const id = c.req.param("id");
-    const review = getAccessibleReview(repos, id, c.get("reviewOwnerHash"));
+    const review = repos.reviews.getById(id);
     if (!review) {
       return c.json({ error: "review not found" }, 404);
     }

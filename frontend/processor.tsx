@@ -1,10 +1,12 @@
+import { extractPdfText } from "./fileextract";
+import type { CounterReviewResponse } from "../shared/counter";
+import { DocumentExport } from "./document_export";
 import { Fragment, h, type TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
 import { buildSessionHeaders } from "./session_config.ts";
 import { logClientEvent } from "./session_logs.ts";
-import { type DemoFixtureName, SAMPLE_DOCUMENTS } from "./demo_hub.tsx";
-import { openModelTranscript } from "./transcript.tsx";
+import type { DemoFixtureName } from "./demo_hub.tsx";
 import type {
   CatalogPlaybook,
   CreateReviewResponse,
@@ -14,8 +16,6 @@ import type {
 } from "../shared/processing_types.ts";
 
 interface ProcessorScreenProps {
-  token: string;
-  onTokenChange: (token: string) => void;
   onBack: () => void;
   onOpenHub?: () => void;
   onOpenLibrary?: () => void;
@@ -25,37 +25,6 @@ interface ProcessorScreenProps {
 }
 
 const POLL_INTERVAL_MS = 1200;
-const MAX_POLL_INTERVAL_MS = 9600;
-
-async function fetchReviewResponse(path: string, token: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(path, {
-    ...init,
-    headers: buildSessionHeaders(
-      token ? { Authorization: `Bearer ${token}` } : undefined,
-      { withLlmCredentials: path === "/api/reviews" && init?.method === "POST" },
-    ),
-  });
-  const isUpload = init?.method === "POST";
-  if (res.ok || (!isUpload && res.status !== 401 && res.status !== 503)) return res;
-
-  let message: string;
-  if (res.status === 401) {
-    message = "Admin access token was rejected. Forget it and enter the token for this deployment.";
-  } else {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    message = body?.error === "preview renderer unavailable"
-      ? "The PDF preview renderer is unavailable."
-      : body?.error || (isUpload ? `Upload failed (${res.status})` : `HTTP ${res.status}`);
-  }
-  if (isUpload) {
-    logClientEvent("error", "processor.upload.error", { status: res.status, error: message });
-  }
-  throw new Error(message);
-}
-
-function isProcessing(review: ReviewRecord): boolean {
-  return review.status === "queued" || review.status === "running";
-}
 
 function formatCategoryLabel(category: DocumentCategory): string {
   switch (category) {
@@ -118,8 +87,6 @@ function formatStatusLabel(review: ReviewRecord): string {
 }
 
 export function ProcessorScreen({
-  token,
-  onTokenChange,
   onBack,
   onOpenHub,
   onOpenLibrary,
@@ -127,56 +94,170 @@ export function ProcessorScreen({
   onOpenSettings,
   initialFixture,
 }: ProcessorScreenProps) {
-  const [enteredToken, setEnteredToken] = useState("");
+  const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
+  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
+  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [loadingFixture, setLoadingFixture] = useState<DemoFixtureName | null>(null);
+  const [loadingFixture, setLoadingFixture] = useState<string | null>(null);
+  const [report, setReport] = useState<{file: File; playbook: string; tokens:number; review:CounterReviewResponse} | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const fixtureRequest = useRef<AbortController | null>(null);
+  const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   async function loadSampleFixture(name: DemoFixtureName): Promise<void> {
-    fixtureRequest.current?.abort();
-    const controller = new AbortController();
-    fixtureRequest.current = controller;
-    const { signal } = controller;
     setErrorMessage(null);
     setLoadingFixture(name);
     try {
       const res = await fetch(`/api/demo/fixtures/${encodeURIComponent(name)}`, {
         headers: buildSessionHeaders(),
-        signal,
       });
       if (!res.ok) {
         throw new Error(`Could not load sample fixture ${name} (${res.status})`);
       }
       const blob = await res.blob();
-      if (signal.aborted) return;
       const file = new File([blob], name, {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       });
       setSelectedFile(file);
       logClientEvent("info", "processor.sample_loaded", { fixture: name, bytes: file.size });
     } catch (err: unknown) {
-      if (!signal.aborted) setErrorMessage(err instanceof Error ? err.message : String(err));
+      setErrorMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      if (!signal.aborted) setLoadingFixture(null);
+      setLoadingFixture(null);
+    }
+  }
+
+  async function fetchPlaybooks(): Promise<void> {
+    try {
+      const res = await fetch("/api/processing/playbooks", {
+        headers: buildSessionHeaders(),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as CatalogPlaybook[];
+      if (Array.isArray(data)) {
+        setPlaybooks(data);
+      }
+    } catch {
+      // ignore transient load error
+    }
+  }
+
+  async function fetchReviews(): Promise<void> {
+    try {
+      const res = await fetch("/api/reviews", {
+        headers: buildSessionHeaders(),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as ReviewRecord[];
+      if (Array.isArray(data)) {
+        setReviews(data);
+        setSelectedReviewId((prev) => {
+          if (prev && data.some((r) => r.id === prev)) return prev;
+          return data.length > 0 ? data[0]!.id : null;
+        });
+      }
+    } catch {
+      // ignore transient poll error
     }
   }
 
   useEffect(() => {
+    void fetchPlaybooks();
+    void fetchReviews();
+  }, []);
+
+  useEffect(() => {
     if (initialFixture) {
       void loadSampleFixture(initialFixture);
-    } else {
-      setLoadingFixture(null);
     }
-    return () => fixtureRequest.current?.abort();
   }, [initialFixture]);
 
-  function forgetToken() {
-    fixtureRequest.current?.abort();
-    setSelectedFile(null);
-    setLoadingFixture(null);
+  const hasActiveJobs = reviews.some(
+    (r) => r.status === "queued" || r.status === "running",
+  );
+
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    const timer = window.setInterval(() => {
+      void fetchReviews();
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [hasActiveJobs]);
+
+  async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
     setErrorMessage(null);
-    onTokenChange("");
+    if (!selectedFile) {
+      setErrorMessage("Please select a .docx or .pdf file to process.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      if (import.meta.env?.PROD) {
+        const file = selectedFile;
+        setReport(null);
+        const agreement = /\.pdf$/i.test(file.name)
+          ? await extractPdfText(file)
+          : (await (await (await import("./document_engine")).loadDocumentEngine()).readParagraphs(new Uint8Array(await file.arrayBuffer()))).map(p => p.text).join("\n\n");
+        const res = await fetch("/api/agreement/review", {
+          method:"POST", headers:buildSessionHeaders({"Content-Type":"application/json"}),
+          body:JSON.stringify({agreement, playbookId:selectedPlaybookId || undefined}),
+        });
+        const data = await res.json();
+        if (!res.ok) throw Error(data.error || "Agreement review failed.");
+        setReport({file, playbook:data.playbook, tokens:data.tokens, review:data.review});
+        return;
+      }
+      const form = new FormData();
+      form.append("file", selectedFile);
+      if (selectedPlaybookId.trim() !== "") {
+        form.append("playbookId", selectedPlaybookId.trim());
+      }
+
+      logClientEvent("info", "processor.upload.start", {
+        fileName: selectedFile.name,
+        bytes: selectedFile.size,
+        playbookId: selectedPlaybookId.trim() || "auto",
+      });
+
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: buildSessionHeaders(),
+        body: form,
+      });
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const msg = body?.error || `Upload failed (${res.status})`;
+        logClientEvent("error", "processor.upload.error", { status: res.status, error: msg });
+        throw new Error(msg);
+      }
+
+      const created = (await res.json()) as CreateReviewResponse;
+      logClientEvent("info", "processor.upload.queued", { reviewId: created.reviewId });
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setShowPdfPreview(false);
+      await fetchReviews();
+      setSelectedReviewId(created.reviewId);
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const selectedReview =
+    reviews.find((r) => r.id === selectedReviewId) ?? null;
+
+  const playbookTitleById = new Map<string, string>();
+  for (const pb of playbooks) {
+    playbookTitleById.set(pb.id, pb.title);
   }
 
   return (
@@ -196,13 +277,13 @@ export function ProcessorScreen({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex-1 min-w-[280px]">
               <p className="app-eyebrow">
-                / Playbook processing pipeline <span>·</span> 15-way auto-detect <span>·</span> Deliverable redlines
+                / Playbook processing pipeline <span>·</span> 13-way auto-detect <span>·</span> Deliverable redlines
               </p>
               <h1>
                 Process &amp; <mark>Redline Agreement</mark>.
               </h1>
               <p>
-                Upload a DOCX or PDF. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
+                Choose a sample agreement. Auto-Detect routes across 10 agreement playbooks plus universal rules, detects counterparty redlines and comments, and separates internal attorney notes from deliverable DOCX comments.
               </p>
             </div>
             <div className="shrink-0">
@@ -211,250 +292,11 @@ export function ProcessorScreen({
           </div>
         </section>
 
-        <p className="text-sm text-[var(--muted)]">
-          {token ? "Admin: all reviews" : "Showing your uploads only"}
-        </p>
-        {token ? (
-          <button type="button" onClick={forgetToken} className="text-xs underline">Forget access token</button>
-        ) : (
-          <Card>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (enteredToken.trim()) {
-                onTokenChange(enteredToken.trim());
-                setEnteredToken("");
-              }
-            }}>
-              <label htmlFor="processor-token" className="block text-sm font-semibold mb-2">Admin token (optional) - shows all reviews</label>
-              <input id="processor-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
-              <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Enable admin access</PrimaryButton>
-            </form>
-          </Card>
-        )}
-        <ProcessorWorkspace
-          key={token}
-          token={token}
-          selectedFile={selectedFile}
-          onFileChange={setSelectedFile}
-          loadingFixture={loadingFixture}
-          onLoadFixture={loadSampleFixture}
-          errorMessage={errorMessage}
-          onError={setErrorMessage}
-        />
-      </main>
-    </div>
-  );
-}
-
-interface ProcessorWorkspaceProps {
-  token: string;
-  selectedFile: File | null;
-  onFileChange: (file: File | null) => void;
-  loadingFixture: DemoFixtureName | null;
-  onLoadFixture: (name: DemoFixtureName) => Promise<void>;
-  errorMessage: string | null;
-  onError: (message: string | null) => void;
-}
-
-function ProcessorWorkspace({
-  token,
-  selectedFile,
-  onFileChange,
-  loadingFixture,
-  onLoadFixture,
-  errorMessage,
-  onError,
-}: ProcessorWorkspaceProps) {
-  const [playbooks, setPlaybooks] = useState<CatalogPlaybook[]>([]);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [reviewsError, setReviewsError] = useState<string | null>(null);
-  const [reviewSelection, setReviewSelection] = useState<{
-    id: string | null;
-    pendingIds: string[];
-  }>({ id: null, pendingIds: [] });
-  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>("");
-  const [uploading, setUploading] = useState(false);
-  const [visitorSessionReady, setVisitorSessionReady] = useState(Boolean(token));
-  const [requestController] = useState(() => new AbortController());
-  const { signal } = requestController;
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const latestReviewsRequest = useRef(0);
-
-  async function fetchPlaybooks(): Promise<void> {
-    setCatalogError(null);
-    try {
-      const res = await fetch("/api/processing/playbooks", {
-        headers: buildSessionHeaders(),
-        signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CatalogPlaybook[];
-      if (signal.aborted) return;
-      if (!Array.isArray(data)) throw new Error("Invalid response");
-      setPlaybooks(data);
-    } catch (err: unknown) {
-      if (signal.aborted) return;
-      const detail = err instanceof Error ? err.message : String(err);
-      setCatalogError(`Could not load playbook catalog. ${detail}`);
-    }
-  }
-
-  async function fetchReviews(detailId?: string): Promise<boolean | undefined> {
-    const request = ++latestReviewsRequest.current;
-    const isCurrent = () => !signal.aborted && request === latestReviewsRequest.current;
-    try {
-      const res = await fetchReviewResponse("/api/reviews", token, { signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as ReviewRecord[];
-      if (!isCurrent()) return;
-      if (!Array.isArray(data)) throw new Error("Invalid response");
-      const listedIds = new Set(data.map((review) => review.id));
-      setReviews(data);
-      setReviewSelection((prev) => {
-        const pendingIds = prev.pendingIds.filter((id) => !listedIds.has(id));
-        const keepSelection = prev.id !== null && (listedIds.has(prev.id) || pendingIds.includes(prev.id));
-        return { id: keepSelection ? prev.id : data[0]?.id ?? null, pendingIds };
-      });
-      if (detailId && data.some((review) => review.id === detailId && isProcessing(review))) {
-        const detailRes = await fetchReviewResponse(`/api/reviews/${encodeURIComponent(detailId)}`, token, { signal });
-        if (!detailRes.ok) throw new Error(`HTTP ${detailRes.status}`);
-        const detail = (await detailRes.json()) as ReviewRecord;
-        if (!isCurrent()) return;
-        setReviews((prev) => prev.map((review) => review.id === detailId ? detail : review));
-      }
-      setReviewsError(null);
-      return true;
-    } catch (err: unknown) {
-      if (!isCurrent()) return;
-      const detail = err instanceof Error ? err.message : String(err);
-      setReviewsError(`Could not refresh reviews. ${detail}`);
-      return false;
-    }
-  }
-
-  useEffect(() => {
-    void fetchPlaybooks();
-    // Let the initial response establish the cookie before another visitor request.
-    void fetchReviews().then(() => {
-      if (!signal.aborted) setVisitorSessionReady(true);
-    });
-    return () => requestController.abort();
-  }, []);
-
-  const selectedReview = reviews.find((r) => r.id === reviewSelection.id) ?? null;
-  const activeReviewId = selectedReview && isProcessing(selectedReview) ? selectedReview.id : undefined;
-  const shouldPoll = reviewSelection.pendingIds.length > 0 || reviews.some(isProcessing);
-
-  useEffect(() => {
-    if (!shouldPoll) return;
-    let stopped = false;
-    let delay = POLL_INTERVAL_MS;
-    async function poll() {
-      const refreshed = await fetchReviews(activeReviewId);
-      if (stopped) return;
-      if (refreshed === true) delay = POLL_INTERVAL_MS;
-      if (refreshed === false) delay = Math.min(delay * 2, MAX_POLL_INTERVAL_MS);
-      timer = window.setTimeout(poll, delay);
-    }
-    let timer = window.setTimeout(poll, delay);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
-  }, [shouldPoll, activeReviewId]);
-
-  async function handleSubmit(e: TargetedSubmitEvent<HTMLFormElement>): Promise<void> {
-    e.preventDefault();
-    if (!visitorSessionReady || uploading || loadingFixture !== null) return;
-    onError(null);
-    if (!selectedFile) {
-      onError("Please select a .docx or .pdf file to process.");
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const form = new FormData();
-      form.append("file", selectedFile);
-      if (selectedPlaybookId.trim() !== "") {
-        form.append("playbookId", selectedPlaybookId.trim());
-      }
-
-      logClientEvent("info", "processor.upload.start", {
-        fileName: selectedFile.name,
-        bytes: selectedFile.size,
-        playbookId: selectedPlaybookId.trim() || "auto",
-      });
-
-      const res = await fetchReviewResponse("/api/reviews", token, {
-        method: "POST",
-        body: form,
-        signal,
-      });
-
-      const created = (await res.json()) as CreateReviewResponse;
-      if (signal.aborted) return;
-      logClientEvent("info", "processor.upload.queued", { reviewId: created.reviewId });
-      onFileChange(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      setReviewSelection((prev) => ({
-        id: created.reviewId,
-        pendingIds: [...prev.pendingIds, created.reviewId],
-      }));
-      void fetchReviews();
-    } catch (err: unknown) {
-      if (!signal.aborted) onError(err instanceof Error ? err.message : String(err));
-    } finally {
-      if (!signal.aborted) setUploading(false);
-    }
-  }
-
-  const playbookTitleById = new Map<string, string>();
-  for (const pb of playbooks) {
-    playbookTitleById.set(pb.id, pb.title);
-  }
-
-  return (
-    <>
         <Card>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label
-                  htmlFor="processor-file"
-                  className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
-                >
-                  Agreement File (.docx or .pdf)
-                </label>
-                <div className="pb-file-picker">
-                  <input
-                    id="processor-file"
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".docx,.pdf"
-                    disabled={uploading || loadingFixture !== null}
-                    onChange={(e) => {
-                      const files = e.currentTarget.files;
-                      onFileChange(files?.[0] ?? null);
-                    }}
-                    className="sr-only"
-                  />
-                  <label
-                    htmlFor="processor-file"
-                    className="demo-button !py-2 !px-3.5 shrink-0 cursor-pointer"
-                  >
-                    Choose File
-                  </label>
-                  <span
-                    className={`pb-file-name${selectedFile ? " has-file" : ""}`}
-                    title={selectedFile ? selectedFile.name : "No file chosen"}
-                  >
-                    {selectedFile ? selectedFile.name : "No file chosen"}
-                  </span>
-                </div>
+                <p>{selectedFile?.name ?? "Choose a sample agreement below."}</p>
               </div>
 
               <div>
@@ -470,7 +312,7 @@ function ProcessorWorkspace({
                   onChange={(e) => setSelectedPlaybookId(e.currentTarget.value)}
                   className="block w-full min-h-[44px] px-3 py-2 text-sm text-[var(--ink)]"
                 >
-                  <option value="">Auto-detect the playbook</option>
+                  <option value="">Auto-Detect (13-Way Decision Model)</option>
                   {playbooks.map((pb) => (
                     <option key={pb.id} value={pb.id}>
                       {pb.title}
@@ -478,45 +320,76 @@ function ProcessorWorkspace({
                     </option>
                   ))}
                 </select>
-                {catalogError && (
-                  <div className="mt-2 space-y-2">
-                    <ErrorBox message={catalogError} />
-                    <GhostButton onClick={() => void fetchPlaybooks()}>Retry catalog</GhostButton>
-                  </div>
-                )}
               </div>
             </div>
 
             {errorMessage && <ErrorBox message={errorMessage} />}
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+              <span className="pb-mono-label text-[10px] text-[var(--muted)]">
                 Quick demo files:
               </span>
-              {SAMPLE_DOCUMENTS.map((sample) => (
-                <button
-                  key={sample.file}
-                  type="button"
-                  disabled={uploading || loadingFixture !== null}
-                  onClick={() => void onLoadFixture(sample.file)}
-                  className={`pb-badge${sample.badge === "ok" ? "" : ` pb-badge-${sample.badge}`} hover:bg-[var(--mark)] cursor-pointer`}
-                >
-                  {loadingFixture === sample.file ? "Loading…" : sample.label}
-                </button>
-              ))}
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("lp-side-letter.docx")}
+                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "lp-side-letter.docx" ? "Loading…" : "LP Side Letter"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("vendor-ai-terms.docx")}
+                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "vendor-ai-terms.docx" ? "Loading…" : "AI Vendor Terms"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("small.docx")}
+                className="pb-badge hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "small.docx" ? "Loading…" : "Clean NDA (small.docx)"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("counterparty-redlined.docx")}
+                className="pb-badge pb-badge-warn hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "counterparty-redlined.docx"
+                  ? "Loading…"
+                  : "Counterparty Turn"}
+              </button>
+              <button
+                type="button"
+                disabled={loadingFixture !== null}
+                onClick={() => void loadSampleFixture("not-legal.docx")}
+                className="pb-badge pb-badge-err hover:bg-[var(--mark)] cursor-pointer"
+              >
+                {loadingFixture === "not-legal.docx" ? "Loading…" : "Non-Legal Recipe"}
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-rule-top">
               <span className="pb-mono-label text-[11px] text-[var(--muted)]">
                 {playbooks.length} playbooks loaded in catalog
               </span>
-              <PrimaryButton type="submit" disabled={!visitorSessionReady || uploading || loadingFixture !== null || !selectedFile}>
+              <PrimaryButton type="submit" disabled={uploading || !selectedFile}>
                 {uploading ? "Uploading…" : "Submit for Processing"}
               </PrimaryButton>
             </div>
           </form>
         </Card>
 
+        {report && selectedFile === report.file && <Card className="space-y-3"><h2>{report.playbook}</h2>
+          <p>{report.tokens.toLocaleString()} agreement tokens</p><p>{report.review.summary}</p>
+          {report.review.assessments.map(a => <details key={a.rule_id}><summary>{a.topic} · {a.status}</summary>
+            <blockquote>{a.evidence_quote}</blockquote><p>{a.deviation_note}</p><p>{a.escalate_when}</p></details>)}
+        </Card>}
+        {selectedFile && /\.docx$/i.test(selectedFile.name) && <DocumentExport key={selectedFile.name + selectedFile.lastModified} file={selectedFile} assessments={report?.file === selectedFile ? report.review.assessments : undefined}/>}
         <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] gap-6 items-start">
           <Card className="!p-5">
             <div className="flex items-center justify-between gap-2 pb-3 mb-4 pb-rule-bottom">
@@ -525,7 +398,6 @@ function ProcessorWorkspace({
               </h2>
               <button
                 type="button"
-                disabled={!visitorSessionReady}
                 onClick={() => void fetchReviews()}
                 className="pb-mono-label text-[11px] text-[var(--ink)] pb-inline-link bg-transparent border-0 p-0"
               >
@@ -533,27 +405,24 @@ function ProcessorWorkspace({
               </button>
             </div>
 
-            {reviewsError && <ErrorBox message={reviewsError} />}
-            {reviewSelection.pendingIds.length > 0 && (
-              <p role="status" className="text-sm text-[var(--muted)]">Upload accepted. Waiting for the review to appear.</p>
-            )}
-
-            {reviews.length === 0 && reviewSelection.pendingIds.length === 0 && (
+            {reviews.length === 0 ? (
               <div className="border border-dashed border-[var(--faint)] bg-[var(--paper)] p-4">
                 <p className="text-sm text-[var(--muted)] m-0 leading-relaxed">
                   No documents processed yet. Upload a DOCX or PDF above to begin automated classification and redlining.
                 </p>
               </div>
-            )}
-            {reviews.length > 0 && (
+            ) : (
               <ul className="space-y-2.5 m-0 p-0 list-none" aria-live="polite">
                 {reviews.map((rev) => {
-                  const isSelected = rev.id === reviewSelection.id;
+                  const isSelected = rev.id === selectedReviewId;
                   return (
                     <li key={rev.id}>
                       <button
                         type="button"
-                        onClick={() => setReviewSelection((prev) => ({ ...prev, id: rev.id }))}
+                        onClick={() => {
+                          setSelectedReviewId(rev.id);
+                          setShowPdfPreview(false);
+                        }}
                         aria-current={isSelected ? "true" : undefined}
                         className={`pb-review-row${isSelected ? " is-selected" : ""}`}
                       >
@@ -568,7 +437,7 @@ function ProcessorWorkspace({
                           </span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                          <span className="pb-mono-label text-[11px] text-[var(--ink)]">
+                          <span className="pb-mono-label text-[10px] text-[var(--ink)]">
                             {rev.kind}
                           </span>
                           <span>·</span>
@@ -602,7 +471,7 @@ function ProcessorWorkspace({
                   Review Inspector
                 </p>
                 <p className="text-sm text-[var(--body-ink)] m-0 leading-relaxed max-w-[60ch]">
-                  Select a review from the queue to inspect its 15-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
+                  Select a review from the queue to inspect its 13-way classification, prior-draft counterparty assessment, reviewer summary, Attorney Skim View, and deliverable redlined outputs.
                 </p>
               </Card>
             ) : (
@@ -617,24 +486,14 @@ function ProcessorWorkspace({
                         ID: {selectedReview.id} · Mode: {selectedReview.selection_mode} · Created: {selectedReview.created_at}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span
-                        className={statusBadgeClass(
-                          selectedReview.status,
-                          selectedReview.outcome,
-                        )}
-                      >
-                        {formatStatusLabel(selectedReview)}
-                      </span>
-                      <button
-                        type="button"
-                        className="app-reset"
-                        onClick={() => openModelTranscript(selectedReview.id)}
-                        data-testid="review-open-transcript"
-                      >
-                        Model transcript
-                      </button>
-                    </div>
+                    <span
+                      className={`shrink-0 ${statusBadgeClass(
+                        selectedReview.status,
+                        selectedReview.outcome,
+                      )}`}
+                    >
+                      {formatStatusLabel(selectedReview)}
+                    </span>
                   </div>
 
                   {selectedReview.error && (
@@ -646,7 +505,7 @@ function ProcessorWorkspace({
                       {selectedReview.classification && (
                         <div className="pb-meta-panel space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
                               Decision Model
                             </span>
                             <span
@@ -678,7 +537,7 @@ function ProcessorWorkspace({
                           }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                            <span className="pb-mono-label text-[10px] text-[var(--muted)]">
                               Prior-Draft Assessment
                             </span>
                             <span
@@ -712,7 +571,7 @@ function ProcessorWorkspace({
 
                   {selectedReview.warnings.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="pb-mono-label text-[11px] text-[var(--muted)]">
+                      <span className="pb-mono-label text-[10px] text-[var(--muted)]">
                         Warnings:
                       </span>
                       {selectedReview.warnings.map((w) => (
@@ -740,7 +599,7 @@ function ProcessorWorkspace({
                         <h3 className="pb-mono-label text-[11px] text-[var(--ink)] m-0">
                           Attorney Skim View — Changes by Section ({selectedReview.applied_ops.length})
                         </h3>
-                        <span className="font-mono text-[11px] text-[var(--muted)]">
+                        <span className="font-mono text-[10px] text-[var(--muted)]">
                           Internal notes stay here · External comments enter DOCX
                         </span>
                       </div>
@@ -809,7 +668,7 @@ function ProcessorWorkspace({
                               </div>
 
                               <div className="pb-note-internal">
-                                <span className="pb-mono-label text-[11px] mr-2">
+                                <span className="pb-mono-label text-[10px] mr-2">
                                   Internal Attorney Note:
                                 </span>
                                 {op.internal_comment}
@@ -817,7 +676,7 @@ function ProcessorWorkspace({
 
                               {op.comment_in_redline ? (
                                 <div className="pb-note-external">
-                                  <span className="pb-mono-label text-[11px] mr-2">
+                                  <span className="pb-mono-label text-[10px] mr-2">
                                     In Deliverable Redline DOCX:
                                   </span>
                                   {op.comment_in_redline}
@@ -857,85 +716,44 @@ function ProcessorWorkspace({
 
                   {selectedReview.status === "done" &&
                     selectedReview.outcome === "redlined" && (
-                      <ReviewArtifacts key={selectedReview.id} review={selectedReview} token={token} />
+                      <div className="space-y-4 pt-4 pb-rule-top-ink">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <a
+                            href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/docx`}
+                            className="demo-button demo-button-primary"
+                          >
+                            Download Redlined DOCX
+                          </a>
+                          <a
+                            href={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="demo-button"
+                          >
+                            Open PDF Preview
+                          </a>
+                          <GhostButton
+                            onClick={() => setShowPdfPreview((prev) => !prev)}
+                          >
+                            {showPdfPreview ? "Hide Inline Preview" : "Show Inline PDF"}
+                          </GhostButton>
+                        </div>
+
+                        {showPdfPreview && (
+                          <iframe
+                            title={`PDF Preview for ${selectedReview.file_name}`}
+                            src={`/api/reviews/${encodeURIComponent(selectedReview.id)}/preview.pdf`}
+                            className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
+                          />
+                        )}
+                      </div>
                     )}
                 </div>
               </Card>
             )}
           </div>
         </div>
-    </>
-  );
-}
-
-function useReviewArtifact(path: string, token: string) {
-  const [artifact, setArtifact] = useState<{ url?: string; filename?: string; error?: string } | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let url: string | undefined;
-
-    async function load() {
-      try {
-        const res = await fetchReviewResponse(path, token, { signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        if (signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        const filename = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1];
-        setArtifact({ url, filename });
-      } catch (err: unknown) {
-        if (!signal.aborted) setArtifact({ error: err instanceof Error ? err.message : String(err) });
-      }
-    }
-
-    void load();
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [path, token]);
-
-  return artifact;
-}
-
-function ReviewArtifacts({ review, token }: { review: ReviewRecord; token: string }) {
-  const [showPdfPreview, setShowPdfPreview] = useState(false);
-  const path = `/api/reviews/${encodeURIComponent(review.id)}`;
-  const docx = useReviewArtifact(`${path}/docx`, token);
-  const pdf = useReviewArtifact(`${path}/preview.pdf`, token);
-
-  return (
-    <div className="space-y-4 pt-4 pb-rule-top-ink">
-      {(!docx || !pdf) && <p role="status" className="text-sm text-[var(--muted)]">Loading review files…</p>}
-      {docx?.error && <ErrorBox message={`Could not load redlined DOCX. ${docx.error}`} />}
-      {pdf?.error && <ErrorBox message={`Could not load PDF preview. ${pdf.error}`} />}
-      <div className="flex flex-wrap items-center gap-3">
-        {docx?.url && (
-          <a href={docx.url} download={docx.filename ?? "redlined.docx"} className="demo-button demo-button-primary">
-            Download Redlined DOCX
-          </a>
-        )}
-        {pdf?.url && (
-          <>
-            <a href={pdf.url} target="_blank" rel="noreferrer" className="demo-button">
-              Open PDF Preview
-            </a>
-            <GhostButton onClick={() => setShowPdfPreview((prev) => !prev)}>
-              {showPdfPreview ? "Hide Inline Preview" : "Show Inline PDF"}
-            </GhostButton>
-          </>
-        )}
-      </div>
-
-      {showPdfPreview && pdf?.url && (
-        <iframe
-          title={`PDF Preview for ${review.file_name}`}
-          src={pdf.url}
-          className="w-full h-[560px] border border-[var(--ink)] bg-[var(--surface)]"
-        />
-      )}
+      </main>
     </div>
   );
 }

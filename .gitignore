@@ -11,3 +11,4 @@ playbook.sqlite*
 dist/
 reports/
 coverage/
+.wrangler

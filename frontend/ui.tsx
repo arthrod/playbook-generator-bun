@@ -10,7 +10,6 @@ import { callHelp } from "./session.ts";
 import type { PlaybookBrief, Stage } from "../shared/types.ts";
 
 import { downloadSessionLogs } from "./session_logs.ts";
-import { openModelTranscript } from "./transcript.tsx";
 
 export type WorkspaceView =
   | "hub"
@@ -32,13 +31,9 @@ function AppHeader({
   rightAction,
 }: {
   activeView: WorkspaceView;
-  /** Opens the Demo Hub landing page. Omit to hide its button. */
   onOpenHub?: () => void;
-  /** Opens Playbook Builder from any workspace. Omit to hide its button. */
   onOpenBuilder?: () => void;
-  /** Opens Process & Redline from any workspace. Omit to hide its button. */
   onOpenProcessor?: () => void;
-  /** Opens My Playbooks from any workspace, including counter review. Omit to hide its button. */
   onOpenLibrary?: () => void;
   onOpenObfuscation?: () => void;
   onOpenSettings?: () => void;
@@ -121,14 +116,6 @@ function AppHeader({
               Settings
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => openModelTranscript()}
-            className="app-reset"
-            data-testid="header-open-transcript"
-          >
-            Model Transcript
-          </button>
           <button
             type="button"
             onClick={() => void downloadSessionLogs()}
@@ -392,4 +379,30 @@ function Chip({
   );
 }
 
-export { AppHeader, Card, Chip, ErrorBox, GhostButton, HelpInline, PrimaryButton, Shell };
+/** Dark site footer shown across the whole demo. Mirrors astro-arthur's SiteFooter. */
+function SiteFooter() {
+  const social = [
+    { label: "HF", href: "https://huggingface.co/arthrod" },
+    { label: "LI", href: "https://www.linkedin.com/in/arthrod" },
+    { label: "GH", href: "https://github.com/arthrod" },
+  ];
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-wrap">
+        <div className="site-footer-top">
+          <span className="site-footer-credit">© MMXXVI Arthur Souza Rodrigues · New York · São Paulo</span>
+          <div className="site-footer-social" aria-label="Elsewhere">
+            {social.map((s) => (
+              <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>{s.label}</a>
+            ))}
+          </div>
+        </div>
+        <p className="site-footer-disclaimer">
+          <strong>Attorney advertising.</strong> This website is for general informational purposes and does not create an attorney-client relationship. Legal services are provided only after conflict checks, engagement terms, and jurisdictional scope are confirmed. Prior results do not guarantee a similar outcome.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+export { AppHeader, Card, Chip, ErrorBox, GhostButton, HelpInline, PrimaryButton, Shell, SiteFooter };

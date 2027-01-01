@@ -60,8 +60,6 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
     const origDocument = globalThis.document;
     const origWindow = globalThis.window;
     const origFetch = globalThis.fetch;
-    const root = win.document.createElement("div");
-    win.document.body.appendChild(root);
 
     try {
       (globalThis as unknown as { document: unknown }).document = win.document;
@@ -89,6 +87,9 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
           headers: { "content-type": "application/json" },
         });
       };
+
+      const root = win.document.createElement("div");
+      win.document.body.appendChild(root);
 
       render(
         h(Card, {
@@ -119,7 +120,7 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.querySelector(".playbook-theme")).not.toBeNull();
       expect(root.querySelector("header.app-header")).not.toBeNull();
       expect(root.textContent).toContain("Contracts Playbook & Redline Suite");
-      expect(root.textContent).toContain("Start with a document");
+      expect(root.textContent).toContain("1-Click Sample Pipeline Demos");
 
       render(
         h(SettingsScreen, {
@@ -134,21 +135,18 @@ describe("Preact 11.2.0 Import Map & On-the-Fly Transpilation", () => {
       expect(root.querySelector("[data-testid='settings-openrouter-key']")).not.toBeNull();
       expect(root.textContent).toContain("Download Session Logs");
 
-      render(h(ProcessorScreen, { onBack: () => {}, token: "test-token", onTokenChange: () => {} }), root);
+      render(h(ProcessorScreen, { onBack: () => {} }), root);
       await new Promise((r) => setTimeout(r, 20));
       expect(root.querySelector(".playbook-theme")).not.toBeNull();
       expect(root.querySelector("header.app-header")).not.toBeNull();
       expect(root.textContent).toContain("Process & Redline Agreement");
-      expect(root.textContent).toContain("Auto-detect the playbook");
+      expect(root.textContent).toContain("Auto-Detect (13-Way Decision Model)");
+      render(null, root);
     } finally {
-      try {
-        render(null, root);
-      } finally {
-        (globalThis as unknown as { document: unknown }).document = origDocument;
-        (globalThis as unknown as { window: unknown }).window = origWindow;
-        (globalThis as unknown as { fetch: unknown }).fetch = origFetch;
-        await win.happyDOM.close();
-      }
+      (globalThis as unknown as { document: unknown }).document = origDocument;
+      (globalThis as unknown as { window: unknown }).window = origWindow;
+      (globalThis as unknown as { fetch: unknown }).fetch = origFetch;
+      await win.happyDOM.close();
     }
   });
 });

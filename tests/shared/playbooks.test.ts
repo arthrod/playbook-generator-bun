@@ -22,6 +22,8 @@ describe("playbooks/catalog.ts (12 specific + 1 universal ACC playbooks)", () =>
 
     const uniqueIds = new Set(all.map((p) => p.id));
     expect(uniqueIds.size).toBe(13);
+    expect(uniqueIds.has("pb-fund-side-letter")).toBe(true);
+    expect(uniqueIds.has("pb-vendor-data-ai")).toBe(true);
   });
 
   it("resolves alias default-best-practices to pb-universal-other and returns null for unknown IDs", () => {

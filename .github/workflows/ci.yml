@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   test:
-    name: typecheck, test, coverage, smoke
+    name: typecheck, test, coverage, build, wrangler dry-run
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -30,17 +30,7 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # The live-screenshot script needs real keys and a browser, so CI does not
-      # run it end to end; its helpers run under bun test (tests/e2e/live-
-      # screenshots.test.ts) and pyright checks the whole file.
-      - name: Typecheck Python scripts (pyright)
-        if: hashFiles('scripts/*.py') != ''
-        run: |
-          python3 -m venv "$RUNNER_TEMP/pyenv"
-          "$RUNNER_TEMP/pyenv/bin/pip" install --quiet pyright==1.1.405 playwright==1.55.0
-          "$RUNNER_TEMP/pyenv/bin/pyright" --pythonpath "$RUNNER_TEMP/pyenv/bin/python" scripts/
-
-      - name: Test with coverage (threshold in bunfig.toml)
+      - name: Test with coverage
         run: bun run test:ci
 
       - name: Upload test report
@@ -51,57 +41,11 @@ jobs:
           path: reports/
           if-no-files-found: warn
 
-      # No bundle step: Val Town specifiers (npm:, esm.town) are resolved by the
-      # bunfig preload plugin at runtime, so starting the server is the build gate.
-      - name: Smoke test (fake LLM)
-        if: hashFiles('backend/server.bun.ts') != ''
-        env:
-          LLM: fake
-          PORT: "3123"
-          PLAYBOOK_DB_PATH: ${{ runner.temp }}/smoke.sqlite
-        run: |
-          bun run start > "$RUNNER_TEMP/server.log" 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -fsS "http://localhost:3123/" > /dev/null; then echo "server up"; break; fi
-            sleep 1
-          done
-          curl -fsS "http://localhost:3123/" > /dev/null || { cat "$RUNNER_TEMP/server.log"; exit 1; }
-          if [ -f src/server/processing-routes.ts ]; then
-            curl -fsS "http://localhost:3123/api/processing/playbooks" > /dev/null
-            # Visitors get their own (empty) review list plus a session cookie;
-            # a wrong admin token is rejected, never downgraded to visitor.
-            curl -fsS -D "$RUNNER_TEMP/h.txt" -o "$RUNNER_TEMP/b.json" http://localhost:3123/api/reviews
-            grep -qi '^set-cookie: pg_sid=' "$RUNNER_TEMP/h.txt"
-            test "$(cat "$RUNNER_TEMP/b.json")" = "[]"
-            test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong' http://localhost:3123/api/reviews)" = "401"
-          fi
-          kill %1
+      - name: Build Worker assets
+        run: bun run build
 
-  container:
-    name: docker image and Cloudflare config
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Build the image
-        run: docker build -t playbook-demo .
-
-      # The image must boot without OPENROUTER_API_KEY so visitors can bring
-      # their own key through Settings.
-      - name: Boot without a server key
-        run: |
-          docker run -d --name pb -p 8080:8080 playbook-demo
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/api/settings/status > "$RUNNER_TEMP/status.json"; then break; fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/status.json" || { docker logs pb; exit 1; }
-          grep -q '"serverKeyConfigured":false' "$RUNNER_TEMP/status.json"
-          docker rm -f pb
-
-      - name: Wrangler dry run (Worker + Durable Object + container wiring)
-        run: npx --yes wrangler@4.169.1 deploy --dry-run --outdir "$RUNNER_TEMP/wrangler"
+      - name: Wrangler dry run (container-less Worker + D1 + AI + assets)
+        run: bunx wrangler deploy --dry-run
 
   audit:
     name: dependency audit (advisory)

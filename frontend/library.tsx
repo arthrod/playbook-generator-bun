@@ -79,7 +79,7 @@ function LibraryScreen({
               </h1>
               <p>
                 {mode === "demo"
-                  ? "A sample playbook stored in this val’s SQLite database. Open it to read the positions. Playbooks you confirm are stored too, and are not listed here."
+                  ? "Open the sample to review its negotiating positions and source clauses. Your confirmed playbooks are saved separately."
                   : "Every playbook you have saved, latest version first. Open one to read it, export it, duplicate it into a new draft, or browse its history."}
               </p>
             </div>
@@ -100,7 +100,7 @@ function LibraryScreen({
         <form onSubmit={(e) => { e.preventDefault(); if (enteredToken.trim()) { onTokenChange(enteredToken.trim()); setEnteredToken(""); } }}>
           <label htmlFor="library-token" className="block text-sm font-semibold mb-2">Admin access token</label>
           <p className="text-sm text-slate-600 mb-3">Enter the token configured for this deployment. It stays in this page’s memory and is cleared when you reload.</p>
-          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onInput={(e) => setEnteredToken(e.currentTarget.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
+          <input id="library-token" type="password" autoComplete="off" value={enteredToken} onChange={(e) => setEnteredToken(e.target.value)} className="w-full border border-slate-300 rounded px-3 py-2 text-sm mb-3" />
           <PrimaryButton type="submit" disabled={!enteredToken.trim()}>Open library</PrimaryButton>
         </form>
       </Card>}
@@ -196,13 +196,13 @@ function LibraryList({ onOpen, token }: { onOpen: (id: number) => void; token: s
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-semibold text-slate-900 text-base">{p.name}</h3>
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                     {versionLabel(p.version)}
                   </span>
                   {p.vault_only && (
                     <span
                       data-testid="vault-badge"
-                      className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
+                      className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
                     >
                       🔒 Vault
                     </span>
@@ -273,7 +273,7 @@ function DemoLibrary({
       <Card className="hover:border-slate-400 transition">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold text-slate-900 text-base">{row.payload.name}</h3>
-          <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
             Sample
           </span>
         </div>
@@ -355,13 +355,13 @@ function PlaybookDetail({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h2 className="text-2xl font-semibold text-slate-900">{record.name}</h2>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                 {versionLabel(row.version)}
               </span>
               {row.vault_only && (
                 <span
                   data-testid="vault-badge"
-                  className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
+                  className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300"
                 >
                   🔒 Vault
                 </span>
@@ -380,7 +380,7 @@ function PlaybookDetail({
 
         {record.summary && (
           <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               Summary
             </div>
             {record.summary}
@@ -426,14 +426,14 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
     <div data-testid="detail-rule">
     <Card>
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
           #{priority}
         </span>
         <h3 className="font-semibold text-slate-900 text-base">
           {rule.topic || "Untitled topic"}
         </h3>
         <span
-          className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${riskColor(rule.risk)}`}
+          className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${riskColor(rule.risk)}`}
         >
           {rule.risk}
         </span>
@@ -443,7 +443,7 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
       )}
 
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 mb-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-600">
+        <div className="text-[10px] font-semibold uppercase tracking-wider mb-1 text-slate-600">
           Preferred position
         </div>
         <div className="text-sm font-medium text-slate-900 whitespace-pre-wrap">
@@ -453,18 +453,18 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
 
       {rule.alternates?.length > 0 && (
         <div className="mb-3 rounded border border-slate-100 bg-slate-50 px-3 py-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Fallbacks (in order)
           </div>
           <ol className="list-decimal list-inside text-xs text-slate-600 space-y-0.5">
-            {rule.alternates.map((a) => <li key={a.rank + a.text.slice(0, 24)}>{a.text}</li>)}
+            {rule.alternates.map((a) => <li key={`${a.rank}-${a.text}`}>{a.text}</li>)}
           </ol>
         </div>
       )}
 
       {rule.avoid && (
         <div className="mb-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-rose-700 mb-1">
             Avoid (no-go)
           </div>
           <p className="text-sm text-rose-950 bg-rose-50/40 border border-rose-200 rounded px-2 py-1.5 whitespace-pre-wrap">
@@ -488,7 +488,7 @@ function ReadOnlyRuleCard({ rule, priority }: { rule: PlaybookRule; priority: nu
 
       {rule.sample_language && (
         <div className="mt-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Sample language
           </div>
           <pre className="whitespace-pre-wrap font-mono text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-slate-700">
@@ -536,7 +536,7 @@ function VersionHistory({
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
               Version history
             </div>
             <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>
@@ -571,7 +571,7 @@ function VersionHistory({
                   {v.rule_count} rule{v.rule_count === 1 ? "" : "s"}
                 </span>
                 {v.vault_only && (
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
                     🔒 Vault
                   </span>
                 )}

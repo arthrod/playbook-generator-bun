@@ -2,7 +2,6 @@ import { Fragment, h, type TargetedDragEvent, type TargetedEvent } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks";
 import { GOVERNING_LAW_OPTIONS, INTENT_LABEL, INTENT_OPTIONS } from "../shared/catalog.ts";
 import { fallbackMessage, needsFallback, pickExtractor } from "../shared/ingest.ts";
-import { MAX_UPLOAD_CHARS } from "./session.ts";
 import { SAMPLE_DOC, SAMPLE_DOC_NAME } from "./sample.ts";
 import { extractDocxText, extractPdfText } from "./fileextract.ts";
 import { Card, Chip, ErrorBox, GhostButton, HelpInline, PrimaryButton } from "./ui.tsx";
@@ -157,8 +156,6 @@ function ElicitStep({
     );
   }
 
-  const fields = elicitation.fields;
-
   function setAnswer(id: string, value: string) {
     setAnswers((prev) => ({ ...prev, [id]: value }));
     setCustom((prev) => ({ ...prev, [id]: "" }));
@@ -166,7 +163,7 @@ function ElicitStep({
 
   function submit() {
     const merged: Record<string, string> = { ...answers };
-    for (const f of fields) {
+    for (const f of elicitation!.fields) {
       const c = (custom[f.id] ?? "").trim();
       if (c) merged[f.id] = c;
     }
@@ -174,7 +171,7 @@ function ElicitStep({
     // Always convey it (even ""), so clearing the field actually clears it in
     // the brief rather than leaving the prior value stuck.
     merged.governing_law = govLawCustom.trim() || govLaw.trim();
-    for (const f of fields) {
+    for (const f of elicitation!.fields) {
       if (f.required && !(merged[f.id] ?? "").trim()) {
         setErr(`“${f.label}” is required — pick a chip or write your own.`);
         return;
@@ -191,7 +188,7 @@ function ElicitStep({
 
   return (
     <Card>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-1">
         AI elicitation
       </div>
       <h2 className="text-xl font-semibold mb-1">Confirm context</h2>
@@ -247,7 +244,7 @@ function ElicitStep({
                     : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
                 }
               >
-                <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-0.5">
+                <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
                   Your answer
                 </div>
                 {display || "Pick a suggestion or write your own…"}
@@ -334,7 +331,7 @@ function ElicitStep({
                 : "border-[var(--faint)] bg-[var(--paper)] text-[var(--muted)]")
             }
           >
-            <div className="pb-mono-label text-[11px] text-[var(--muted)] mb-0.5">
+            <div className="pb-mono-label text-[10px] text-[var(--muted)] mb-0.5">
               Your answer
             </div>
             {govLawCustom.trim() || govLaw || "No jurisdiction selected"}
@@ -422,9 +419,9 @@ function DocumentStep({
     } catch { /* ignore quota */ }
   }
 
-  /** Accept extracted text into the paste box (respecting the char cap). */
+  /** Accept extracted text into the paste box. */
   function acceptText(body: string, fname: string) {
-    setText(body.length > MAX_UPLOAD_CHARS ? body.slice(0, MAX_UPLOAD_CHARS) : body);
+    setText(body);
     setFilename(fname);
     setErr(null);
   }
@@ -478,8 +475,8 @@ function DocumentStep({
       setErr("Give the playbook a short name.");
       return;
     }
-    if (text.trim().length < 40) {
-      setErr("Paste at least a few clauses (≈40+ characters).");
+    if (!text.trim()) {
+      setErr("Paste the agreement text.");
       return;
     }
     if (session.brief.intent === "single_clause" && !session.brief.focus.trim()) {
@@ -532,7 +529,7 @@ function DocumentStep({
               itself is never uploaded.
             </li>
             <li>
-              By default an ~8,000-character <strong>excerpt is stored</strong> with the
+              By default the <strong>full text is stored</strong> with the
               saved playbook. You can turn this off at the save step
               (“Save positions only”).
             </li>
@@ -550,46 +547,7 @@ function DocumentStep({
         onInput={(e: TargetedEvent<HTMLInputElement, Event>) => setName(e.currentTarget.value)}
       />
 
-      <div
-        className={
-          "border-2 border-dashed rounded-lg px-4 py-6 text-center mb-4 transition " +
-          (dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 bg-slate-50/50")
-        }
-        onDragOver={(e: TargetedDragEvent<HTMLDivElement>) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e: TargetedDragEvent<HTMLDivElement>) => {
-          e.preventDefault();
-          setDragging(false);
-          const f = e.dataTransfer?.files?.[0];
-          if (f) void readFile(f);
-        }}
-      >
-        <p className="text-sm text-slate-600 mb-2">
-          Drop a <strong>.docx, .pdf, or .txt</strong> file, or{" "}
-          <button
-            type="button"
-            className="underline text-slate-900"
-            onClick={() => inputRef.current?.click()}
-          >
-            browse
-          </button>
-        </p>
-        <p className="text-xs text-[var(--muted)]">
-          .docx and PDF are read <strong>in your browser</strong> — nothing is
-          uploaded. Scanned/image PDFs can't be read; paste those instead.
-        </p>
-        {extracting && (
-          <p
-            data-testid="extracting-indicator"
-            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--ink)]"
-          >
-            <span className="h-3 w-3 border-2 border-[var(--faint)] border-t-[var(--ink)] animate-spin" />
-            Extracting text from {filename ?? "your file"}…
-          </p>
-        )}
+      <div>
         <p className="mt-2 text-xs text-[var(--muted)]">
           No document handy?{" "}
           <button
@@ -605,20 +563,6 @@ function DocumentStep({
             Try a sample NDA
           </button>
         </p>
-        <input
-          ref={inputRef}
-          data-testid="file-input"
-          type="file"
-          accept=".docx,.pdf,.txt,.md,.rtf,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-          className="hidden"
-          onChange={(e: TargetedEvent<HTMLInputElement, Event>) => {
-            const f = e.currentTarget.files?.[0];
-            if (f) void readFile(f);
-          }}
-        />
-        {filename && (
-          <p className="mt-2 text-xs font-medium text-slate-700">Attached: {filename}</p>
-        )}
       </div>
 
       <label className="block text-sm font-medium mb-1">Agreement text</label>
@@ -627,13 +571,10 @@ function DocumentStep({
         className="w-full border border-slate-300 rounded px-3 py-2 text-sm min-h-[220px] font-mono leading-relaxed"
         placeholder="Paste clauses here…"
         value={text}
-        // Clamp typed/pasted text to the same ceiling the file-attach path
-        // enforces, so a huge paste can't slip past MAX_UPLOAD_CHARS.
-        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value.slice(0, MAX_UPLOAD_CHARS))}
+        onInput={(e: TargetedEvent<HTMLTextAreaElement, Event>) => setText(e.currentTarget.value)}
       />
       <div className="mt-1 text-xs text-slate-400">
-        {text.length.toLocaleString()} characters
-        {text.length > 14000 && " — long docs are truncated for the free model"}
+        Any length. Every part of the agreement is read.
       </div>
 
       <label className="mt-4 flex items-start gap-2.5 rounded border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer select-none">
@@ -659,7 +600,7 @@ function DocumentStep({
 
       <div className="mt-6 flex justify-between gap-3">
         <GhostButton onClick={onBack}>Back</GhostButton>
-        <PrimaryButton onClick={submit} disabled={text.trim().length < 40 || !name.trim()}>
+        <PrimaryButton onClick={submit} disabled={!text.trim() || !name.trim()}>
           Continue — AI will ask about context
         </PrimaryButton>
       </div>

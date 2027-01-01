@@ -7,7 +7,6 @@ import type {
   LlmProvider,
   Paragraph,
   PriorDraftAssessment,
-  SkippedOp,
 } from "../../shared/processing_types.ts";
 import {
   createOpenRouterClient,
@@ -185,26 +184,14 @@ function parseSummaryPayload(parsed: unknown): string {
 }
 
 export class OpenRouterLlmProvider implements LlmProvider {
-  private clientInstance: OpenAI | null;
-  private readonly clientOptions?: OpenRouterLlmProviderOptions;
+  private readonly client: OpenAI;
   private readonly model: string;
   private readonly fallbackModels: readonly string[];
 
-  /**
-   * Construction never needs a key: the OpenAI client is built on the first
-   * request, so a server can boot keyless and accept BYOK keys later. A request
-   * made with no key configured still fails fast with the configuration error.
-   */
   constructor(opts?: OpenRouterLlmProviderOptions) {
-    this.clientInstance = opts?.client ?? null;
-    this.clientOptions = opts;
+    this.client = opts?.client ?? createOpenRouterClient(opts);
     this.model = getOpenRouterModel(opts?.model);
     this.fallbackModels = opts?.fallbackModels ?? OPENROUTER_FALLBACK_MODELS;
-  }
-
-  private get client(): OpenAI {
-    this.clientInstance ??= createOpenRouterClient(this.clientOptions);
-    return this.clientInstance;
   }
 
   private getModelChain(): string[] {
@@ -265,32 +252,23 @@ export class OpenRouterLlmProvider implements LlmProvider {
         throw apiErr;
       }
 
-      // Free-tier models often return an empty, fenced-but-broken or off-schema
-      // reply; those are worth one try on the next model, like a 429/503.
-      const hasNextModel = i < models.length - 1;
-      try {
-        if (typeof rawContent !== "string" || rawContent.trim().length === 0) {
-          throw new LlmApiError(
-            `OpenRouter returned empty completion content for model '${activeModel}'`,
-          );
-        }
-        let parsed: unknown;
-        try {
-          parsed = parseJsonContent(rawContent);
-        } catch (err) {
-          throw new LlmParseError(
-            `Failed to parse JSON completion from model '${activeModel}'`,
-            { cause: err },
-          );
-        }
-        return parseAndValidate(parsed);
-      } catch (err) {
-        if (hasNextModel && (err instanceof LlmApiError || err instanceof LlmParseError)) {
-          lastError = err instanceof LlmApiError ? err : new LlmApiError(err.message, { cause: err });
-          continue;
-        }
-        throw err;
+      if (typeof rawContent !== "string" || rawContent.trim().length === 0) {
+        throw new LlmApiError(
+          `OpenRouter returned empty completion content for model '${activeModel}'`,
+        );
       }
+
+      let parsed: unknown;
+      try {
+        parsed = parseJsonContent(rawContent);
+      } catch (err) {
+        throw new LlmParseError(
+          `Failed to parse JSON completion from model '${activeModel}'`,
+          { cause: err },
+        );
+      }
+
+      return parseAndValidate(parsed);
     }
 
     throw (
@@ -300,12 +278,12 @@ export class OpenRouterLlmProvider implements LlmProvider {
   }
 
   async classifyDocument(
-    docSample: string,
+    documentText: string,
     filename: string,
     catalog: DecisionCatalogSummary[],
   ): Promise<ClassificationResult> {
     const { system, user } = buildClassificationPrompt(
-      docSample,
+      documentText,
       filename,
       catalog,
     );
@@ -333,14 +311,8 @@ export class OpenRouterLlmProvider implements LlmProvider {
     paragraphs: Paragraph[],
     playbook: CatalogPlaybook,
     priorDraft: PriorDraftAssessment,
-    rejectedOps?: readonly SkippedOp[],
   ): Promise<EditOp[]> {
-    const { system, user } = buildChunkPrompt(
-      paragraphs,
-      playbook,
-      priorDraft,
-      rejectedOps,
-    );
+    const { system, user } = buildChunkPrompt(paragraphs, playbook, priorDraft);
     return this.callStructured(
       system,
       user,

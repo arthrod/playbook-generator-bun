@@ -312,9 +312,6 @@ export const EXTRACT_SCHEMA = {
 
 // ---------- Prompts ----------
 
-/** Max chars of source document sent to the model (keeps nano reliable). */
-export const MAX_DOC_CHARS = 14000;
-
 /**
  * Guard static-asset routes against path traversal. Rejects any request path
  * that, once percent-decoded, contains a `..` parent-directory segment (or is
@@ -330,18 +327,6 @@ export function isSafeAssetPath(path: string): boolean {
   }
   const normalized = decoded.replace(/\\/g, "/");
   return !normalized.includes("..");
-}
-
-export function truncateDoc(text: string, max = MAX_DOC_CHARS): string {
-  const t = text.replace(/\r\n/g, "\n").trim();
-  if (t.length <= max) return t;
-  const head = Math.floor(max * 0.7);
-  const tail = max - head - 80;
-  return (
-    t.slice(0, head) +
-    "\n\n…[middle truncated for length]…\n\n" +
-    t.slice(-tail)
-  );
 }
 
 function sideGuidance(side: string): string {
@@ -541,7 +526,7 @@ export function repairElicitBrief(
 
     // Seed defaults if model skimped.
     if (id === "our_side" && suggestions.length < 2) {
-      suggestions = SIDE_SUGGESTIONS.slice(0, 6).map((s) => s.value);
+      suggestions = SIDE_SUGGESTIONS.map((s) => s.value);
     }
     if (id === "audience" && suggestions.length < 2) {
       suggestions = AUDIENCE_OPTIONS.map((a) => a.id);
@@ -649,7 +634,7 @@ function fallbackElicitField(id: ElicitFieldId, brief: PlaybookBrief): ElicitFie
         id,
         label: "Contract type",
         help: "Leave blank to rely on document detection — or refine it.",
-        suggestions: [...COMMON_CONTRACT_TYPES.slice(0, 8)],
+        suggestions: [...COMMON_CONTRACT_TYPES],
         recommended: brief.contract_type || "",
         required: false,
         input_type: "text",
@@ -971,8 +956,7 @@ function slugId(topic: string, index: number): string {
   const base = topic
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "")
-    .slice(0, 40);
+    .replace(/^_|_$/g, "");
   return base || `rule_${index + 1}`;
 }
 
@@ -980,8 +964,9 @@ const JUNK_PREFERRED =
   /^(n\/a|na|none|no change|as[- ]?is|maintain|keep (the )?clause|as (stated|described|set forth)|this rule is foundational|\(preferred position not specified\))/i;
 const META_TOPIC =
   /\((alternate|rationale|sample|notes?|why it matters|fallback)\)\s*$/i;
+/** "Maintain the indemnity clause as drafted": a pointer at a section, not a position. */
 const SECTION_ONLY =
-  /^(maintain|keep|preserve).{0,40}(section|§|clause)\b/i;
+  /^(?:maintain|keep|preserve)\s+(?:the\s+)?(?:section|§|clause)(?:\s+(?:\d+[a-z]?|[ivxlcdm]+))?(?:\s+as\s+(?:drafted|written|is))?\s*\.?$/i;
 
 function normalizeTopicKey(topic: string): string {
   return topic
@@ -996,17 +981,16 @@ function isJunkRule(rule: PlaybookRule): boolean {
   const pref = rule.preferred.trim();
   if (!topic || topic === "(untitled)" || /^topic \d+$/i.test(topic)) return true;
   if (META_TOPIC.test(topic)) return true;
-  // Guard only truly empty/degenerate positions. A hard `< 12` threshold
-  // discarded legitimate short positions ("Net 30", "No residuals"); the
-  // JUNK_PREFERRED / SECTION_ONLY patterns below catch the real placeholders.
-  if (!pref || pref.length < 4) return true;
+  // Short positions ("Net 30", "No residuals") are legitimate; the patterns
+  // below catch the real placeholders.
+  if (!pref) return true;
   if (JUNK_PREFERRED.test(pref)) return true;
-  if (SECTION_ONLY.test(pref) && pref.length < 100) return true;
+  if (SECTION_ONLY.test(pref)) return true;
   if (/^n\/a$/i.test(rule.sample_language) && JUNK_PREFERRED.test(pref)) return true;
   return false;
 }
 
-/** Merge near-duplicate topics; keep the richest preferred + union alternates. */
+/** Merge near-duplicate topics: first substantive preferred + every alternate. */
 function dedupeRules(rules: PlaybookRule[]): PlaybookRule[] {
   const byKey = new Map<string, PlaybookRule>();
   for (const r of rules) {
@@ -1019,9 +1003,8 @@ function dedupeRules(rules: PlaybookRule[]): PlaybookRule[] {
       });
       continue;
     }
-    // Prefer longer substantive preferred; absorb alternates.
-    const preferExisting = existing.preferred.length >= r.preferred.length &&
-      !JUNK_PREFERRED.test(existing.preferred);
+    // Keep the first substantive position; the other becomes an alternate.
+    const preferExisting = !JUNK_PREFERRED.test(existing.preferred);
     const base = preferExisting ? existing : r;
     const other = preferExisting ? r : existing;
     const texts = new Set<string>();
@@ -1048,7 +1031,7 @@ function dedupeRules(rules: PlaybookRule[]): PlaybookRule[] {
     byKey.set(key, {
       ...base,
       topic: base.topic.replace(META_TOPIC, "").trim() || base.topic,
-      alternates: alternates.slice(0, 4),
+      alternates,
       avoid: base.avoid || other.avoid,
       sample_language: base.sample_language || other.sample_language,
       escalate_when: base.escalate_when || other.escalate_when,
@@ -1208,7 +1191,7 @@ export function assertExtract(res: ExtractResponse): void {
   }
   for (const r of res.rules) {
     if (!r.id || !r.topic || !r.preferred) {
-      throw new Error(`extract: rule missing id/topic/preferred: ${JSON.stringify(r).slice(0, 120)}`);
+      throw new Error(`extract: rule missing id/topic/preferred (id: ${r.id}, topic: ${r.topic})`);
     }
   }
 }
@@ -1226,7 +1209,7 @@ export function assertPlaybookRecord(p: PlaybookRecord): void {
   }
   for (const r of p.rules) {
     if (!r.id || !r.topic || !r.preferred) {
-      throw new Error(`invalid rule: ${JSON.stringify(r).slice(0, 120)}`);
+      throw new Error(`invalid rule (id: ${r.id}, topic: ${r.topic})`);
     }
   }
 }

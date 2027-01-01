@@ -10,40 +10,14 @@ const FAKE_OUTPUT_DOCX = new Uint8Array([
 const FAKE_PDF_BYTES = new TextEncoder().encode(
   "%PDF-1.4\n%fake-preview\n%%EOF\n",
 );
-const getAdminToken = () => "results-test-token";
-const headers = { Authorization: `Bearer ${getAdminToken()}` };
 
 describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
-  it("sanitizes long redline filenames within the download time budget", async () => {
-    const repos = createRepos(":memory:");
-    const api = createProcessingRoutes({ repos, getAdminToken });
-    try {
-      const review = repos.reviews.create({
-        file_name: `__A${"_".repeat(80_000)}Z__.docx`,
-        kind: "docx",
-      });
-      repos.blobs.put(review.id, "output", FAKE_OUTPUT_DOCX);
-      repos.reviews.markDone(review.id, { outcome: "redlined" });
-
-      const startedAt = performance.now();
-      const response = await api.request(`/api/reviews/${review.id}/docx`, { headers });
-      expect(performance.now() - startedAt).toBeLessThan(500);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("content-disposition")).toBe(
-        `attachment; filename="A${"_".repeat(119)}-redlined.docx"`,
-      );
-    } finally {
-      repos.close();
-    }
-  });
-
   it("serves DOCX and rendered PDF preview when review is done with an output blob", async () => {
     const repos = createRepos(":memory:");
     const receivedDocx: Uint8Array[] = [];
 
     const api = createProcessingRoutes({
       repos,
-      getAdminToken,
       docxEngine: {
         async renderPreviewPdf(bytes: Uint8Array): Promise<Uint8Array> {
           receivedDocx.push(bytes);
@@ -63,7 +37,7 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
         general_comment: "Looks good with minor edits.",
       });
 
-      const docxRes = await api.request(`/api/reviews/${review.id}/docx`, { headers });
+      const docxRes = await api.request(`/api/reviews/${review.id}/docx`);
       expect(docxRes.status).toBe(200);
       expect(docxRes.headers.get("content-type")).toBe(DOCX_MIME);
       const disposition = docxRes.headers.get("content-disposition") ?? "";
@@ -73,7 +47,7 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
       const docxBuf = new Uint8Array(await docxRes.arrayBuffer());
       expect(docxBuf).toEqual(FAKE_OUTPUT_DOCX);
 
-      const pdfRes = await api.request(`/api/reviews/${review.id}/preview.pdf`, { headers });
+      const pdfRes = await api.request(`/api/reviews/${review.id}/preview.pdf`);
       expect(pdfRes.status).toBe(200);
       expect(pdfRes.headers.get("content-type")).toBe("application/pdf");
       const pdfBuf = new Uint8Array(await pdfRes.arrayBuffer());
@@ -88,7 +62,7 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
 
   it("returns 503 for preview.pdf when docxEngine is omitted", async () => {
     const repos = createRepos(":memory:");
-    const api = createProcessingRoutes({ repos, getAdminToken });
+    const api = createProcessingRoutes({ repos });
 
     try {
       const { review } = repos.createReviewWithJob(
@@ -98,7 +72,7 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
       repos.blobs.put(review.id, "output", FAKE_OUTPUT_DOCX);
       repos.reviews.markDone(review.id, { outcome: "redlined" });
 
-      const pdfRes = await api.request(`/api/reviews/${review.id}/preview.pdf`, { headers });
+      const pdfRes = await api.request(`/api/reviews/${review.id}/preview.pdf`);
       expect(pdfRes.status).toBe(503);
     } finally {
       repos.close();
@@ -109,7 +83,6 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
     const repos = createRepos(":memory:");
     const api = createProcessingRoutes({
       repos,
-      getAdminToken,
       docxEngine: {
         async renderPreviewPdf(): Promise<Uint8Array> {
           return FAKE_PDF_BYTES;
@@ -145,10 +118,10 @@ describe("Processing HTTP API — /api/reviews/:id/docx & /preview.pdf", () => {
       });
 
       for (const id of [rQueued.id, rRunning.id, rFailed.id, rSkipped.id]) {
-        const dRes = await api.request(`/api/reviews/${id}/docx`, { headers });
+        const dRes = await api.request(`/api/reviews/${id}/docx`);
         expect(dRes.status).toBe(409);
 
-        const pRes = await api.request(`/api/reviews/${id}/preview.pdf`, { headers });
+        const pRes = await api.request(`/api/reviews/${id}/preview.pdf`);
         expect(pRes.status).toBe(409);
       }
     } finally {

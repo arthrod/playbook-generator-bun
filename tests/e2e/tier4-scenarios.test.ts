@@ -48,23 +48,23 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
 
   test("T4.1: Legal ops 5-document triage batch completes cleanly with zero cross-contamination", async () => {
     const uploads = [
-      await uploadReview(server, {
+      await uploadReview(server.baseUrl, {
         fileName: "01-small-nda.docx",
         bytes: generateCleanNdaDocx(),
       }),
-      await uploadReview(server, {
+      await uploadReview(server.baseUrl, {
         fileName: "02-counterparty-redlined.docx",
         bytes: generateCounterpartyRedlinedDocx(),
       }),
-      await uploadReview(server, {
+      await uploadReview(server.baseUrl, {
         fileName: "03-other-agreement.docx",
         bytes: generateOtherAgreementDocx(),
       }),
-      await uploadReview(server, {
+      await uploadReview(server.baseUrl, {
         fileName: "04-non-agreement-legal.docx",
         bytes: generateNonAgreementLegalDocx(),
       }),
-      await uploadReview(server, {
+      await uploadReview(server.baseUrl, {
         fileName: "05-not-legal.docx",
         bytes: generateNotLegalDocx(),
       }),
@@ -76,7 +76,7 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
     }
 
     const [r1, r2, r3, r4, r5] = await Promise.all(
-      uploads.map((u) => waitForReview(server, u.reviewId!, { timeoutMs: 30_000 })),
+      uploads.map((u) => waitForReview(server.baseUrl, u.reviewId!, { timeoutMs: 30_000 })),
     );
 
     // 1. Clean NDA
@@ -113,7 +113,7 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
     expect(r5.classification?.category).toBe("not_a_legal_document");
 
     // Verify GET /api/reviews lists all 5 newest-first
-    const listRes = await fetch(`${server.baseUrl}/api/reviews`, { headers: server.adminHeaders() });
+    const listRes = await fetch(`${server.baseUrl}/api/reviews`);
     expect(listRes.status).toBe(200);
     const list = (await listRes.json()) as ReviewRecord[];
     const idsInList = list.map((r) => r.id);
@@ -123,13 +123,13 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
 
     // Verify redlined docs (1, 2, 3) have valid DOCX + PDF preview
     for (const redlined of [r1, r2, r3]) {
-      const docxRes = await fetch(`${server.baseUrl}/api/reviews/${redlined.id}/docx`, { headers: server.adminHeaders() });
+      const docxRes = await fetch(`${server.baseUrl}/api/reviews/${redlined.id}/docx`);
       expect(docxRes.status).toBe(200);
       const inspected = inspectDocxZip(new Uint8Array(await docxRes.arrayBuffer()));
       expect(inspected.hasTrackedChanges).toBe(true);
       expect(inspected.comments.length).toBeGreaterThanOrEqual(1);
 
-      const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${redlined.id}/preview.pdf`, { headers: server.adminHeaders() });
+      const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${redlined.id}/preview.pdf`);
       expect(pdfRes.status).toBe(200);
       const pdfBytes = new Uint8Array(await pdfRes.arrayBuffer());
       expect(new TextDecoder().decode(pdfBytes.subarray(0, 5))).toBe("%PDF-");
@@ -137,26 +137,26 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
 
     // Verify non-redlined docs (4, 5) return 409 on /docx and /preview.pdf
     for (const halted of [r4, r5]) {
-      const docxRes = await fetch(`${server.baseUrl}/api/reviews/${halted.id}/docx`, { headers: server.adminHeaders() });
+      const docxRes = await fetch(`${server.baseUrl}/api/reviews/${halted.id}/docx`);
       expect(docxRes.status).toBe(409);
-      const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${halted.id}/preview.pdf`, { headers: server.adminHeaders() });
+      const pdfRes = await fetch(`${server.baseUrl}/api/reviews/${halted.id}/preview.pdf`);
       expect(pdfRes.status).toBe(409);
     }
   });
 
   test("T4.2: Concurrent DOCX + extractable PDF + scanned PDF isolate failures without blocking siblings", async () => {
     const [uDocx, uTextPdf, uScannedPdf] = await Promise.all([
-      uploadReview(server, {
+      uploadReview(server.baseUrl, {
         fileName: "concurrent-nda.docx",
         bytes: generateCleanNdaDocx(),
         playbookId: "pb-mutual-nda",
       }),
-      uploadReview(server, {
+      uploadReview(server.baseUrl, {
         fileName: "concurrent-text.pdf",
         bytes: generateTextPdf(),
         playbookId: "pb-mutual-nda",
       }),
-      uploadReview(server, {
+      uploadReview(server.baseUrl, {
         fileName: "concurrent-scanned.pdf",
         bytes: generateScannedPdf(),
         playbookId: "pb-mutual-nda",
@@ -168,9 +168,9 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
     expect(uScannedPdf.status).toBe(202);
 
     const [rDocx, rTextPdf, rScannedPdf] = await Promise.all([
-      waitForReview(server, uDocx.reviewId!, { timeoutMs: 30_000 }),
-      waitForReview(server, uTextPdf.reviewId!, { timeoutMs: 30_000 }),
-      waitForReview(server, uScannedPdf.reviewId!, { timeoutMs: 30_000 }),
+      waitForReview(server.baseUrl, uDocx.reviewId!, { timeoutMs: 30_000 }),
+      waitForReview(server.baseUrl, uTextPdf.reviewId!, { timeoutMs: 30_000 }),
+      waitForReview(server.baseUrl, uScannedPdf.reviewId!, { timeoutMs: 30_000 }),
     ]);
 
     expect(rDocx.status).toBe("done");
@@ -212,17 +212,9 @@ describe("Tier 4 — Realistic Multi-Document Workflow Scenarios (T4.1–T4.3)",
     const pbRes = await fetch(`${server.baseUrl}/api/processing/playbooks`);
     expect(pbRes.status).toBe(200);
     const playbooks = (await pbRes.json()) as CatalogPlaybook[];
-    expect(playbooks.length).toBeGreaterThanOrEqual(11);
+    expect(playbooks.length).toBeGreaterThanOrEqual(13);
 
-    const reviewsUrl = `${server.baseUrl}/api/reviews`;
-    // Anonymous visitors get a scoped (empty) list and a session cookie;
-    // a wrong bearer token is rejected rather than downgraded to visitor.
-    const visitorRes = await fetch(reviewsUrl);
-    expect(visitorRes.status).toBe(200);
-    expect(await visitorRes.json()).toEqual([]);
-    expect(visitorRes.headers.get("set-cookie") ?? "").toContain("pg_sid=");
-    expect((await fetch(reviewsUrl, { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
-    const revRes = await fetch(reviewsUrl, { headers: server.adminHeaders() });
+    const revRes = await fetch(`${server.baseUrl}/api/reviews`);
     expect(revRes.status).toBe(200);
     const reviews = (await revRes.json()) as ReviewRecord[];
     expect(Array.isArray(reviews)).toBe(true);

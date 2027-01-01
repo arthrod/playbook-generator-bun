@@ -1,3 +1,4 @@
+import { DEFAULT_DECISION_MODEL, DEFAULT_REVIEW_MODEL } from "../shared/model_defaults";
 import { Fragment, h, type TargetedEvent, type TargetedSubmitEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { AppHeader, Card, ErrorBox, GhostButton, PrimaryButton } from "./ui.tsx";
@@ -10,7 +11,6 @@ import {
   maskApiKey,
   saveOpenRouterSettings,
   subscribeSettings,
-  validateOpenRouterSettings,
 } from "./session_config.ts";
 import {
   buildSessionLogBundle,
@@ -43,6 +43,8 @@ export function SettingsScreen({
   onOpenObfuscation,
 }: SettingsScreenProps) {
   const initial = loadOpenRouterSettings();
+  const [adminKey, setAdminKey] = useState(initial.adminKey ?? "");
+  const [decisionModel, setDecisionModel] = useState(initial.decisionModel || DEFAULT_DECISION_MODEL);
   const [apiKey, setApiKey] = useState(initial.apiKey);
   const [model, setModel] = useState(initial.model);
   const [showKey, setShowKey] = useState(false);
@@ -54,7 +56,6 @@ export function SettingsScreen({
     message: string;
   } | null>(null);
   const [logBundle, setLogBundle] = useState<SessionLogBundle | null>(null);
-  const [clearLogsError, setClearLogsError] = useState<string | null>(null);
   const [downloadingLogs, setDownloadingLogs] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -86,6 +87,8 @@ export function SettingsScreen({
     });
     const unsubSettings = subscribeSettings(() => {
       const latest = loadOpenRouterSettings();
+      setAdminKey(latest.adminKey ?? "");
+      setDecisionModel(latest.decisionModel || DEFAULT_DECISION_MODEL);
       setApiKey(latest.apiKey);
       setModel(latest.model);
     });
@@ -99,21 +102,16 @@ export function SettingsScreen({
     e.preventDefault();
     setErrorMessage(null);
     setTestResult(null);
-    setSavedNotice(null);
-    try {
-      const saved = saveOpenRouterSettings({ apiKey, model });
-      logClientEvent("info", "settings.saved", {
-        hasByokKey: Boolean(saved.apiKey),
-        modelOverride: saved.model || null,
-      });
-      setSavedNotice(
-        saved.apiKey
-          ? `Saved OpenRouter key (${maskApiKey(saved.apiKey)}) for this browser session.`
-          : "Saved settings (using server default OpenRouter key).",
-      );
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : String(err));
-    }
+    const saved = saveOpenRouterSettings({ apiKey, model, decisionModel, adminKey });
+    logClientEvent("info", "settings.saved", {
+      hasByokKey: Boolean(saved.apiKey),
+      modelOverride: saved.model || null,
+    });
+    setSavedNotice(
+      saved.apiKey
+        ? `Saved OpenRouter key (${maskApiKey(saved.apiKey)}) for this browser session.`
+        : "Saved settings (using server default OpenRouter key).",
+    );
   }
 
   function handleClearKey(): void {
@@ -123,21 +121,19 @@ export function SettingsScreen({
     setApiKey("");
     setModel("");
     logClientEvent("info", "settings.cleared");
-    setSavedNotice("Cleared custom OpenRouter key and model override for this session.");
+    setSavedNotice("Cleared both credentials and restored the default models.");
   }
 
   async function handleTestConnection(): Promise<void> {
     setTesting(true);
     setErrorMessage(null);
     setTestResult(null);
+    // Persist current form values to sessionStorage before testing so headers match.
+    saveOpenRouterSettings({ apiKey, model, decisionModel, adminKey });
     try {
-      const draft = validateOpenRouterSettings({ apiKey, model });
-      const headers = buildSessionHeaders();
-      if (draft.apiKey) headers["X-OpenRouter-Api-Key"] = draft.apiKey;
-      if (draft.model) headers["X-OpenRouter-Model"] = draft.model;
       const res = await fetch("/api/settings/test", {
         method: "POST",
-        headers,
+        headers: buildSessionHeaders(),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -153,7 +149,7 @@ export function SettingsScreen({
         });
         setTestResult({
           ok: true,
-          message: `Connected to OpenRouter (${data.mode === "byok" ? "BYOK key" : "server default key"}) — model "${data.model}" ready (${data.availableModels ?? 0} models reachable).`,
+          message: `OpenRouter accepted the ${data.mode === "byok" ? "key entered in Settings" : "server key"}. Model access is checked when you run a review.`,
         });
       } else {
         logClientEvent("warn", "settings.test.failed", {
@@ -184,12 +180,8 @@ export function SettingsScreen({
   }
 
   async function handleClearLogs(): Promise<void> {
-    setClearLogsError(null);
-    if (await clearSessionLogsAll()) {
-      logClientEvent("info", "session.logs.cleared");
-    } else {
-      setClearLogsError("Could not clear server logs. Client logs were cleared.");
-    }
+    await clearSessionLogsAll();
+    logClientEvent("info", "session.logs.cleared");
     await refreshLogPreview();
   }
 
@@ -231,10 +223,10 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
                 01 · OpenRouter Inference Configuration
               </p>
-              <h2 className="!text-xl m-0">API Key &amp; Model Override</h2>
+              <h2 className="!text-xl m-0">Credentials and models</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {keyActive ? (
@@ -255,6 +247,9 @@ export function SettingsScreen({
           </div>
 
           <form onSubmit={handleSave} className="space-y-5">
+            <label className="block">Admin key
+              <input className="block w-full p-2" type="password" autoComplete="off" value={adminKey} onInput={e => setAdminKey(e.currentTarget.value)} />
+            </label>
             <div>
               <label
                 htmlFor="settings-openrouter-key"
@@ -304,13 +299,16 @@ export function SettingsScreen({
               </p>
             </div>
 
+            <label className="block">Decision model
+              <input className="block w-full p-2" value={decisionModel} placeholder={DEFAULT_DECISION_MODEL} onInput={e => setDecisionModel(e.currentTarget.value)} />
+            </label>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="settings-model-preset"
                   className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
-                  Curated Model Preset
+                  Review model
                 </label>
                 <select
                   id="settings-model-preset"
@@ -342,13 +340,13 @@ export function SettingsScreen({
                   htmlFor="settings-model-custom"
                   className="pb-mono-label block text-[11px] text-[var(--ink)] mb-2"
                 >
-                  Custom OpenRouter Model Slug (Optional)
+                  Custom review model ID
                 </label>
                 <input
                   id="settings-model-custom"
                   data-testid="settings-openrouter-model"
                   type="text"
-                  placeholder={serverStatus?.defaultModel || "openrouter/free"}
+                  placeholder={serverStatus?.defaultModel || DEFAULT_REVIEW_MODEL}
                   value={model}
                   onInput={(e: TargetedEvent<HTMLInputElement, Event>) => {
                     setModel(e.currentTarget.value);
@@ -401,7 +399,7 @@ export function SettingsScreen({
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 pb-rule-bottom">
             <div>
-              <p className="pb-mono-label text-[11px] text-[var(--muted)] m-0 mb-1">
+              <p className="pb-mono-label text-[10px] text-[var(--muted)] m-0 mb-1">
                 02 · Session-Exclusive Diagnostics
               </p>
               <h2 className="!text-xl m-0">Download Session Logs</h2>
@@ -431,7 +429,6 @@ export function SettingsScreen({
             </GhostButton>
           </div>
 
-          {clearLogsError && <ErrorBox message={clearLogsError} />}
           <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 max-h-[280px] overflow-y-auto">
             {!logBundle || logBundle.entries.length === 0 ? (
               <p className="font-mono text-xs text-[var(--muted)] m-0">

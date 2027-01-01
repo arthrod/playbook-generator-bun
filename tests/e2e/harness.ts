@@ -1,11 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { REPO_ROOT } from "./fixtures.ts";
 
 // ---------------------------------------------------------------------------
 // Opaque-box Wire DTOs matching PROJECT.md § Interface Contracts
-// (Defined locally to keep HTTP wire assertions independent of the server)
+// (Defined locally so tests/e2e/ never imports internal implementation modules)
 // ---------------------------------------------------------------------------
 
 export interface AlternatePositionDto {
@@ -154,7 +154,6 @@ export interface StartTestServerOptions {
   openRouterBaseUrl?: string;
   openRouterApiKey?: string;
   openRouterModel?: string;
-  /** Pass "" to exercise the unconfigured admin gate. */
   adminToken?: string;
   extraEnv?: Record<string, string>;
   startupTimeoutMs?: number;
@@ -165,11 +164,8 @@ export interface TestServerHandle {
   readonly port: number;
   readonly dbPath: string;
   readonly tmpDir: string;
-  adminHeaders(): { authorization: string };
   stop(): Promise<void>;
 }
-
-type TestServerConnection = Pick<TestServerHandle, "baseUrl" | "adminHeaders">;
 
 export const DEFAULT_MOCK_API_KEY = "sk-or-test-mock-key-0000";
 
@@ -210,11 +206,9 @@ async function drainStream(
   }
 }
 
-function redactSecrets(text: string, ...secrets: string[]): string {
-  for (const secret of secrets) {
-    if (secret.length >= 6) text = text.split(secret).join("[REDACTED]");
-  }
-  return text;
+function redactSecret(text: string, secret?: string): string {
+  if (!secret || secret.length < 6) return text;
+  return text.split(secret).join("[REDACTED]");
 }
 
 /**
@@ -237,6 +231,7 @@ export async function startTestServer(
   }
 
   // Isolate auth & provider env vars from host environment
+  delete childEnv.ADMIN_TOKEN;
   delete childEnv.OPENROUTER_BASE_URL;
   delete childEnv.OPENAI_BASE_URL;
   delete childEnv.OPENROUTER_API_KEY;
@@ -258,14 +253,14 @@ export async function startTestServer(
   childEnv.OPENAI_API_KEY = apiKey;
   childEnv.OPENROUTER_MODEL = opts.openRouterModel ?? "openrouter/free";
 
-  childEnv.ADMIN_TOKEN = opts.adminToken ?? crypto.randomUUID();
+  // Explicitly set ADMIN_TOKEN (empty string when omitted) so Bun's .env loader cannot leak it
+  childEnv.ADMIN_TOKEN = opts.adminToken ?? "";
 
   if (opts.extraEnv) {
     for (const [k, v] of Object.entries(opts.extraEnv)) {
       childEnv[k] = v;
     }
   }
-  const adminToken = childEnv.ADMIN_TOKEN.trim();
 
   const proc = Bun.spawn(["bun", "run", "backend/server.bun.ts"], {
     cwd: REPO_ROOT,
@@ -285,17 +280,15 @@ export async function startTestServer(
 
   while (Date.now() < deadline) {
     if (proc.exitCode !== null) {
-      const outLog = redactSecrets(stdoutChunks.join(""), apiKey, adminToken);
-      const errLog = redactSecrets(stderrChunks.join(""), apiKey, adminToken);
+      const outLog = redactSecret(stdoutChunks.join(""), opts.openRouterApiKey);
+      const errLog = redactSecret(stderrChunks.join(""), opts.openRouterApiKey);
       rmSync(tmpDir, { recursive: true, force: true });
       throw new Error(
         `backend/server.bun.ts exited prematurely with code ${proc.exitCode}.\nSTDOUT:\n${outLog}\nSTDERR:\n${errLog}`,
       );
     }
     try {
-      const res = await fetch(`${baseUrl}/api/mode`, {
-        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
-      });
+      const res = await fetch(`${baseUrl}/api/mode`);
       if (res.status === 200) {
         ready = true;
         break;
@@ -304,8 +297,7 @@ export async function startTestServer(
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }
-    const remainingMs = deadline - Date.now();
-    if (remainingMs > 0) await Bun.sleep(Math.min(100, remainingMs));
+    await Bun.sleep(100);
   }
 
   if (!ready) {
@@ -315,8 +307,8 @@ export async function startTestServer(
     } catch {
       // ignore kill error
     }
-    const outLog = redactSecrets(stdoutChunks.join(""), apiKey, adminToken);
-    const errLog = redactSecrets(stderrChunks.join(""), apiKey, adminToken);
+    const outLog = redactSecret(stdoutChunks.join(""), opts.openRouterApiKey);
+    const errLog = redactSecret(stderrChunks.join(""), opts.openRouterApiKey);
     rmSync(tmpDir, { recursive: true, force: true });
     throw new Error(
       `Timed out waiting for server at ${baseUrl}/api/mode (${lastError}).\nSTDOUT:\n${outLog}\nSTDERR:\n${errLog}`,
@@ -329,9 +321,6 @@ export async function startTestServer(
     port,
     dbPath,
     tmpDir,
-    adminHeaders() {
-      return { authorization: `Bearer ${adminToken}` };
-    },
     async stop(): Promise<void> {
       if (stopped) return;
       stopped = true;
@@ -364,7 +353,7 @@ export interface UploadReviewResponse {
 }
 
 export async function uploadReview(
-  server: TestServerConnection,
+  baseUrl: string,
   input: UploadReviewInput,
 ): Promise<UploadReviewResponse> {
   const form = new FormData();
@@ -381,9 +370,8 @@ export async function uploadReview(
     form.append("playbookId", input.playbookId);
   }
 
-  const res = await fetch(`${server.baseUrl}/api/reviews`, {
+  const res = await fetch(`${baseUrl}/api/reviews`, {
     method: "POST",
-    headers: server.adminHeaders(),
     body: form,
   });
 
@@ -404,7 +392,7 @@ export interface WaitForReviewOptions {
 }
 
 export async function waitForReview(
-  server: TestServerConnection,
+  baseUrl: string,
   reviewId: string,
   opts: WaitForReviewOptions = {},
 ): Promise<ReviewRecord> {
@@ -414,25 +402,15 @@ export async function waitForReview(
   let lastSnapshot: ReviewRecord | null = null;
 
   while (Date.now() < deadline) {
-    const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    try {
-      const res = await fetch(`${server.baseUrl}/api/reviews/${encodeURIComponent(reviewId)}`, {
-        headers: server.adminHeaders(),
-        signal,
-      });
-      if (res.status === 200) {
-        const rec = (await res.json()) as ReviewRecord;
-        lastSnapshot = rec;
-        if (rec.status === "done" || rec.status === "failed") {
-          return rec;
-        }
+    const res = await fetch(`${baseUrl}/api/reviews/${encodeURIComponent(reviewId)}`);
+    if (res.status === 200) {
+      const rec = (await res.json()) as ReviewRecord;
+      lastSnapshot = rec;
+      if (rec.status === "done" || rec.status === "failed") {
+        return rec;
       }
-    } catch (err) {
-      if (signal.aborted) break;
-      throw err;
     }
-    const remainingMs = deadline - Date.now();
-    if (remainingMs > 0) await Bun.sleep(Math.min(intervalMs, remainingMs));
+    await Bun.sleep(intervalMs);
   }
 
   throw new Error(
@@ -447,15 +425,13 @@ export interface CliResult {
 }
 
 export async function runPriorDraftCli(filePath?: string): Promise<CliResult> {
-  const args = ["bun", "run", join(REPO_ROOT, "scripts/assess-prior-draft.ts")];
+  const args = ["bun", "run", "scripts/assess-prior-draft.ts"];
   if (filePath !== undefined) {
-    args.push(basename(filePath));
+    args.push(filePath);
   }
 
-  // The CLI reads only inside its working directory, so run it where the file
-  // lives, as a person would.
   const proc = Bun.spawn(args, {
-    cwd: filePath !== undefined ? dirname(resolve(filePath)) : REPO_ROOT,
+    cwd: REPO_ROOT,
     stdout: "pipe",
     stderr: "pipe",
   });

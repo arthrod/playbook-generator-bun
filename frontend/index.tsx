@@ -1,5 +1,6 @@
+import { loadOpenRouterSettings, saveOpenRouterSettings } from "./session_config";
 import { Fragment, h, render } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { applyElicitAnswers } from "../shared/catalog.ts";
 import { prepareElicitation } from "../shared/elicit_redaction.ts";
 import { type Redaction, redactSensitive } from "../shared/redact.ts";
@@ -15,7 +16,7 @@ import {
   sessionFromRecord,
   STATE_KEY,
 } from "./session.ts";
-import { Card, ErrorBox, GhostButton, PrimaryButton, Shell } from "./ui.tsx";
+import { Card, ErrorBox, GhostButton, PrimaryButton, Shell, SiteFooter } from "./ui.tsx";
 import { DocumentStep, ElicitStep, IntentStep, ProcessingStep } from "./steps_intake.tsx";
 import { ConfirmStep, ReviewStep, SavedStep } from "./steps_review.tsx";
 import { DEMO_FAMILY_ID } from "../shared/demo_playbook.ts";
@@ -23,7 +24,6 @@ import { LibraryScreen } from "./library.tsx";
 import { CounterReviewScreen } from "./counter.tsx";
 import { ProcessorScreen } from "./processor.tsx";
 import { type DemoFixtureName, DemoHubScreen } from "./demo_hub.tsx";
-import { ModelTranscriptPanel } from "./transcript.tsx";
 import { SettingsScreen } from "./settings.tsx";
 import { ObfuscationLabScreen } from "./obfuscation_lab.tsx";
 import { logClientEvent } from "./session_logs.ts";
@@ -71,13 +71,16 @@ type ActiveSurface =
 
 function App() {
   const [session, setSession] = useState<ClientSession>(() => loadSession());
-  const builderOperation = useRef(0);
-  const navigation = useRef(0);
   // Initial landing page is the Cloudflare-ready Demo Hub showcasing all workflows.
   const [surface, setSurface] = useState<ActiveSurface>("hub");
   const [processorFixture, setProcessorFixture] = useState<DemoFixtureName | null>(null);
   // Access token stays only in component memory; it is never persisted with drafts.
-  const [adminToken, setAdminToken] = useState("");
+  const libraryToken = loadOpenRouterSettings().adminKey ?? "";
+  const [, refreshLibrary] = useState(0);
+  function setLibraryToken(adminKey: string) {
+    saveOpenRouterSettings({...loadOpenRouterSettings(), adminKey});
+    refreshLibrary(n => n + 1);
+  }
   // Counterparty-review overlay: a saved playbook whose rules we check a draft
   // against. Held transiently (not persisted) — it is a review tool, not a draft.
   const [counterRecord, setCounterRecord] = useState<PlaybookRecord | null>(null);
@@ -94,7 +97,6 @@ function App() {
   });
 
   function openSurface(next: ActiveSurface, fixture: DemoFixtureName | null = null) {
-    navigation.current++;
     setCounterRecord(null);
     setProcessorFixture(fixture);
     setSurface(next);
@@ -102,14 +104,12 @@ function App() {
   }
 
   async function openCounterDemo() {
-    const request = ++navigation.current;
     try {
       const demo = await fetchDemoPlaybook();
-      if (request !== navigation.current) return;
       setCounterRecord(demo.payload);
       logClientEvent("info", "nav.counter_demo", { playbook: demo.name });
     } catch {
-      if (request === navigation.current) openSurface("library");
+      openSurface("library");
     }
   }
 
@@ -126,14 +126,12 @@ function App() {
   }
 
   function onReset() {
-    builderOperation.current++;
     setSession(resetSession());
   }
 
   // Duplicate a saved playbook into a fresh, editable session (review stage),
   // threading family_id so a later Save continues that lineage as a new version.
   function onDuplicate(record: PlaybookRecord, familyId: string, version: number) {
-    builderOperation.current++;
     const lineage = familyId === DEMO_FAMILY_ID ? null : familyId;
     const next = sessionFromRecord(record, lineage, lineage ? version : null);
     setSession(next);
@@ -147,7 +145,6 @@ function App() {
     filename: string | null,
     redact?: boolean,
   ) {
-    const operation = ++builderOperation.current;
     const brief = { ...session.brief, name };
     update({
       brief,
@@ -163,7 +160,6 @@ function App() {
     try {
       const prepared = prepareElicitation(text, redact ?? session.redact_before_send, collectParties(session));
       const elicitation = prepared.restore(await callElicitBrief(brief, prepared.text));
-      if (operation !== builderOperation.current) return;
       const answers: Record<string, string> = {};
       for (const f of elicitation.fields) {
         answers[f.id] = f.recommended || "";
@@ -176,7 +172,6 @@ function App() {
         party_vocabulary: elicitation.detected_parties,
       });
     } catch (e: unknown) {
-      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -185,7 +180,6 @@ function App() {
   }
 
   async function runExtract(briefOverride?: PlaybookBrief) {
-    const operation = ++builderOperation.current;
     const brief = briefOverride ?? session.brief;
     const filename = session.source_filename;
     update({
@@ -206,7 +200,6 @@ function App() {
         redactions = out.redactions;
       }
       const res = restoreExtractResponse(await callExtract(brief, text, filename), redactions);
-      if (operation !== builderOperation.current) return;
       const rules = res.rules;
       const selections: Record<string, RuleSelection> = {};
       for (const r of rules) selections[r.id] = "selected";
@@ -223,7 +216,6 @@ function App() {
         intent_suggestion_reason: res.intent_suggestion_reason,
       });
     } catch (e: unknown) {
-      if (operation !== builderOperation.current) return;
       update({
         stage: "error",
         error_message: (e instanceof Error ? e.message : String(e)),
@@ -243,96 +235,91 @@ function App() {
 
   const stage = session.stage;
 
-  function renderWorkspace() {
-    // Counter-review takes precedence over the library/hub it was opened from.
-    if (counterRecord) {
-      return (
-        <CounterReviewScreen
-          rules={Array.isArray(counterRecord.rules) ? counterRecord.rules : []}
-          playbookName={counterRecord.name}
-          partyVocabulary={counterRecord.party_vocabulary}
-          onClose={() => openSurface("library")}
-          onOpenHub={() => openSurface("hub")}
-          onOpenBuilder={() => openSurface("builder")}
-          onOpenProcessor={() => openSurface("processor")}
-          onOpenLibrary={() => openSurface("library")}
-          onOpenObfuscation={() => openSurface("obfuscation")}
-          onOpenSettings={() => openSurface("settings")}
-        />
-      );
-    }
-
-    if (surface === "hub") {
-      return (
-        <DemoHubScreen
-          onOpenBuilder={() => openSurface("builder")}
-          onOpenProcessor={(fixture) => openSurface("processor", fixture ?? null)}
-          onOpenCounterDemo={() => void openCounterDemo()}
-          onOpenLibrary={() => openSurface("library")}
-          onOpenObfuscation={() => openSurface("obfuscation")}
-          onOpenSettings={() => openSurface("settings")}
-        />
-      );
-    }
-
-    if (surface === "obfuscation") {
-      return (
-        <ObfuscationLabScreen
-          onOpenHub={() => openSurface("hub")}
-          onOpenBuilder={() => openSurface("builder")}
-          onOpenProcessor={() => openSurface("processor")}
-          onOpenLibrary={() => openSurface("library")}
-          onOpenSettings={() => openSurface("settings")}
-        />
-      );
-    }
-
-    if (surface === "settings") {
-      return (
-        <SettingsScreen
-          onOpenHub={() => openSurface("hub")}
-          onOpenBuilder={() => openSurface("builder")}
-          onOpenProcessor={() => openSurface("processor")}
-          onOpenLibrary={() => openSurface("library")}
-          onOpenObfuscation={() => openSurface("obfuscation")}
-        />
-      );
-    }
-
-    if (surface === "library") {
-      return (
-        <LibraryScreen
-          token={adminToken}
-          onTokenChange={setAdminToken}
-          onClose={() => openSurface("builder")}
-          onOpenHub={() => openSurface("hub")}
-          onOpenProcessor={() => openSurface("processor")}
-          onOpenObfuscation={() => openSurface("obfuscation")}
-          onOpenSettings={() => openSurface("settings")}
-          onDuplicate={onDuplicate}
-          onReviewCounter={(record) => setCounterRecord(record)}
-        />
-      );
-    }
-
-    if (surface === "processor") {
-      return (
-        <ProcessorScreen
-          token={adminToken}
-          onTokenChange={setAdminToken}
-          onBack={() => openSurface("builder")}
-          onOpenHub={() => openSurface("hub")}
-          onOpenLibrary={() => openSurface("library")}
-          onOpenObfuscation={() => openSurface("obfuscation")}
-          onOpenSettings={() => openSurface("settings")}
-          initialFixture={processorFixture}
-        />
-      );
-    }
-    return null;
+  // Counter-review takes precedence over the library/hub it was opened from.
+  if (counterRecord) {
+    return (
+      <CounterReviewScreen
+        rules={Array.isArray(counterRecord.rules) ? counterRecord.rules : []}
+        playbookName={counterRecord.name}
+        partyVocabulary={counterRecord.party_vocabulary}
+        onClose={() => setCounterRecord(null)}
+        onOpenHub={() => openSurface("hub")}
+        onOpenBuilder={() => openSurface("builder")}
+        onOpenProcessor={() => openSurface("processor")}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+        onOpenSettings={() => openSurface("settings")}
+      />
+    );
   }
 
-  const builder = (
+  if (surface === "hub") {
+    return (
+      <DemoHubScreen
+        onOpenBuilder={() => openSurface("builder")}
+        onOpenProcessor={(fixture) => openSurface("processor", fixture ?? null)}
+        onOpenCounterDemo={() => void openCounterDemo()}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+        onOpenSettings={() => openSurface("settings")}
+      />
+    );
+  }
+
+  if (surface === "obfuscation") {
+    return (
+      <ObfuscationLabScreen
+        onOpenHub={() => openSurface("hub")}
+        onOpenBuilder={() => openSurface("builder")}
+        onOpenProcessor={() => openSurface("processor")}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenSettings={() => openSurface("settings")}
+      />
+    );
+  }
+
+  if (surface === "settings") {
+    return (
+      <SettingsScreen
+        onOpenHub={() => openSurface("hub")}
+        onOpenBuilder={() => openSurface("builder")}
+        onOpenProcessor={() => openSurface("processor")}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+      />
+    );
+  }
+
+  if (surface === "library") {
+    return (
+      <LibraryScreen
+        token={libraryToken}
+        onTokenChange={setLibraryToken}
+        onClose={() => openSurface("builder")}
+        onOpenHub={() => openSurface("hub")}
+        onOpenProcessor={() => openSurface("processor")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+        onOpenSettings={() => openSurface("settings")}
+        onDuplicate={onDuplicate}
+        onReviewCounter={(record) => setCounterRecord(record)}
+      />
+    );
+  }
+
+  if (surface === "processor") {
+    return (
+      <ProcessorScreen
+        onBack={() => openSurface("builder")}
+        onOpenHub={() => openSurface("hub")}
+        onOpenLibrary={() => openSurface("library")}
+        onOpenObfuscation={() => openSurface("obfuscation")}
+        onOpenSettings={() => openSurface("settings")}
+        initialFixture={processorFixture}
+      />
+    );
+  }
+
+  return (
     <Shell
       stage={stage}
       onReset={onReset}
@@ -470,16 +457,12 @@ function App() {
       )}
     </Shell>
   );
-
-  return (
-    <>
-      <div hidden={surface !== "builder" || counterRecord !== null}>{builder}</div>
-      {renderWorkspace()}
-      <ModelTranscriptPanel />
-    </>
-  );
 }
 
-const root = document.getElementById("root");
-if (!root) throw new Error("Missing application root");
-render(<App />, root);
+render(
+  <Fragment>
+    <App />
+    <SiteFooter />
+  </Fragment>,
+  document.getElementById("root")!,
+);

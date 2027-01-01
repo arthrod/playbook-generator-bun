@@ -227,7 +227,7 @@ describe("E2E Test Infrastructure Self-Tests (Offline)", () => {
     expect(mock.requests[1].path).toBe("/chat/completions");
   });
 
-  test("mock-openrouter: accurately discriminates all 13 classification routes", async () => {
+  test("mock-openrouter: accurately discriminates all 15 classification routes", async () => {
     const cases: Array<{ sample: string; category: string; matchedId: string | null }> = [
       { sample: "Mutual Non-Disclosure Agreement covering Confidential Information.", category: "matched_playbook", matchedId: "pb-mutual-nda" },
       { sample: "SaaS Master Services Agreement with enterprise subscription schedule.", category: "matched_playbook", matchedId: "pb-saas-msa" },
@@ -239,6 +239,8 @@ describe("E2E Test Infrastructure Self-Tests (Offline)", () => {
       { sample: "Consulting and Independent Contractor Agreement for advisory deliverables.", category: "matched_playbook", matchedId: "pb-consulting-ica" },
       { sample: "Vendor Supply Agreement governing purchase order fulfillment.", category: "matched_playbook", matchedId: "pb-vendor-supply" },
       { sample: "Asset Purchase Agreement for corporate acquisition and merger closing.", category: "matched_playbook", matchedId: "pb-ma-apa" },
+      { sample: "Side letter supplementing the limited partnership agreement with most favored nation rights.", category: "matched_playbook", matchedId: "pb-fund-side-letter" },
+      { sample: "AI document assistant terms that train machine learning models on customer inputs.", category: "matched_playbook", matchedId: "pb-vendor-data-ai" },
       { sample: "Commercial Franchise Agreement granting exclusive restaurant territory.", category: "other_agreement", matchedId: null },
       { sample: "IN THE UNITED STATES DISTRICT COURT: Defendant's Motion to Dismiss under Rule 12(b)(6).", category: "other_legal_document", matchedId: null },
       { sample: "Chocolate chip cookie recipe: preheat oven to 375F, add flour and 1 teaspoon salt.", category: "not_a_legal_document", matchedId: null },
