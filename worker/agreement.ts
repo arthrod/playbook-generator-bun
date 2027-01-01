@@ -7,6 +7,9 @@ import { inspectAgreementText } from "../shared/text_integrity";
 import { isFree, modelAccess, modelFailure, NEEDS_OWN_KEY, type ModelEnv } from "./spending";
 import { countTokens, splitDocument } from "./tokens";
 
+/** Decision models such as LingDT accept 32,768 tokens per question. Leave room for instructions and criteria. */
+export const DECISION_PART_TOKENS = 24_000;
+
 export const agreement = new Hono<{Bindings: ModelEnv}>();
 limitModelCalls(agreement, ["/agreement/review"], createLimiter());
 agreement.post("/agreement/review", async c => {
@@ -19,11 +22,13 @@ agreement.post("/agreement/review", async c => {
   const parts = await splitDocument(text);
   const access = modelAccess(name => c.req.header(name), c.env);
   const decisionModel = c.req.header("X-Decision-Model") || DEFAULT_DECISION_MODEL;
-  // Decision calls do not pass through the capped gateway, so only free ones may use this deployment's key.
-  if (!access || !(c.req.header("X-OpenRouter-Api-Key") || isFree(decisionModel))) return c.json({tokens, error: NEEDS_OWN_KEY}, 403);
+  const personalKey = c.req.header("X-OpenRouter-Api-Key")?.trim();
+  if (!access) return c.json({tokens, error: NEEDS_OWN_KEY}, 403);
   const { apiKey, model: reviewModel } = access;
   let selected = typeof body.playbookId === "string" ? getCatalogPlaybookById(body.playbookId) : null;
   if (body.playbookId && !selected) return c.json({error:"Unknown playbook."},400);
+  // Decision calls do not pass through the capped gateway, so only free ones may use this deployment's key.
+  if (!selected && !(personalKey || isFree(decisionModel))) return c.json({tokens, error: NEEDS_OWN_KEY}, 403);
   let confidence: number | undefined;
   if (!selected) {
     const criteria = Object.fromEntries(getCatalogPlaybooks().map(p => [p.id, p.description]));
@@ -33,7 +38,8 @@ agreement.post("/agreement/review", async c => {
         type:"choice", instructions:"Select the negotiating playbook applicable to this agreement. Use universal for agreements outside the named categories.", criteria,
       }}}), signal: c.req.raw.signal,
     });
-    const decisions = await Promise.all(parts.map(decide));
+    const decisionParts = await splitDocument(text, DECISION_PART_TOKENS);
+    const decisions = await Promise.all(decisionParts.map(decide));
     const decision = decisions.find(response => !response.ok);
     if (decision) {
       if (decision.status === 401) {

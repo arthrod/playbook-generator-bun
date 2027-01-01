@@ -519,7 +519,7 @@ function ElicitRuleCard({
               <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">{rule.rationale}</p>
             )}
           </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
+          <div className="flex flex-col items-end gap-2 min-w-0 max-w-full">
             {!linkingActive && (
               <button
                 type="button"
@@ -542,7 +542,7 @@ function ElicitRuleCard({
               <button
                 type="button"
                 onClick={onLinkWith}
-                className={"pb-mono-label text-[10px] px-3 py-1.5 border " +
+                className={"pb-mono-label text-[10px] px-3 py-1.5 border max-w-full whitespace-normal break-words text-right " +
                   (linkedToSource
                     ? "border-[var(--status-err-border)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
                     : "border-[var(--ink)] bg-[var(--mark)] text-[var(--ink)]")}

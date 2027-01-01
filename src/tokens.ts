@@ -1,5 +1,5 @@
 import { get_encoding, type Tiktoken } from "tiktoken";
-import { splitIntoParts } from "../shared/parts.ts";
+import { PART_TOKENS, splitIntoParts } from "../shared/parts.ts";
 
 let encoding: Tiktoken | undefined;
 
@@ -9,4 +9,4 @@ export function countTokens(text: string): number {
   return encoding.encode(text, [], []).length;
 }
 
-export const splitDocument = (text: string): string[] => splitIntoParts(text, countTokens);
+export const splitDocument = (text: string, budget = PART_TOKENS): string[] => splitIntoParts(text, countTokens, budget);

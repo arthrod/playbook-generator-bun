@@ -76,6 +76,19 @@ function documentBlock(label: string, parts: string[], index: number): string {
 
 const distinct = (values: string[]) => [...new Set(values.filter(Boolean))];
 
+/** Run one model call per part, with a fixed number of calls in flight. Results stay in input order. */
+async function mapParts<T>(parts: string[], run: (index: number) => Promise<T>, limit = 4): Promise<T[]> {
+  const found: T[] = new Array(parts.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, parts.length) }, async () => {
+    while (next < parts.length) {
+      const index = next++;
+      found[index] = await run(index);
+    }
+  }));
+  return found;
+}
+
 /**
  * Document + intent → AI elicits context fields (our_side, audience, …)
  * with ≥2 suggestions each. User confirms before extract.
@@ -89,7 +102,7 @@ export async function elicitBrief(
   const client = createOpenRouterClient(llmOpts);
   const model = getOpenRouterModel(llmOpts?.model);
   const system = buildElicitBriefPrompt(brief);
-  const found = await Promise.all(parts.map(async (_, index) => {
+  const found = await mapParts(parts, async (index) => {
     const user =
       `Playbook name: ${brief.name || "(untitled)"}\n` +
       `User intent: ${brief.intent}\n` +
@@ -98,7 +111,7 @@ export async function elicitBrief(
       "Return JSON matching BriefElicitation. Propose alternatives for each field.";
     const raw = await answer(client, model, [{ role: "system", content: system }, { role: "user", content: user }], ELICIT_BRIEF_SCHEMA);
     return repairElicitBrief(parseJsonContent(raw), brief);
-  }));
+  });
   // The opening part names the agreement and the parties; every part adds its suggestions.
   const first = found[0]!;
   return {
@@ -124,7 +137,7 @@ export async function extractPlaybook(
   const client = createOpenRouterClient(llmOpts);
   const model = getOpenRouterModel(llmOpts?.model);
   const system = buildExtractPrompt(brief) + "\nUse exactly this JSON schema:\n" + JSON.stringify(EXTRACT_SCHEMA.schema);
-  const found = await Promise.all(parts.map((_, index) => {
+  const found = await mapParts(parts, (index) => {
     const user =
       `Playbook name (user-facing title): ${brief.name || "(untitled)"}\n` +
       `Our side (free-form): ${brief.our_side || "unknown"}\n\n` +
@@ -136,7 +149,7 @@ export async function extractPlaybook(
       if (parts.length === 1) assertExtract(repaired);
       return repaired;
     });
-  }));
+  });
   const merged = found.length === 1 ? found[0]! : repairExtract({
     ...found[0],
     summary: distinct(found.map(part => part.summary)).join("\n\n"),
@@ -176,7 +189,7 @@ export async function reviewCounter(
   const client = createOpenRouterClient(llmOpts);
   const model = getOpenRouterModel(llmOpts?.model);
   const system = buildCounterPrompt(rules, partyVocab);
-  const found = await Promise.all(parts.map((_, index) => {
+  const found = await mapParts(parts, (index) => {
     const user =
       `Review the following counterparty draft against the ${rules.length} ` +
       `playbook rule(s) above.\n\n` +
@@ -187,19 +200,23 @@ export async function reviewCounter(
       assertCounterReview(review);
       return review;
     });
-  }));
+  });
   const merged = mergeCounterReviews(found);
   if (parts.length === 1) return merged;
   // Each part's summary only knows its own part, so write one from the combined findings.
-  merged.summary = await answer(client, model, [
-    {
-      role: "system",
-      content: "You write the summary of a contract review for a lawyer. The agreement was read in parts and the findings below " +
-        "already combine every part. In 2 to 4 plain sentences, say where the draft stands against the playbook, worst problems first. " +
-        "Use only the findings. Speak of the agreement as a whole and never mention parts. Plain text, no markdown.",
-    },
-    { role: "user", content: JSON.stringify(merged.assessments) },
-  ]);
+  try {
+    merged.summary = await answer(client, model, [
+      {
+        role: "system",
+        content: "You write the summary of a contract review for a lawyer. The agreement was read in parts and the findings below " +
+          "already combine every part. In 2 to 4 plain sentences, say where the draft stands against the playbook, worst problems first. " +
+          "Use only the findings. Speak of the agreement as a whole and never mention parts. Plain text, no markdown.",
+      },
+      { role: "user", content: JSON.stringify(merged.assessments) },
+    ]);
+  } catch {
+    // Keep the merged assessments if the extra summary call fails.
+  }
   return merged;
 }
 

@@ -2,7 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { countTokens, splitDocument } from "../../src/tokens";
 
 // The Worker tokenizer imports a .wasm module that only workerd can instantiate.
-mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => countTokens(text), splitDocument: async (text: string) => splitDocument(text) }));
+mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => countTokens(text), splitDocument: async (text: string, budget?: number) => splitDocument(text, budget) }));
 const { model } = await import("../../worker/model");
 
 interface Sent { provider: string; endpoint: string; headers: Record<string, string>; query: Record<string, any> }
@@ -47,6 +47,16 @@ test("the deployment's key is only ever used through the capped gateway, at a bo
 test("a visitor cannot spend the deployment's key on another paid model", async () => {
   const { env, calls } = deployment();
   const res = await post("/help", { question: "q" }, env, { "X-OpenRouter-Model": "anthropic/claude-opus-5.6" });
+  expect(res.status).toBe(403);
+  expect(calls).toHaveLength(0);
+});
+
+test("a whitespace-only visitor key cannot unlock the deployment key", async () => {
+  const { env, calls } = deployment();
+  const res = await post("/help", { question: "q" }, env, {
+    "X-OpenRouter-Model": "anthropic/claude-opus-5.6",
+    "X-OpenRouter-Api-Key": "\u00A0",
+  });
   expect(res.status).toBe(403);
   expect(calls).toHaveLength(0);
 });

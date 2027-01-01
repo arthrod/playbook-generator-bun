@@ -27,7 +27,8 @@ describe("13-way Document Classification Model (src/review/classifier.ts)", () =
     const parts = classificationParts(paragraphs);
     expect(parts.length).toBeGreaterThan(1);
     const sent = parts.join("");
-    for (const p of paragraphs) expect(sent).toContain(`[${p.id}] (Section ${p.index}) ${p.text}`);
+    const expected = paragraphs.map((p) => `[${p.id}] (${p.sectionPath.join(" > ")}) ${p.text}`).join("\n");
+    expect(sent).toBe(expected);
   });
 
   it("the most specific reading of any part names the document", () => {

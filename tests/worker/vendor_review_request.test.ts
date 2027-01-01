@@ -2,7 +2,7 @@ import { expect, mock, test } from "bun:test";
 import { countTokens, splitDocument } from "../../src/tokens";
 
 // The Worker tokenizer imports a .wasm module that only workerd can instantiate.
-mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => countTokens(text), splitDocument: async (text: string) => splitDocument(text) }));
+mock.module("../../worker/tokens", () => ({ countTokens: async (text: string) => countTokens(text), splitDocument: async (text: string, budget?: number) => splitDocument(text, budget) }));
 const { model, vendorReviewRequest } = await import("../../worker/model");
 const { getObfuscatedTemplate, listObfuscatedTemplates, expectedCompliant } = await import("../../src/obfuscation/templates");
 

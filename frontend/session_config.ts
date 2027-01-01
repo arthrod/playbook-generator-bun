@@ -14,7 +14,7 @@ export interface OpenRouterUserSettings {
 }
 
 export const CURATED_OPENROUTER_MODELS: readonly { id: string; label: string }[] = [
-  { id: "", label: "Default: DeepSeek V4.1 Flash" },
+  { id: "", label: "Server default" },
   { id: "openrouter/free", label: "openrouter/free — Automatic Free Router" },
   { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini — Fast Structured JSON (your key)" },
   { id: "anthropic/claude-3.5-haiku", label: "anthropic/claude-3.5-haiku — Legal Drafting (your key)" },

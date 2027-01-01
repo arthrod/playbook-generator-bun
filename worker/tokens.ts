@@ -1,7 +1,7 @@
 import { init, Tiktoken } from "tiktoken/lite/init";
 import wasm from "tiktoken/lite/tiktoken_bg.wasm";
 import ranks from "tiktoken/encoders/o200k_base.json";
-import { splitIntoParts } from "../shared/parts";
+import { PART_TOKENS, splitIntoParts } from "../shared/parts";
 
 let tokenizer: Promise<Tiktoken> | undefined;
 async function counter() {
@@ -16,6 +16,6 @@ export async function countTokens(text: string) {
 }
 
 /** The whole document, in parts small enough for one model call each. */
-export async function splitDocument(text: string) {
-  return splitIntoParts(text, await counter());
+export async function splitDocument(text: string, budget = PART_TOKENS) {
+  return splitIntoParts(text, await counter(), budget);
 }

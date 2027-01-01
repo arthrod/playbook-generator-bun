@@ -55,7 +55,10 @@ export const NEEDS_OWN_KEY = "This demo pays only for its default model. Add you
  */
 export function modelAccess(header: (name: string) => string | undefined, env: ModelEnv): (OpenRouterClientOptions & { model: string }) | null {
   const model = header("X-OpenRouter-Model") || DEFAULT_REVIEW_MODEL;
-  const personalKey = header("X-OpenRouter-Api-Key");
+  const rawPersonalKey = header("X-OpenRouter-Api-Key");
+  const personalKey = rawPersonalKey?.trim();
+  // A present but blank key must not fall through to the deployment secret.
+  if (rawPersonalKey && !personalKey) return null;
   if (personalKey) return { apiKey: personalKey, model };
   if (model !== DEFAULT_REVIEW_MODEL && !isFree(model)) return null;
   return { ...cappedClient(env), model };

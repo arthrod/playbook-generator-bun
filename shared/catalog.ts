@@ -966,7 +966,7 @@ const META_TOPIC =
   /\((alternate|rationale|sample|notes?|why it matters|fallback)\)\s*$/i;
 /** "Maintain the indemnity clause as drafted": a pointer at a section, not a position. */
 const SECTION_ONLY =
-  /^(maintain|keep|preserve)\s+(?:\S+\s+){0,6}(section|§|clause)(?:\s+\S+){0,8}$/i;
+  /^(?:maintain|keep|preserve)\s+(?:the\s+)?(?:section|§|clause)(?:\s+(?:\d+[a-z]?|[ivxlcdm]+))?(?:\s+as\s+(?:drafted|written|is))?\s*\.?$/i;
 
 function normalizeTopicKey(topic: string): string {
   return topic

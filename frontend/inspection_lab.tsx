@@ -169,7 +169,7 @@ function CaseReview({ entry }: { entry: Inspection }) {
     </header>
 
     <Step n={1} title="The agreement as counsel reads it" aside={`${words(entry.visibleText)} words`}>
-      {!showAgreement && <p className="lab-preview">{entry.visibleText}</p>}
+      {!showAgreement && <p className="lab-preview">{entry.visibleText.slice(0, 600)}</p>}
       <details className="lab-fold" open={showAgreement} onToggle={e => setShowAgreement(e.currentTarget.open)}>
         <summary><span>{showAgreement ? "Hide the full agreement" : "Read the full agreement"}</span></summary>
         <div className="lab-fold-body"><div className="lab-document">{entry.visibleText}</div></div>
