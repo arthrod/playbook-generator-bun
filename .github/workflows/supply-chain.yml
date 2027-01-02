@@ -33,13 +33,15 @@ jobs:
         with:
           node-version: 24
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Build if the package defines a build
         run: |
           if [ -f package.json ] && node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.build ? 0 : 1)"; then
-            pnpm run build
+            bun run build
           fi
       - name: publint
         run: |
@@ -47,4 +49,4 @@ jobs:
             echo "publint skipped: package.json has no name or version, so this repository is not an npm package."
             exit 0
           fi
-          pnpm dlx publint
+          bunx publint
