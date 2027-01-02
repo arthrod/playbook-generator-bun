@@ -1,6 +1,7 @@
 import "../../backend/bun_shim.ts";
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
@@ -15,6 +16,21 @@ describe("Processing HTTP API — /api/processing/playbooks & ADMIN_TOKEN guard"
   let prevDbPath: string | undefined;
   let prevAdminToken: string | undefined;
   let fullApp: Hono;
+
+  // The auto-seed check expects a database without the custom playbook that the
+  // create/upsert test writes. Remove only that test record between tests.
+  afterEach(() => {
+    if (!dir) return;
+    const dbPath = join(dir, "playbooks.sqlite");
+    if (!existsSync(dbPath)) return;
+    const sqlite = new Database(dbPath);
+    try {
+      const table = sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'processing_playbooks'").get();
+      if (table) sqlite.query("DELETE FROM processing_playbooks WHERE id = ?").run("pb-custom-test");
+    } finally {
+      sqlite.close();
+    }
+  });
 
   beforeAll(async () => {
     prevDbPath = process.env.PLAYBOOK_DB_PATH;
