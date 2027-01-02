@@ -20,9 +20,22 @@ export interface Limiter {
   take(ip: string): { ok: boolean; retryAfterS?: number };
 }
 
+// Worker routes keep one limiter per module, which is correct for a running isolate.
+// Tests reset them between cases so one test's calls cannot exhaust another's quota.
+const resetters: Array<() => void> = [];
+
+/** Clear every limiter's counters. Only the test preload calls this; no route exposes it. */
+export function resetLimitersForTests(): void {
+  for (const reset of resetters) reset();
+}
+
 export function createLimiter(now: () => number = Date.now): Limiter {
   const perIp = new Map<string, number[]>();
   let global: number[] = [];
+  resetters.push(() => {
+    perIp.clear();
+    global = [];
+  });
   return {
     take(ip: string) {
       const t = now();
